@@ -98,6 +98,13 @@ struct RetryMenuButton: View {
 }
 
 extension View {
+    /// The sync status line in the bottom toolbar, with room under the last row so the floating bar never covers
+    /// it (iOS 26 toolbars float over the content).
+    func syncStatusBar() -> some View {
+        toolbar { ToolbarItem(placement: .status) { SyncStatusView() } }
+            .contentMargins(.bottom, 56, for: .scrollContent)
+    }
+
     /// Swipe to retry a change the server refused.
     func retrySwipe(_ key: RecordKey, store: Store) -> some View {
         swipeActions(edge: .leading) {

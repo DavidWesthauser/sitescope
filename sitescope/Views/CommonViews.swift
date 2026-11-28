@@ -78,6 +78,7 @@ struct ImageSection: View {
     let needsConnection: Bool
     @State private var image: UIImage?
     @State private var selection: PhotosPickerItem?
+    @State private var saving = false
 
     private var available: Bool { canEdit && (!needsConnection || store.isOnline) }
 
@@ -91,7 +92,12 @@ struct ImageSection: View {
                         .listRowInsets(EdgeInsets())
                         .accessibilityLabel("Image of \(scope.name)")
                 }
-                if canEdit {
+                if saving {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Saving image…").foregroundStyle(.secondary)
+                    }
+                } else if canEdit {
                     PhotosPicker(selection: $selection, matching: .images) {
                         Label(hasImage ? "Change Image" : "Add Image", systemImage: "photo")
                     }
@@ -103,8 +109,12 @@ struct ImageSection: View {
             .task(id: store.imageVersion) { await load() }
             .onChange(of: selection) { _, item in
                 guard let item else { return }
+                saving = true
                 store.run {
-                    defer { selection = nil }
+                    defer {
+                        selection = nil
+                        saving = false
+                    }
                     guard let data = try await item.loadTransferable(type: Data.self),
                         let jpeg = Self.jpeg(from: data)
                     else { throw AppError.message("This photo can’t be used.") }

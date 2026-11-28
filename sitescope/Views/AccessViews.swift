@@ -48,13 +48,13 @@ struct AccessView: View {
             }
         }
         .navigationTitle("Shared With")
+        .syncStatusBar()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Add Person", systemImage: "person.badge.plus") { adding = true }
                     .disabled(!store.isOnline).accessibilityIdentifier("access.add")
             }
-            ToolbarItem(placement: .status) { SyncStatusView() }
         }
         .task { await load() }
         .refreshable { await load() }
@@ -80,7 +80,9 @@ struct AccessView: View {
 
     private var footer: String {
         switch scope {
-        case .project: return "Access to the project includes all its houses and rooms, also ones added later."
+        case .project:
+            return
+                "Access to the project includes all its houses and rooms, also ones added later. To change someone’s role, remove them and add them again."
         case .house: return "Access to the house includes all its rooms, also ones added later."
         case .room: return "Access to this room only."
         }
@@ -198,7 +200,7 @@ struct ResponsibleSection: View {
             Text(
                 (canChange || canShare) && !store.isOnline
                     ? "Sharing and the responsible person can be changed when you’re online."
-                    : AccessLevelText.footer(level, scope: kind))
+                    : AccessLevelText.footer(level, scope: kind, responsible: store.name(of: current)))
         }
     }
 }
@@ -233,14 +235,14 @@ struct ResponsiblePicker: View {
                 }
             } footer: {
                 Text(
-                    "Only members of the project can be responsible. Share the project with someone as a member first.")
+                    "Only people the project is shared with can be responsible. Share it with someone first.")
             }
         }
         .overlay {
             if loaded && people.count <= 1 {
                 ContentUnavailableView(
                     "No Other Members", systemImage: "person.2",
-                    description: Text("Share “\(scope.project.name)” with someone as a member, then choose them here."))
+                    description: Text("Share “\(scope.project.name)” with someone, then choose them here."))
             } else if !loaded {
                 ProgressView()
             }
@@ -278,11 +280,15 @@ struct ResponsiblePicker: View {
 
 /// The footer that tells people why controls are there or missing.
 enum AccessLevelText {
-    static func footer(_ level: AccessLevel, scope: String) -> String {
+    /// What the caller may do here and, if not everything, who decides the rest.
+    static func footer(_ level: AccessLevel, scope: String, responsible: String) -> String {
         switch level {
         case .none: return "You see this \(scope) because something inside it is shared with you."
-        case .external: return "You can view this \(scope)."
-        case .member: return "As a member you can add and edit rooms, scans and drawings here."
+        case .external: return "You can view this \(scope). Only \(responsible) can change it."
+        case .member:
+            return scope == "room"
+                ? "You can edit this room, its scan and drawings. Only \(responsible) can delete or share it."
+                : "You can add and edit rooms here. Only \(responsible) can rename, share or delete this \(scope)."
         case .responsible: return "You are responsible for this \(scope)."
         case .admin: return "You are an administrator."
         }

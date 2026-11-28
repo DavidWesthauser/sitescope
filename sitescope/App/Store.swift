@@ -431,7 +431,12 @@ import SwiftUI
         case .project, .house:
             let remote = try requireOnline()
             guard let path = imagePath(of: scope) else { return }
-            try await remote.upload(path: path, data: jpeg, type: "image/jpeg", overwrite: true)
+            do {
+                try await remote.upload(path: path, data: jpeg, type: "image/jpeg", overwrite: true)
+            } catch let failure as HTTPFailure where SyncEngine.readable(failure) != failure.message {
+                throw AppError.message(
+                    "Images can’t be stored online yet. Try again once the online storage is set up.")
+            }
             try storage?.writeAsset(path: path, data: jpeg)
             freshImages.insert(path)
         }
@@ -449,15 +454,11 @@ import SwiftUI
     func revoke(_ grant: AccessGrant) async throws {
         try await requireOnline().revoke(grant)
     }
-    /// Who may become responsible for a scope: people who are part of the project as members (on the project, or
-    /// on the house or room in question), the responsible people above it, and whoever is responsible now.
+    /// Who may become responsible for a scope: everyone the project is shared with (any role, any house or room in
+    /// it), the responsible people above it, and whoever is responsible now. Nobody outside the project.
     func responsibleCandidates(for scope: AccessScope) async throws -> [Profile] {
         let grants = try await requireOnline().projectGrants(scope.project.id)
-        var people = Set(
-            grants.filter { grant in
-                grant.role == .member && (grant.house_id == nil || grant.house_id == scope.houseID)
-                    && (grant.room_id == nil || grant.room_id == scope.roomID)
-            }.map(\.user_id))
+        var people = Set(grants.map(\.user_id))
         people.insert(scope.project.responsible_id ?? UUID())
         if case .room(_, let house, let room) = scope {
             people.insert(house.responsible_id ?? UUID())

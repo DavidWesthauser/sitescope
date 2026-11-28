@@ -1,3 +1,4 @@
+import ARKit
 import SwiftUI
 
 /// A room: name, image, dimensions and status (database columns), scan and drawings, description (the room's file
@@ -46,9 +47,19 @@ struct RoomView: View {
                     footer: online ? nil : "Renaming needs a connection. Everything else here works offline.",
                     save: { rename(room, to: $0) })
             }
+            if case .failed(let reason) = store.syncState(of: RecordKey(.room, room.id)) {
+                Section {
+                    Label(reason, systemImage: "exclamationmark.icloud").foregroundStyle(Color("Warning"))
+                    Button("Retry Upload", systemImage: "arrow.clockwise") {
+                        Task { await store.retry(RecordKey(.room, room.id)) }
+                    }
+                    .disabled(!online || store.isSyncing)
+                } footer: {
+                    Text("Your changes to this room are saved on this iPhone and are not lost.")
+                }
+            }
             ImageSection(scope: scope, canEdit: level.canContribute, needsConnection: false)
-            details(room, editable: level.canContribute)
-            scan(room, editable: level.canContribute)
+            // The note is what people on site need first, so it comes before measurements and the scan.
             Section("Description") {
                 if level.canContribute {
                     TextField("What should happen in this room?", text: $description, axis: .vertical)
@@ -60,6 +71,8 @@ struct RoomView: View {
                         .foregroundStyle(room.description.isEmpty ? .secondary : .primary)
                 }
             }
+            details(room, editable: level.canContribute)
+            scan(room, editable: level.canContribute)
             ResponsibleSection(
                 scope: scope, current: room.responsible_id,
                 canChange: store.level(on: .house(project, house)).canManage, canShare: level.canManage,
@@ -82,8 +95,8 @@ struct RoomView: View {
         }
         .navigationTitle(level.canContribute ? nameDraft.titleOrFallback("Untitled Room") : room.name)
         .refreshable { await store.refresh() }
+        .syncStatusBar()
         .toolbar {
-            ToolbarItem(placement: .status) { SyncStatusView() }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("Done") {
@@ -147,6 +160,7 @@ struct RoomView: View {
             if room.map_path == nil {
                 if editable {
                     Button("Scan Room", systemImage: "camera.viewfinder") { arMode = .mapping }
+                        .disabled(!Self.canScan)
                         .accessibilityIdentifier("room.scan")
                 } else {
                     Label("Not scanned yet", systemImage: "viewfinder").foregroundStyle(.secondary)
@@ -154,9 +168,11 @@ struct RoomView: View {
             } else {
                 LabeledContent("Drawings", value: "\(store.annotations.filter { $0.room_id == room.id }.count)")
                 Button("View in AR", systemImage: "arkit") { arMode = .walkthrough }
+                    .disabled(!Self.canScan)
                     .accessibilityIdentifier("room.view")
                 if editable {
                     Button("Draw in AR", systemImage: "pencil.tip.crop.circle") { arMode = .editing }
+                        .disabled(!Self.canScan)
                         .accessibilityIdentifier("room.draw")
                 }
             }
@@ -169,11 +185,16 @@ struct RoomView: View {
             Text("Scan")
         } footer: {
             Text(
-                room.map_path == nil
-                    ? "Scan the room once; drawings are placed on its walls and surfaces. Works offline."
-                    : "Drawings appear in place once the iPhone recognizes the room.")
+                !Self.canScan
+                    ? "Scanning and AR need an iPhone with a camera that supports AR."
+                    : room.map_path == nil
+                        ? "Scan the room once; drawings are placed on its walls and surfaces. Works offline."
+                        : "Drawings appear in place once the iPhone recognizes the room.")
         }
     }
+
+    /// Whether this device can scan and show rooms in AR (not the simulator, not iPhones without world tracking).
+    private static var canScan: Bool { ARWorldTrackingConfiguration.isSupported }
 
     // MARK: Editing
 

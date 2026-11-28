@@ -75,7 +75,7 @@ struct ProjectView: View {
         }
         .navigationTitle(level.canManage ? nameDraft.titleOrFallback("Untitled Project") : project.name)
         .refreshable { await store.refresh() }
-        .toolbar { ToolbarItem(placement: .status) { SyncStatusView() } }
+        .syncStatusBar()
         .onAppear { nameDraft = project.name }
         .onChange(of: project.name) { _, saved in nameDraft = saved }
         .namePrompt("New House", placeholder: "House Name", isPresented: $adding) { name in

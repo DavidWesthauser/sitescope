@@ -370,7 +370,7 @@ struct ARScreen: View {
                 Button("Restart recognition") { ar.startMap() }.buttonStyle(.bordered).disabled(!ar.ready)
             } else {
                 if ar.ready {
-                    Text("No saved room map. Use the task list, or ask the manager to scan this room.").font(.caption)
+                    Text("This room has no scan yet. Ask the person responsible to scan it.").font(.caption)
                 } else {
                     ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Starting camera")
                 }

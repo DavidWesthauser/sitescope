@@ -41,6 +41,7 @@ struct ProjectListView: View {
             .navigationTitle("Projects")
             .searchable(text: $query, prompt: "Search Projects")
             .refreshable { await store.refresh() }
+            .syncStatusBar()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     NavigationLink {
@@ -54,7 +55,6 @@ struct ProjectListView: View {
                         .disabled(!store.isOnline)
                         .accessibilityIdentifier("projects.new")
                 }
-                ToolbarItem(placement: .status) { SyncStatusView() }
             }
             .navigationDestination(for: Route.self) { route in
                 switch route {

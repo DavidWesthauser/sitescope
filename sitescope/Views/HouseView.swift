@@ -79,7 +79,7 @@ struct HouseView: View {
         }
         .navigationTitle(level.canManage ? nameDraft.titleOrFallback("Untitled House") : house.name)
         .refreshable { await store.refresh() }
-        .toolbar { ToolbarItem(placement: .status) { SyncStatusView() } }
+        .syncStatusBar()
         .onAppear { nameDraft = house.name }
         .onChange(of: house.name) { _, saved in nameDraft = saved }
         .namePrompt("New Room", placeholder: "Room Name", isPresented: $adding) { name in
