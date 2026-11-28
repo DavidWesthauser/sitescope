@@ -328,9 +328,19 @@ import Foundation
                 data.setBase(base, of: taken.id)
             }
         }
+        let knownHouses = readHouses ? Set(houses.map(\.id)) : nil
         try await storage.change { data in
-            for room in data.rooms where !seen.contains(room.id) && !data.isWaiting(room.id) {
-                data.forgetRoom(room.id)
+            for room in data.rooms where !seen.contains(room.id) {
+                if !data.isWaiting(room.id) {
+                    data.forgetRoom(room.id)
+                } else if let knownHouses, !knownHouses.contains(room.house_id) {
+                    // Its house or project was deleted (or is no longer shared), so the room cannot come back.
+                    data.forgetRoom(room.id)
+                    data.notices.append(
+                        SyncNotice(
+                            text: "“\(room.name)” was removed with its house or project on another device; "
+                                + "your changes to it couldn’t be kept."))
+                }
             }
         }
         report(unreadable)

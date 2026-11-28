@@ -38,7 +38,9 @@ struct SettingsView: View {
             }
             Section {
                 LabeledContent("Status") { SyncStatusView() }
-                LabeledContent("Waiting to Upload", value: "\(store.pendingChanges)")
+                if store.pendingChanges > 0 {
+                    LabeledContent("Waiting to Upload", value: "\(store.pendingChanges)")
+                }
                 Button("Sync Now", systemImage: "arrow.triangle.2.circlepath") { Task { await store.syncNow() } }
                     .disabled(!store.isOnline || store.isSyncing)
             } header: {

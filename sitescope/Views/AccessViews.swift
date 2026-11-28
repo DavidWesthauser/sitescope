@@ -200,7 +200,8 @@ struct ResponsibleSection: View {
             Text(
                 (canChange || canShare) && !store.isOnline
                     ? "Sharing and the responsible person can be changed when you’re online."
-                    : AccessLevelText.footer(level, scope: kind, responsible: store.name(of: current)))
+                    : AccessLevelText.footer(
+                        level, scope: kind, responsible: store.name(of: current), isMine: current == store.userID))
         }
     }
 }
@@ -235,7 +236,7 @@ struct ResponsiblePicker: View {
                 }
             } footer: {
                 Text(
-                    "Only people the project is shared with can be responsible. Share it with someone first.")
+                    "Everyone the project or one of its houses or rooms is shared with can be responsible.")
             }
         }
         .overlay {
@@ -281,7 +282,7 @@ struct ResponsiblePicker: View {
 /// The footer that tells people why controls are there or missing.
 enum AccessLevelText {
     /// What the caller may do here and, if not everything, who decides the rest.
-    static func footer(_ level: AccessLevel, scope: String, responsible: String) -> String {
+    static func footer(_ level: AccessLevel, scope: String, responsible: String, isMine: Bool = true) -> String {
         switch level {
         case .none: return "You see this \(scope) because something inside it is shared with you."
         case .external: return "You can view this \(scope). Only \(responsible) can change it."
@@ -289,7 +290,10 @@ enum AccessLevelText {
             return scope == "room"
                 ? "You can edit this room, its scan and drawings. Only \(responsible) can delete or share it."
                 : "You can add and edit rooms here. Only \(responsible) can rename, share or delete this \(scope)."
-        case .responsible: return "You are responsible for this \(scope)."
+        case .responsible:
+            return isMine
+                ? "You are responsible for this \(scope)."
+                : "\(responsible) is responsible for this \(scope). You manage it as the person responsible above it."
         case .admin: return "You are an administrator."
         }
     }

@@ -47,7 +47,9 @@ struct RoomView: View {
                     footer: online ? nil : "Renaming needs a connection. Everything else here works offline.",
                     save: { rename(room, to: $0) })
             }
-            if case .failed(let reason) = store.syncState(of: RecordKey(.room, room.id)) {
+            if case .failed(let reason) = store.syncState(of: RecordKey(.room, room.id)), !editingDescription,
+                !editingDimension
+            {
                 Section {
                     Label(reason, systemImage: "exclamationmark.icloud").foregroundStyle(Color("Warning"))
                     Button("Retry Upload", systemImage: "arrow.clockwise") {
@@ -157,10 +159,12 @@ struct RoomView: View {
 
     @ViewBuilder private func scan(_ room: Room, editable: Bool) -> some View {
         Section {
-            if room.map_path == nil {
+            if !Self.canScan {
+                Label("Scanning needs an iPhone with AR", systemImage: "camera.viewfinder")
+                    .foregroundStyle(.secondary)
+            } else if room.map_path == nil {
                 if editable {
                     Button("Scan Room", systemImage: "camera.viewfinder") { arMode = .mapping }
-                        .disabled(!Self.canScan)
                         .accessibilityIdentifier("room.scan")
                 } else {
                     Label("Not scanned yet", systemImage: "viewfinder").foregroundStyle(.secondary)
@@ -168,11 +172,9 @@ struct RoomView: View {
             } else {
                 LabeledContent("Drawings", value: "\(store.annotations.filter { $0.room_id == room.id }.count)")
                 Button("View in AR", systemImage: "arkit") { arMode = .walkthrough }
-                    .disabled(!Self.canScan)
                     .accessibilityIdentifier("room.view")
                 if editable {
                     Button("Draw in AR", systemImage: "pencil.tip.crop.circle") { arMode = .editing }
-                        .disabled(!Self.canScan)
                         .accessibilityIdentifier("room.draw")
                 }
             }

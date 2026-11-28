@@ -53,8 +53,10 @@ struct SyncStatusView: View {
             } else if store.waitingChanges > 0 {
                 Text(waitingText).font(.caption)
             } else if let date = store.lastSync {
-                Text("Updated \(date, format: .relative(presentation: .named))").font(.caption)
-                    .foregroundStyle(.secondary)
+                TimelineView(.periodic(from: .now, by: 30)) { _ in
+                    Text("Updated \(date, format: .relative(presentation: .named))").font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             } else {
                 Text("Up to date").font(.caption).foregroundStyle(.secondary)
             }

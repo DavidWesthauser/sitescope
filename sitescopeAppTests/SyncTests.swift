@@ -214,6 +214,22 @@ import simd
         XCTAssertEqual(storage.data.notices.count, 1)
     }
 
+    /// A room cannot come back without its house: if the house (or project) was deleted elsewhere, the waiting
+    /// room goes, and the user is told that the changes couldn't be kept.
+    func testWaitingRoomOfADeletedHouseIsRemovedWithANotice() async throws {
+        let (storage, repository, engine, room) = try await syncedRoom()
+        server.offline = true
+        try await repository.describeRoom(room, as: "Edited while the house was deleted")
+        server.offline = false
+        server.rows[RecordKey(.house, room.house_id)] = nil
+        server.rows[RecordKey(.room, room.id)] = nil
+        server.refuseRooms = true  // Recreating fails: the house is gone.
+        await engine.sync()
+        XCTAssertNil(storage.data.rooms.first { $0.id == room.id })
+        XCTAssertTrue(storage.data.outbox.isEmpty, "Nothing is left that could never upload")
+        XCTAssertEqual(storage.data.notices.count, 1)
+    }
+
     func testServerScanStaysAndThePhonesScanBecomesANewRoomWithItsDrawings() async throws {
         let (storage, repository, engine, room) = try await syncedRoom(scanned: false)
         var elsewhere = RoomContent(room: room, drawings: [])
