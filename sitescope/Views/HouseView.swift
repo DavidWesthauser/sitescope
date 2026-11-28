@@ -1,17 +1,15 @@
 import SwiftUI
 
-/// A house: its rooms and who is responsible. Members add rooms; the house is renamed, shared or deleted by its
-/// responsible person, and handed over by the project's.
+/// A house: name, image, rooms, who is responsible, sharing and, alone in the last section, deleting
+/// (CONVENTIONS.md). Members add rooms, also offline; renaming, the image, sharing and deleting need the house's
+/// responsible person and a connection; handing it over needs the project's responsible person.
 struct HouseView: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     let houseID: UUID
+    @State private var nameDraft = ""
     @State private var adding = false
-    @State private var renaming = false
-    @State private var deleting = false
-    @State private var showingPeople = false
-    @State private var renamingRoom: Room?
-    @State private var deletingRoom: Room?
+    @State private var deleted = false
 
     var body: some View {
         if let house = store.houses.first(where: { $0.id == houseID }),
@@ -28,110 +26,84 @@ struct HouseView: View {
     private func content(_ project: Project, _ house: House) -> some View {
         let level = store.level(on: .house(project, house))
         let rooms = store.rooms.filter { $0.house_id == house.id }
+        let online = store.isOnline
         return List {
-            Section {
-                ResponsibleRow(
-                    scope: .house(project, house), current: house.responsible_id,
-                    canChange: store.level(on: .project(project)).canManage)
-            } footer: {
-                Text(AccessLevelText.footer(level, scope: "house"))
+            if level.canManage {
+                NameSection(
+                    placeholder: "House Name", stored: house.name, identifier: "house.name", draft: $nameDraft,
+                    editable: online, footer: online ? nil : "Renaming needs a connection.",
+                    save: { rename(house, to: $0) })
             }
+            ImageSection(scope: .house(project, house), canEdit: level.canManage, needsConnection: true)
             Section {
                 if rooms.isEmpty {
-                    Text(
-                        level.canContribute
-                            ? "No rooms yet. Add one with +, then scan it." : "No rooms are shared with you yet."
-                    )
-                    .foregroundStyle(.secondary)
+                    Text(level.canContribute ? "No rooms yet." : "No rooms are shared with you yet.")
+                        .foregroundStyle(.secondary)
                 }
                 ForEach(rooms) { room in
-                    let scope = AccessScope.room(project, house, room)
                     NavigationLink(value: Route.room(room.id)) {
                         RecordRow(
-                            title: room.name, subtitle: room.map_path == nil ? "Not scanned" : drawingCount(room),
+                            title: room.name, subtitle: subtitle(room),
                             systemImage: room.map_path == nil ? "viewfinder" : "cube.transparent",
                             state: store.syncState(of: RecordKey(.room, room.id)))
                     }
-                    .contextMenu {
-                        RetryMenuButton(key: RecordKey(.room, room.id))
-                        if store.level(on: scope).canContribute {
-                            Button("Rename", systemImage: "pencil") { renamingRoom = room }
-                        }
-                        if store.level(on: scope).canManage {
-                            Button("Delete", systemImage: "trash", role: .destructive) { deletingRoom = room }
-                        }
-                    }
-                    .swipeActions {
-                        if store.level(on: scope).canManage {
-                            Button("Delete", systemImage: "trash", role: .destructive) { deletingRoom = room }
-                        }
-                    }
+                    .contextMenu { RetryMenuButton(key: RecordKey(.room, room.id)) }
                     .retrySwipe(RecordKey(.room, room.id), store: store)
+                }
+                if level.canContribute {
+                    Button("Add Room", systemImage: "plus") { adding = true }.accessibilityIdentifier("rooms.new")
                 }
             } header: {
                 Text("Rooms")
+            } footer: {
+                if level.canContribute { Text("Rooms can also be added offline; they upload later.") }
             }
-        }
-        .navigationTitle(house.name)
-        .refreshable { await store.refresh() }
-        .toolbar {
-            if level.canContribute {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("New Room", systemImage: "plus") { adding = true }.accessibilityIdentifier("rooms.new")
-                }
-            }
+            ResponsibleSection(
+                scope: .house(project, house), current: house.responsible_id,
+                canChange: store.level(on: .project(project)).canManage, canShare: level.canManage, level: level,
+                kind: "house")
             if level.canManage {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu("More", systemImage: "ellipsis.circle") {
-                        RetryMenuButton(key: RecordKey(.house, house.id))
-                        Button("Rename", systemImage: "pencil") { renaming = true }
-                        Button("Share", systemImage: "person.crop.circle.badge.plus") { showingPeople = true }
-                            .disabled(!store.isOnline)
-                        Divider()
-                        Button("Delete House", systemImage: "trash", role: .destructive) { deleting = true }
-                    }.accessibilityIdentifier("house.more")
+                DeleteSection(
+                    title: "Delete House", name: house.name,
+                    message: "This deletes the house with its rooms, scans and drawings for everyone.",
+                    footer: online ? "Removes the house for everyone with access." : "Deleting needs a connection.",
+                    identifier: "house.delete", enabled: online
+                ) {
+                    store.run {
+                        try await store.deleteHouse(house)
+                        deleted = true
+                        dismiss()
+                    }
                 }
             }
-            ToolbarItem(placement: .status) { SyncStatusView() }
         }
-        .navigationDestination(isPresented: $showingPeople) { AccessView(scope: .house(project, house)) }
-        .namePrompt("New Room", placeholder: "Room Name", action: "Create", isPresented: $adding) { name in
+        .navigationTitle(level.canManage ? nameDraft.titleOrFallback("Untitled House") : house.name)
+        .refreshable { await store.refresh() }
+        .toolbar { ToolbarItem(placement: .status) { SyncStatusView() } }
+        .onAppear { nameDraft = house.name }
+        .onChange(of: house.name) { _, saved in nameDraft = saved }
+        .namePrompt("New Room", placeholder: "Room Name", isPresented: $adding) { name in
             store.run { try await store.createRoom(in: house, name: name) }
-        }
-        .namePrompt(
-            "Rename House", placeholder: "House Name", action: "Rename", isPresented: $renaming, initial: house.name
-        ) { name in
-            store.run { try await store.renameHouse(house, name: name) }
-        }
-        .namePrompt(
-            "Rename Room", placeholder: "Room Name", action: "Rename",
-            isPresented: Binding(get: { renamingRoom != nil }, set: { if !$0 { renamingRoom = nil } }),
-            initial: renamingRoom?.name ?? ""
-        ) { name in
-            guard let room = renamingRoom else { return }
-            store.run { try await store.renameRoom(room, name: name) }
-        }
-        .deleteConfirmation(
-            house.name, isPresented: $deleting,
-            message: "This deletes the house with its rooms, scans and drawings for everyone."
-        ) {
-            store.run {
-                try await store.deleteHouse(house)
-                dismiss()
-            }
-        }
-        .deleteConfirmation(
-            deletingRoom?.name ?? "",
-            isPresented: Binding(get: { deletingRoom != nil }, set: { if !$0 { deletingRoom = nil } }),
-            message: "This deletes the room with its scan and drawings for everyone."
-        ) {
-            guard let room = deletingRoom else { return }
-            store.run { try await store.deleteRoom(room) }
         }
     }
 
-    private func drawingCount(_ room: Room) -> String {
-        let count = store.annotations.filter { $0.room_id == room.id }.count
-        return count == 1 ? "Scanned · 1 drawing" : "Scanned · \(count) drawings"
+    private func rename(_ house: House, to name: String) {
+        guard !deleted else { return }
+        store.run {
+            guard !deleted else { return }
+            do {
+                try await store.renameHouse(house, name: name)
+            } catch {
+                nameDraft = house.name
+                throw error
+            }
+        }
+    }
+
+    private func subtitle(_ room: Room) -> String {
+        let scan =
+            room.map_path == nil
+            ? "Not scanned" : "\(store.annotations.filter { $0.room_id == room.id }.count) drawings"
+        return "\(room.status.label) · \(scan)"
     }
 }

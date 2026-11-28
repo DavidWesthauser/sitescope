@@ -43,53 +43,49 @@ final class WorkflowTests: XCTestCase {
             app.buttons["auth.submit"].tap()
         }
         let title = "UITest-" + String(UUID().uuidString.prefix(8))
-        create(in: app, button: "projects.new", name: title, confirm: "Create")
+        create(in: app, button: "projects.new", name: title)
         app.staticTexts[title].tap()
-        create(in: app, button: "houses.new", name: "Test house", confirm: "Create")
+        create(in: app, button: "houses.new", name: "Test house")
         app.staticTexts["Test house"].tap()
-        create(in: app, button: "rooms.new", name: "Test room", confirm: "Create")
+        create(in: app, button: "rooms.new", name: "Test room")
         app.staticTexts["Test room"].tap()
-        menu(in: app, "room.more", choose: "Rename")
-        let field = app.alerts.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "Renamed room")
-        app.alerts.buttons["Rename"].tap()
-        XCTAssertTrue(app.navigationBars["Renamed room"].waitForExistence(timeout: 5), "Saved on the phone at once")
-        menu(in: app, "room.more", choose: "Delete Room")
-        confirmDelete(in: app)
+        replaceFieldText(app.textFields["room.name"], with: "Renamed room")
+        XCTAssertTrue(app.navigationBars["Renamed room"].waitForExistence(timeout: 10))
+        delete(in: app, button: "room.delete")
         app.navigationBars.buttons.element(boundBy: 0).tap()  // House → project.
-        menu(in: app, "project.more", choose: "Delete Project")
-        confirmDelete(in: app)
+        delete(in: app, button: "project.delete")
         XCTAssertTrue(app.buttons["projects.new"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.staticTexts[title].exists)
     }
 
-    private func create(in app: XCUIApplication, button: String, name: String, confirm: String) {
+    private func create(in app: XCUIApplication, button: String, name: String) {
         XCTAssertTrue(app.buttons[button].waitForExistence(timeout: 20))
         app.buttons[button].tap()
-        XCTAssertFalse(app.alerts.buttons[confirm].isEnabled)  // Empty input is rejected visibly.
+        XCTAssertFalse(app.alerts.buttons["Create"].isEnabled)  // Empty input is rejected visibly.
         app.alerts.textFields.firstMatch.typeText(name)
-        let action = app.alerts.buttons[confirm]
+        let action = app.alerts.buttons["Create"]
         let ready = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "isEnabled == true AND isHittable == true"), object: action)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
         action.tap()
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 20))
     }
-    /// Opens the "…" menu of the screen and picks an item.
-    private func menu(in app: XCUIApplication, _ identifier: String, choose item: String) {
-        let more = app.buttons[identifier]
-        XCTAssertTrue(more.waitForExistence(timeout: 10))
-        more.tap()
-        let entry = app.buttons[item]
-        XCTAssertTrue(entry.waitForExistence(timeout: 5))
-        entry.tap()
+    /// Deletes through the button in the screen's last section; nothing happens before the confirmation.
+    private func delete(in app: XCUIApplication, button: String) {
+        let delete = app.buttons[button]
+        XCTAssertTrue(delete.waitForExistence(timeout: 10))
+        for _ in 0..<6 where !delete.isHittable { app.swipeUp() }
+        delete.tap()
+        let confirm = app.buttons["\(button).confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
     }
-    /// Deleting always asks first; the alert names the item and offers Cancel.
-    private func confirmDelete(in app: XCUIApplication) {
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
-        XCTAssertTrue(alert.buttons["Cancel"].exists)
-        alert.buttons["Delete"].tap()
+    /// Replaces an inline name field's text and commits it with Return. Taps near the trailing edge so the caret
+    /// sits after the text and the deletes remove all of it.
+    private func replaceFieldText(_ field: XCUIElement, with value: String) {
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let current = field.value as? String ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + value + "\n")
     }
 }

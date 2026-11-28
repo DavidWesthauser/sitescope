@@ -161,34 +161,118 @@ struct AddPersonView: View {
     }
 }
 
-/// Who is responsible, and handing it over where allowed: a project by an admin, a house by the project's
-/// responsible person, a room by the house's. Needs the network.
-struct ResponsibleRow: View {
+/// Who is responsible, a way to hand it over where allowed (a project by an admin, a house by the project's
+/// responsible person, a room by the house's), and the way to share. Both need the network.
+struct ResponsibleSection: View {
     @EnvironmentObject var store: Store
     let scope: AccessScope
     let current: UUID?
     let canChange: Bool
+    let canShare: Bool
+    let level: AccessLevel
+    let kind: String
 
     var body: some View {
-        if canChange && store.isOnline {
-            Picker(
-                "Responsible",
-                selection: Binding(
-                    get: { current ?? UUID() },
-                    set: { person in
-                        guard person != current else { return }
-                        store.run { try await store.setResponsible(person, of: scope) }
-                    })
-            ) {
-                ForEach(store.profiles.filter { $0.is_active || $0.user_id == current }) { profile in
-                    Text(profile.display_name).tag(profile.user_id)
+        Section {
+            if canChange {
+                NavigationLink {
+                    ResponsiblePicker(scope: scope, current: current)
+                } label: {
+                    LabeledContent("Responsible", value: store.name(of: current))
+                }
+                .disabled(!store.isOnline)
+                .accessibilityIdentifier("responsible.change")
+            } else {
+                LabeledContent("Responsible", value: store.name(of: current))
+            }
+            if canShare {
+                NavigationLink {
+                    AccessView(scope: scope)
+                } label: {
+                    Label("Share", systemImage: "person.crop.circle.badge.plus")
+                }
+                .disabled(!store.isOnline)
+                .accessibilityIdentifier("\(kind).share")
+            }
+        } footer: {
+            Text(
+                (canChange || canShare) && !store.isOnline
+                    ? "Sharing and the responsible person can be changed when you’re online."
+                    : AccessLevelText.footer(level, scope: kind))
+        }
+    }
+}
+
+/// Chooses the new responsible person among the members of the project. Handing it over always asks first, and
+/// says so plainly when you hand over your own responsibility.
+struct ResponsiblePicker: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    let scope: AccessScope
+    let current: UUID?
+    @State private var people: [Profile] = []
+    @State private var loaded = false
+    @State private var choice: Profile?
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(people) { person in
+                    Button {
+                        if person.user_id != current { choice = person }
+                    } label: {
+                        HStack {
+                            Text(person.display_name).foregroundStyle(.primary)
+                            Spacer()
+                            if person.user_id == current {
+                                Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityLabel(
+                                    "Responsible now")
+                            }
+                        }
+                    }
+                }
+            } footer: {
+                Text(
+                    "Only members of the project can be responsible. Share the project with someone as a member first.")
+            }
+        }
+        .overlay {
+            if loaded && people.count <= 1 {
+                ContentUnavailableView(
+                    "No Other Members", systemImage: "person.2",
+                    description: Text("Share “\(scope.project.name)” with someone as a member, then choose them here."))
+            } else if !loaded {
+                ProgressView()
+            }
+        }
+        .navigationTitle("Responsible")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+        .alert(
+            "Hand Over “\(scope.name)”?",
+            isPresented: Binding(get: { choice != nil }, set: { if !$0 { choice = nil } }),
+            presenting: choice
+        ) { person in
+            Button("Hand Over") {
+                store.run {
+                    try await store.setResponsible(person.user_id, of: scope)
+                    dismiss()
                 }
             }
-            .disabled(store.busy)
-            .accessibilityIdentifier("responsible.picker")
-        } else {
-            LabeledContent("Responsible", value: store.name(of: current))
+            Button("Cancel", role: .cancel) {}
+        } message: { person in
+            Text(
+                current == store.userID
+                    ? "\(person.display_name) becomes responsible. You will no longer be responsible and may lose rights here."
+                    : "\(person.display_name) becomes responsible for “\(scope.name)”.")
         }
+    }
+
+    private func load() async {
+        do {
+            people = try await store.responsibleCandidates(for: scope)
+        } catch { store.error = error.localizedDescription }
+        loaded = true
     }
 }
 

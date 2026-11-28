@@ -1,23 +1,26 @@
 import Foundation
 
-/// The server version a record was last seen at: the base for merging (T-008) and the revision for conditional
-/// writes (T-029).
-struct SyncedVersion: Codable, Equatable, Sendable {
+/// The server's version of a room as the phone last downloaded it: the merge base and the `revisions` value the
+/// next write must name.
+struct RoomBase: Codable, Equatable, Sendable {
     var revision: Int
-    var base: JSONObject
+    var row: JSONObject
+    /// Nil while the room has no content file in the storage-bucket yet.
+    var content: RoomContent?
 }
 
-/// Everything one account keeps on the phone. Screens read only this; the sync engine fills it from the server.
+/// Everything one account keeps on the phone. Screens read only this. Projects and houses are a read cache of the
+/// server (they change online only); rooms can also change here and wait in `outbox` (T-008).
 /// Every field decodes with a default, so files written by older app versions keep opening.
 struct LocalData: Codable, Sendable {
     var projects: [Project] = []
     var houses: [House] = []
     var rooms: [Room] = []
     var drawings: [Annotation] = []
-    /// Keyed by `LocalData.key(_:)`.
-    var synced: [String: SyncedVersion] = [:]
+    /// Keyed by the room id (lowercased).
+    var roomBases: [String: RoomBase] = [:]
     var outbox: [OutboxItem] = []
-    /// Files saved on the phone that still have to go to the server.
+    /// Files saved on the phone that still have to go to the storage-bucket.
     var pendingAssets: [String] = []
     var notices: [SyncNotice] = []
     /// The last known level per scope (`AccessScope.cacheKey`), so rights work offline.
@@ -27,10 +30,9 @@ struct LocalData: Codable, Sendable {
     var lastSync: Date?
 
     init() {}
-    static func key(_ key: RecordKey) -> String { "\(key.entity.rawValue)/\(key.id.uuidString.lowercased())" }
 
     private enum CodingKeys: String, CodingKey {
-        case projects, houses, rooms, drawings, synced, outbox, pendingAssets, notices, levels, profiles, isAdmin
+        case projects, houses, rooms, drawings, roomBases, outbox, pendingAssets, notices, levels, profiles, isAdmin
         case lastSync
     }
     init(from decoder: Decoder) throws {
@@ -39,7 +41,7 @@ struct LocalData: Codable, Sendable {
         houses = try c.decodeIfPresent([House].self, forKey: .houses) ?? []
         rooms = try c.decodeIfPresent([Room].self, forKey: .rooms) ?? []
         drawings = try c.decodeIfPresent([Annotation].self, forKey: .drawings) ?? []
-        synced = try c.decodeIfPresent([String: SyncedVersion].self, forKey: .synced) ?? [:]
+        roomBases = try c.decodeIfPresent([String: RoomBase].self, forKey: .roomBases) ?? [:]
         outbox = try c.decodeIfPresent([OutboxItem].self, forKey: .outbox) ?? []
         pendingAssets = try c.decodeIfPresent([String].self, forKey: .pendingAssets) ?? []
         notices = try c.decodeIfPresent([SyncNotice].self, forKey: .notices) ?? []
@@ -49,10 +51,25 @@ struct LocalData: Codable, Sendable {
         lastSync = try c.decodeIfPresent(Date.self, forKey: .lastSync)
     }
 
-    func version(of key: RecordKey) -> SyncedVersion? { synced[Self.key(key)] }
-    mutating func setVersion(_ version: SyncedVersion?, of key: RecordKey) { synced[Self.key(key)] = version }
-    func isOnServer(_ key: RecordKey) -> Bool { version(of: key) != nil }
-    func outboxItem(for key: RecordKey) -> OutboxItem? { outbox.first { $0.key == key } }
+    static func key(_ room: UUID) -> String { room.uuidString.lowercased() }
+    func base(of room: UUID) -> RoomBase? { roomBases[Self.key(room)] }
+    mutating func setBase(_ base: RoomBase?, of room: UUID) { roomBases[Self.key(room)] = base }
+    func isOnServer(_ room: UUID) -> Bool { base(of: room) != nil }
+    func isWaiting(_ room: UUID) -> Bool { outbox.contains { $0.key.id == room } }
+    func name(of key: RecordKey) -> String {
+        switch key.entity {
+        case .project: return projects.first { $0.id == key.id }?.name ?? "A project"
+        case .house: return houses.first { $0.id == key.id }?.name ?? "A house"
+        case .room: return rooms.first { $0.id == key.id }?.name ?? "A room"
+        }
+    }
+    /// Removes a room and its drawings from the phone, with its queue entry and base.
+    mutating func forgetRoom(_ id: UUID) {
+        rooms.removeAll { $0.id == id }
+        drawings.removeAll { $0.room_id == id }
+        outbox.removeAll { $0.key.id == id }
+        setBase(nil, of: id)
+    }
 }
 
 /// Reads and writes one account's `data.json` and the `assets/` folder beside it

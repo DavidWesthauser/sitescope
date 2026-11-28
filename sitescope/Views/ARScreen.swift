@@ -649,8 +649,7 @@ struct ARScreen: View {
                         pickingPhoto = true
                         return
                     }
-                    let path =
-                        "\(room.project_id.uuidString.lowercased())/\(room.id.uuidString.lowercased())/\(UUID().uuidString.lowercased()).png"
+                    let path = StoragePaths.photo(room)
                     attachment = SpatialImage(path: path, width: ar.imageWidth, height: ar.imageHeight)
                 }
                 var item = try ar.makeAnnotation(kind: ar.tool, image: attachment)

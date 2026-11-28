@@ -1,69 +1,95 @@
 import Foundation
 
-/// The server side of sync: plain reads and conditional writes of whole rows (T-029). Every write carries the
-/// revision the phone based it on; an empty answer means someone else changed or deleted the row meanwhile.
+/// The server side of sync (T-008). Rooms are written with their `revisions` counter: an update names the value it
+/// is based on and sets the next one, so an empty answer means someone else changed or deleted the room meanwhile.
+/// Room content and files go to the storage-bucket.
 @MainActor protocol RemoteSyncing: AnyObject {
     /// Every row of a table the user may see (RLS filters them).
     func fetchAll(_ entity: SyncEntity) async throws -> [JSONObject]
-    func fetch(_ key: RecordKey) async throws -> JSONObject?
-    /// Creates the row with the phone's id. Throws `HTTPFailure` 409 when it already exists.
-    func insert(_ entity: SyncEntity, _ fields: JSONObject) async throws -> JSONObject
-    /// The updated row, or nil when its revision is no longer `revision` (or it was deleted).
-    func update(_ key: RecordKey, revision: Int, _ fields: JSONObject) async throws -> JSONObject?
-    /// True when the row was deleted; false when its revision changed or it was already gone.
-    func delete(_ key: RecordKey, revision: Int) async throws -> Bool
-    func upload(path: String, data: Data, type: String) async throws
-    func download(path: String) async throws -> Data
+    func fetchRoom(_ id: UUID) async throws -> JSONObject?
+    /// Creates the room with the phone's id. Throws `HTTPFailure` 409 when it already exists.
+    func insertRoom(_ fields: JSONObject) async throws -> JSONObject
+    /// The updated row, or nil when `revisions` is no longer `revision` (or the room was deleted).
+    func updateRoom(_ id: UUID, revision: Int, _ fields: JSONObject) async throws -> JSONObject?
+    func upload(path: String, data: Data, type: String, overwrite: Bool) async throws
+    /// The file, or nil when there is none at that path.
+    func download(path: String) async throws -> Data?
 }
 
-/// Supabase for sync and for rights. Knows table, RPC and bucket names; every right is enforced by RLS.
+/// Supabase: sync, the online-only changes of projects, houses and rooms, and rights. Knows table, RPC and bucket
+/// names; every right is enforced by RLS.
 @MainActor final class RemoteStore: RemoteSyncing, AccessManagement {
     private let backend: Backend
     init(backend: Backend) { self.backend = backend }
 
-    // MARK: Sync
-
     private func rows(_ data: Data) throws -> [JSONObject] { try JSONDecoder().decode([JSONObject].self, from: data) }
-    private func body(_ fields: JSONObject) throws -> Data { try JSONEncoder().encode(fields) }
-    private func filter(_ key: RecordKey) -> String { "id=eq.\(key.id.uuidString.lowercased())" }
+    private func body(_ value: some Encodable) throws -> Data { try JSONEncoder().encode(value) }
+    private func id(_ value: UUID) -> String { "id=eq.\(value.uuidString.lowercased())" }
+
+    // MARK: Sync
 
     func fetchAll(_ entity: SyncEntity) async throws -> [JSONObject] {
         try rows(await backend.send("GET", "/rest/v1/\(entity.table)?select=*"))
     }
-    func fetch(_ key: RecordKey) async throws -> JSONObject? {
-        try rows(await backend.send("GET", "/rest/v1/\(key.entity.table)?select=*&\(filter(key))")).first
+    func fetchRoom(_ room: UUID) async throws -> JSONObject? {
+        try rows(await backend.send("GET", "/rest/v1/rooms?select=*&\(id(room))")).first
     }
+    func insertRoom(_ fields: JSONObject) async throws -> JSONObject {
+        let result = try rows(
+            await backend.send("POST", "/rest/v1/rooms", body: body(fields), prefer: "return=representation"))
+        guard let row = result.first else { throw AppError.message("The server did not return the new room.") }
+        return row
+    }
+    func updateRoom(_ room: UUID, revision: Int, _ fields: JSONObject) async throws -> JSONObject? {
+        var fields = fields
+        fields[RoomColumns.revisions] = .number(Double(revision + 1))
+        return try rows(
+            await backend.send(
+                "PATCH", "/rest/v1/rooms?\(id(room))&\(RoomColumns.revisions)=eq.\(revision)", body: body(fields),
+                prefer: "return=representation")
+        ).first
+    }
+    /// Room files are never overwritten, so one that already exists from an interrupted upload counts as done.
+    func upload(path: String, data: Data, type: String, overwrite: Bool = false) async throws {
+        do {
+            try await backend.upload(path: path, data: data, type: type, overwrite: overwrite)
+        } catch let failure as HTTPFailure
+            where !overwrite
+            && (failure.status == 409 || failure.message.localizedCaseInsensitiveContains("already exists"))
+        {
+            return
+        }
+    }
+    func download(path: String) async throws -> Data? {
+        do {
+            return try await backend.download(path: path)
+        } catch let failure as HTTPFailure
+            where [400, 404].contains(failure.status) || failure.message.localizedCaseInsensitiveContains("not found")
+        {
+            return nil
+        }
+    }
+
+    // MARK: Online-only changes (no revisions on projects and houses)
+
     func insert(_ entity: SyncEntity, _ fields: JSONObject) async throws -> JSONObject {
         let result = try rows(
             await backend.send("POST", "/rest/v1/\(entity.table)", body: body(fields), prefer: "return=representation"))
         guard let row = result.first else { throw AppError.message("The server did not return the new record.") }
         return row
     }
-    func update(_ key: RecordKey, revision: Int, _ fields: JSONObject) async throws -> JSONObject? {
-        try rows(
-            await backend.send(
-                "PATCH", "/rest/v1/\(key.entity.table)?\(filter(key))&revision=eq.\(revision)", body: body(fields),
-                prefer: "return=representation")
-        ).first
+    func rename(_ key: RecordKey, to name: String) async throws {
+        try await backend.update(key.entity.table, id: key.id, value: ["name": name])
     }
-    func delete(_ key: RecordKey, revision: Int) async throws -> Bool {
-        try !rows(
-            await backend.send(
-                "DELETE", "/rest/v1/\(key.entity.table)?\(filter(key))&revision=eq.\(revision)",
-                prefer: "return=representation")
-        ).isEmpty
+    func delete(_ key: RecordKey) async throws {
+        try await backend.delete(key.entity.table, id: key.id)
     }
-    /// Files are never overwritten, so a file that already exists from an earlier, interrupted upload counts as done.
-    func upload(path: String, data: Data, type: String) async throws {
-        do {
-            try await backend.upload(path: path, data: data, type: type)
-        } catch let failure as HTTPFailure
-            where failure.status == 409 || failure.message.localizedCaseInsensitiveContains("already exists")
-        {
-            return
-        }
+    /// Every grant in a project the caller may see (own ones, and all of a scope they are responsible for).
+    func projectGrants(_ project: UUID) async throws -> [AccessGrant] {
+        try await backend.list(
+            "access_grants", select: "*,user:profiles!access_grants_user_id_fkey(display_name)",
+            query: "&project_id=eq.\(project.uuidString.lowercased())")
     }
-    func download(path: String) async throws -> Data { try await backend.download(path: path) }
 
     // MARK: Rights
 

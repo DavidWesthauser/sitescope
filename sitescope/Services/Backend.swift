@@ -46,11 +46,12 @@ struct Configuration {
     var user: User? { session?.user }
     private func raw(
         _ path: String, method: String = "GET", body: Data? = nil, token: String? = nil,
-        contentType: String = "application/json", prefer: String? = nil
+        contentType: String = "application/json", prefer: String? = nil, headers: [String: String] = [:]
     ) async throws -> Data {
         guard let url = URL(string: path, relativeTo: config.url) else { throw AppError.message("Invalid server URL") }
         var request = URLRequest(url: url)
         request.httpMethod = method
+        for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         request.httpBody = body
         request.setValue(config.key, forHTTPHeaderField: "apikey")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
@@ -166,14 +167,19 @@ struct Configuration {
             "/rest/v1/rpc/\(name)", method: "POST", body: JSONEncoder().encode(body), token: access)
         return try JSONDecoder().decode(Result.self, from: data)
     }
-    func upload(path: String, data: Data, type: String) async throws {
+    /// The bucket for scans, room content, drawings' photos and the images of projects, houses and rooms. The name is
+    /// a placeholder until the bucket exists on the hosted project.
+    static let bucket = "storage-bucket"
+    /// `overwrite` replaces an existing file (used for the fixed-name project and house images only).
+    func upload(path: String, data: Data, type: String, overwrite: Bool = false) async throws {
         let access = try await token()
         _ = try await raw(
-            "/storage/v1/object/room-assets/\(path)", method: "POST", body: data, token: access, contentType: type)
+            "/storage/v1/object/\(Self.bucket)/\(path)", method: "POST", body: data, token: access, contentType: type,
+            headers: overwrite ? ["x-upsert": "true"] : [:])
     }
     func download(path: String) async throws -> Data {
         let access = try await token()
-        let data = try await raw("/storage/v1/object/authenticated/room-assets/\(path)", token: access)
+        let data = try await raw("/storage/v1/object/authenticated/\(Self.bucket)/\(path)", token: access)
         guard data.count <= 100_000_000 else { throw AppError.message("Room file exceeds the 100 MB safety limit.") }
         return data
     }

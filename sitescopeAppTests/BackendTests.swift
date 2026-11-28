@@ -76,9 +76,9 @@ final class StubProtocol: URLProtocol {
             XCTAssertTrue(failure.message.hasPrefix("Access denied."))
         }
     }
-    /// A write names the revision it is based on; an empty answer means someone else changed the row (T-029).
-    func testConditionalUpdateNamesRevisionAndReportsConflict() async throws {
-        let key = RecordKey(.room, UUID())
+    /// A room write names the `revisions` value it is based on and sets the next one; no row back means someone
+    /// else saved the room meanwhile.
+    func testConditionalRoomUpdateNamesRevisionsAndReportsConflict() async throws {
         var query: String?
         var body: [String: Any]?
         let remote = try await signedIn { request in
@@ -86,10 +86,17 @@ final class StubProtocol: URLProtocol {
             body = try JSONSerialization.jsonObject(with: request.bodyStreamData()) as? [String: Any]
             return (200, Data("[]".utf8))
         }
-        let row = try await remote.update(key, revision: 3, ["description": .string("New")])
+        let row = try await remote.updateRoom(UUID(), revision: 3, ["status": .string("built")])
         XCTAssertNil(row, "No row back means the revision no longer matched")
-        XCTAssertTrue(query?.contains("revision=eq.3") == true)
-        XCTAssertEqual(body?.keys.sorted(), ["description"])
+        XCTAssertTrue(query?.contains("revisions=eq.3") == true)
+        XCTAssertEqual(body?["revisions"] as? Double, 4)
+        XCTAssertEqual(body?["status"] as? String, "built")
+    }
+    /// A file that is not in the storage-bucket is "no file", not an error: rooms without content are normal.
+    func testMissingFileIsNoFile() async throws {
+        let remote = try await signedIn { _ in (400, Data(#"{"message":"Object not found"}"#.utf8)) }
+        let data = try await remote.download(path: "p/h/r/room-1.json")
+        XCTAssertNil(data)
     }
     /// `scope_level` has no default arguments in the design, so `h` and `r` are sent as explicit nulls.
     func testScopeLevelSendsEveryArgumentAndReadsTheLevel() async throws {
@@ -133,7 +140,8 @@ final class StubProtocol: URLProtocol {
     /// Files are never overwritten, so one that arrived before the app stopped counts as uploaded on retry.
     func testUploadOfAnExistingFileCountsAsDone() async throws {
         let remote = try await signedIn { _ in (409, Data(#"{"message":"The resource already exists"}"#.utf8)) }
-        try await remote.upload(path: "p/r/map.worldmap", data: Data([1, 2, 3]), type: "application/octet-stream")
+        try await remote.upload(
+            path: "p/h/r/scan.worldmap", data: Data([1, 2, 3]), type: "application/octet-stream", overwrite: false)
     }
 
 }

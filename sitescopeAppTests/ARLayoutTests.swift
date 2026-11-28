@@ -131,7 +131,7 @@
             data.houses = [house]
             data.rooms = [room]
             data.drawings = [drawing]
-            data.outbox = [OutboxItem(key: RecordKey(.room, room.id), action: .upsert)]
+            data.outbox = [OutboxItem(room: room.id)]
             let populated = try Self.store(with: data)
             for (name, view) in [
                 ("populated-projects", AnyView(ProjectListView())),
@@ -465,11 +465,17 @@
             ar.stop()
         }
         func testSmoothSeparatedStrokeAndImageRendering() async throws {
+            // Projects and houses come from the server; the fixture writes them as the phone would have cached them.
+            let project = Project(name: "Storage fixture")
+            let house = House(project_id: project.id, name: "House fixture")
+            var cached = LocalData()
+            cached.projects = [project]
+            cached.houses = [house]
             let file = Self.temporaryFile()
+            try FileManager.default.createDirectory(
+                at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(cached).write(to: file)
             let store = Store(offlineFileURL: file)
-            let project = try await store.createProject(name: "Storage fixture")
-            try await store.createHouse(in: project, name: "House fixture")
-            let house = try XCTUnwrap(store.houses.first)
             try await store.createRoom(in: house, name: "Rendering fixture")
             var room = try XCTUnwrap(store.rooms.first)
             room.map_path = "test-only.worldmap"

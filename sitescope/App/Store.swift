@@ -1,14 +1,20 @@
 import SwiftUI
 
 /// The app's view model: the state all screens show and the actions they trigger. It validates input and calls the
-/// services. Screens read the phone's copy only (T-008): it is shown at once and works offline, and the sync engine
-/// keeps it in step with the server in the background. Sign-in is required.
+/// services. Screens read the phone's copy only (T-008), so everything is readable offline.
+///
+/// What works where, because only rooms have a `revisions` counter to detect conflicts:
+/// - offline and online: creating rooms, and inside a room its dimensions, status, description, image, scan and
+///   drawings (queued and synced);
+/// - online only: creating, renaming and deleting projects and houses, renaming and deleting rooms, project and
+///   house images, sharing, the responsible person, comments.
+/// Sign-in is required.
 @MainActor final class Store: ObservableObject {
     @Published private(set) var projects: [Project] = []
-    @Published var houses: [House] = []
-    @Published var rooms: [Room] = []
+    @Published private(set) var houses: [House] = []
+    @Published private(set) var rooms: [Room] = []
     /// The drawings of every room on the phone; screens filter by room.
-    @Published var annotations: [Annotation] = []
+    @Published private(set) var annotations: [Annotation] = []
     @Published private(set) var profiles: [Profile] = []
     @Published private(set) var organizations: [Organization] = []
     @Published private(set) var isAdmin = false
@@ -21,17 +27,21 @@ import SwiftUI
     @Published private(set) var notices: [SyncNotice] = []
     @Published private(set) var outbox: [OutboxItem] = []
     @Published private(set) var levels: [String: Int] = [:]
+    /// Raised when an image changes, so views reload it.
+    @Published private(set) var imageVersion = 0
     @Published var busy = false
     @Published var error: String?
 
     private var backend: Backend?
     private var remote: RemoteStore?
-    private(set) var repository: DataRepository?
+    private var local: LocalRepository?
     private var storage: LocalDataStore?
     private var engine: SyncEngine?
     private let connectivity = Connectivity()
     /// Where account folders live; tests pass their own.
     private let dataRoot: URL?
+    /// Fixed-name images (projects, houses) downloaded fresh in this session; a refresh downloads them again.
+    private var freshImages = Set<String>()
 
     init(dataRoot: URL? = nil) {
         self.dataRoot = dataRoot
@@ -60,13 +70,13 @@ import SwiftUI
         do {
             open(try LocalDataStore(fileURL: LocalDataStore.accountFile(for: user, in: dataRoot)))
         } catch {
-            self.error = "This iPhone's copy could not be opened: \(error.localizedDescription)"
+            self.error = "This iPhone’s copy could not be opened: \(error.localizedDescription)"
         }
         if let storage, let remote {
             let engine = SyncEngine(storage: storage, remote: remote)
             engine.onStateChange = { [weak self] in self?.showSyncState() }
             self.engine = engine
-            (repository as? LocalRepository)?.fetchAsset = { [weak remote] path in
+            local?.fetchAsset = { [weak remote] path in
                 guard let remote else { throw AppError.message("Not signed in.") }
                 return try await remote.download(path: path)
             }
@@ -76,17 +86,20 @@ import SwiftUI
     private func open(_ storage: LocalDataStore?) {
         guard let storage else { return }
         self.storage = storage
-        let repository = LocalRepository(storage: storage)
-        repository.changed = { [weak self] in self?.syncSoon() }
-        self.repository = repository
+        let local = LocalRepository(storage: storage)
+        local.changed = { [weak self] in self?.syncSoon() }
+        self.local = local
         storage.onChange = { [weak self] data in self?.show(data) }
         show(storage.data)
         signedIn = true
     }
     private func show(_ data: LocalData) {
-        projects = data.projects.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        houses = data.houses.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        rooms = data.rooms.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        func sorted<T>(_ list: [T], _ name: (T) -> String) -> [T] {
+            list.sorted { name($0).localizedStandardCompare(name($1)) == .orderedAscending }
+        }
+        projects = sorted(data.projects, \.name)
+        houses = sorted(data.houses, \.name)
+        rooms = sorted(data.rooms, \.name)
         annotations = data.drawings
         profiles = data.profiles
         isAdmin = data.isAdmin
@@ -128,16 +141,19 @@ import SwiftUI
             }
         }
     }
-    /// The storage for screens that hand it to their own view model, such as the AR screen.
+    /// The storage for the AR screen, which hands it to its own view model.
     func requireRepository() throws -> DataRepository {
-        guard let repository else { throw AppError.message("Please sign in.") }
-        return repository
+        guard let local else { throw AppError.message("Please sign in.") }
+        return local
     }
-    private func requireRemote() throws -> RemoteStore {
-        guard let remote else {
-            throw AppError.message("No server is configured. Add it to Secrets.xcconfig (docs/BACKEND_SETUP.md).")
-        }
-        guard isOnline else { throw AppError.message("You are offline. Sharing and rights need a connection.") }
+    private func requireLocal() throws -> LocalRepository {
+        guard let local else { throw AppError.message("Please sign in.") }
+        return local
+    }
+    /// The server for online-only actions; offline they explain why they can't run.
+    private func requireOnline() throws -> RemoteStore {
+        guard let remote else { throw AppError.message("Sign-in isn’t available in this build.") }
+        guard isOnline else { throw AppError.message("You’re offline. This needs a connection.") }
         return remote
     }
 
@@ -145,15 +161,13 @@ import SwiftUI
 
     /// Returns false when the account was created but still needs email confirmation.
     func signIn(email: String, password: String, register: Bool) async throws -> Bool {
-        guard let backend else {
-            throw AppError.message("No server is configured. Add it to Secrets.xcconfig (docs/BACKEND_SETUP.md).")
-        }
+        guard let backend else { throw AppError.message("Sign-in isn’t available in this build.") }
         let active: Bool
         do {
             active = try await backend.authenticate(
                 email: email.trimmingCharacters(in: .whitespacesAndNewlines), password: password, register: register)
         } catch let failure as HTTPFailure {
-            throw AppError.message(Self.signInMessage(failure, register: register))
+            throw AppError.message(Self.signInMessage(failure))
         } catch  where SyncEngine.isOffline(error) {
             throw AppError.message("You’re offline. Connect to the internet to sign in.")
         }
@@ -161,14 +175,13 @@ import SwiftUI
         return active
     }
     /// Plain sentences for the usual sign-in problems instead of the server's codes.
-    private static func signInMessage(_ failure: HTTPFailure, register: Bool) -> String {
+    private static func signInMessage(_ failure: HTTPFailure) -> String {
         let text = failure.message.lowercased()
         if text.contains("invalid login") { return "The email or password is wrong." }
         if text.contains("not confirmed") { return "Confirm your email first. Check your inbox for the link." }
         if text.contains("already registered") {
             return "There is already an account with this email. Sign in instead."
         }
-        if text.contains("password") && register { return failure.message }
         return failure.message
     }
     func requestPasswordReset(email: String) async throws {
@@ -182,7 +195,7 @@ import SwiftUI
         await backend?.signOut()
         storage?.onChange = nil
         storage = nil
-        repository = nil
+        local = nil
         engine = nil
         show(LocalData())
         organizations = []
@@ -199,35 +212,34 @@ import SwiftUI
             await refreshAccount()
         }
     }
+    /// Pull to refresh: waits for the sync, so the spinner shows how long it takes.
+    func refresh() async {
+        await engine?.sync()
+        await refreshAccount()
+        freshImages.removeAll()
+        imageVersion += 1
+    }
     /// "Sync Now" in Settings: something the user asks for, so failed changes are tried again too.
     func syncNow() async {
         await engine?.retry()
         await refreshAccount()
     }
-    /// Pull to refresh: waits for the sync, so the spinner shows how long it takes.
-    func refresh() async {
-        await engine?.sync()
-        await refreshAccount()
-    }
     func retry(_ key: RecordKey? = nil) async {
-        await engine?.retry(key)
+        await engine?.retry(key?.id)
     }
     func dismissNotice(_ notice: SyncNotice) {
         Task { try? await storage?.change { $0.notices.removeAll { $0.id == notice.id } } }
     }
+    /// Only rooms wait for upload; projects and houses are always what the server last said.
     func syncState(of key: RecordKey) -> ItemSyncState {
-        guard let item = outbox.first(where: { $0.key == key }) else { return .synced }
+        guard key.entity == .room, let item = outbox.first(where: { $0.key == key }) else { return .synced }
         return item.lastError.map(ItemSyncState.failed) ?? .waiting
     }
-    /// Changes the server refused, with a name for each (also for records deleted here) and the reason.
+    /// Rooms the server refused, with their name and the reason.
     var failedItems: [(key: RecordKey, name: String, reason: String)] {
         outbox.compactMap { item in
             guard let reason = item.lastError else { return nil }
-            let name =
-                item.action == .delete
-                ? "Deleted: \(item.label ?? storage?.data.name(of: item.key) ?? "item")"
-                : (storage?.data.name(of: item.key) ?? "Item")
-            return (item.key, name, reason)
+            return (item.key, storage?.data.name(of: item.key) ?? "Room", reason)
         }
     }
     var waitingChanges: Int { outbox.count }
@@ -259,7 +271,7 @@ import SwiftUI
             guard let project = projects.first(where: { $0.id == house.project_id }) else { continue }
             scopes.append(.house(project, house))
         }
-        for room in rooms {
+        for room in rooms where storage?.data.isOnServer(room.id) == true {
             guard let project = projects.first(where: { $0.id == room.project_id }),
                 let house = houses.first(where: { $0.id == room.house_id })
             else { continue }
@@ -270,66 +282,104 @@ import SwiftUI
 
     // MARK: Rights (from the phone's cache; the server decides when changes upload)
 
-    /// The caller's level on a scope. Something created on this phone that has not reached the server yet belongs
-    /// to its creator, who is responsible for it.
+    /// The caller's level on a scope. A room created on this phone that has not reached the server yet belongs to
+    /// its creator, who is responsible for it.
     func level(on scope: AccessScope) -> AccessLevel {
         if let value = levels[scope.cacheKey] { return AccessLevel(serverValue: value) }
-        let key: RecordKey
-        switch scope {
-        case .project(let project): key = RecordKey(.project, project.id)
-        case .house(_, let house): key = RecordKey(.house, house.id)
-        case .room(_, _, let room): key = RecordKey(.room, room.id)
-        }
-        return storage?.data.isOnServer(key) == false ? .responsible : .none
+        if case .room(_, _, let room) = scope, storage?.data.isOnServer(room.id) == false { return .responsible }
+        return .none
     }
-
-    // MARK: Projects, houses, rooms
-
-    func createProject(name value: String) async throws -> Project {
-        let project = Project(name: try DisplayName.validated(value), responsible_id: userID)
-        try await requireRepository().createProject(project)
-        try await ownCreated(.project(project))
-        return project
-    }
-    /// The creator is responsible for what they create (trigger `set_creator`), also before the server answers.
-    private func ownCreated(_ scope: AccessScope) async throws {
+    private func own(_ scope: AccessScope) async throws {
         try await storage?.change { $0.levels[scope.cacheKey] = AccessLevel.responsible.rawValue }
     }
+
+    // MARK: Projects and houses (online only)
+
+    func createProject(name value: String) async throws {
+        let remote = try requireOnline()
+        let name = try DisplayName.validated(value)
+        let row = try await remote.insert(
+            .project, ["id": .string(UUID().uuidString.lowercased()), "name": .string(name)])
+        let project = try RecordCoding.decode(Project.self, from: row)
+        try await requireLocal().cache(project)
+        try await own(.project(project))
+    }
     func renameProject(_ project: Project, name value: String) async throws {
-        try await requireRepository().renameProject(project, to: try DisplayName.validated(value))
+        let name = try DisplayName.validated(value)
+        try await requireOnline().rename(RecordKey(.project, project.id), to: name)
+        var renamed = project
+        renamed.name = name
+        try await requireLocal().cache(renamed)
     }
     func deleteProject(_ project: Project) async throws {
-        try await requireRepository().deleteProject(project)
+        try await requireOnline().delete(RecordKey(.project, project.id))
+        try await requireLocal().forget(RecordKey(.project, project.id))
     }
 
     func createHouse(in project: Project, name value: String) async throws {
-        let house = House(project_id: project.id, name: try DisplayName.validated(value), responsible_id: userID)
-        try await requireRepository().createHouse(house)
-        try await ownCreated(.house(project, house))
+        let remote = try requireOnline()
+        let name = try DisplayName.validated(value)
+        let row = try await remote.insert(
+            .house,
+            [
+                "id": .string(UUID().uuidString.lowercased()),
+                "project_id": .string(project.id.uuidString.lowercased()),
+                "name": .string(name),
+            ])
+        let house = try RecordCoding.decode(House.self, from: row)
+        try await requireLocal().cache(house)
+        try await own(.house(project, house))
     }
     func renameHouse(_ house: House, name value: String) async throws {
-        try await requireRepository().renameHouse(house, to: try DisplayName.validated(value))
+        let name = try DisplayName.validated(value)
+        try await requireOnline().rename(RecordKey(.house, house.id), to: name)
+        var renamed = house
+        renamed.name = name
+        try await requireLocal().cache(renamed)
     }
     func deleteHouse(_ house: House) async throws {
-        try await requireRepository().deleteHouse(house)
+        try await requireOnline().delete(RecordKey(.house, house.id))
+        try await requireLocal().forget(RecordKey(.house, house.id))
     }
 
+    // MARK: Rooms
+
+    /// Works offline: the room is created on the phone and uploads with the next sync.
     func createRoom(in house: House, name value: String) async throws {
         var room = Room(project_id: house.project_id, house_id: house.id, name: try DisplayName.validated(value))
         room.responsible_id = userID
-        try await requireRepository().createRoom(room)
-        if let project = projects.first(where: { $0.id == house.project_id }) {
-            try await ownCreated(.room(project, house, room))
-        }
+        try await requireLocal().createRoom(room)
     }
+    /// Online only, and with the room's `revisions`, so a rename never overwrites a change made elsewhere unseen.
     func renameRoom(_ room: Room, name value: String) async throws {
-        try await requireRepository().renameRoom(room, to: try DisplayName.validated(value))
-    }
-    func describeRoom(_ room: Room, as text: String) async throws {
-        try await requireRepository().describeRoom(room, as: text.trimmingCharacters(in: .whitespacesAndNewlines))
+        let remote = try requireOnline()
+        let name = try DisplayName.validated(value)
+        guard let base = storage?.data.base(of: room.id) else {
+            throw AppError.message("This room hasn’t uploaded yet. Rename it once it has.")
+        }
+        guard let row = try await remote.updateRoom(room.id, revision: base.revision, ["name": .string(name)]) else {
+            await refresh()
+            throw AppError.message("This room was just changed on another device. Check it and rename it again.")
+        }
+        try await requireLocal().cacheRenamed(room.id, row: row)
     }
     func deleteRoom(_ room: Room) async throws {
-        try await requireRepository().deleteRoom(room)
+        if storage?.data.isOnServer(room.id) == true {
+            try await requireOnline().delete(RecordKey(.room, room.id))
+        }
+        try await requireLocal().forget(RecordKey(.room, room.id))
+    }
+    /// Dimensions are metres with at most 4 digits before the point (`numeric(6,2)`); empty means unknown.
+    func updateRoomDetails(_ room: Room) async throws {
+        for value in [room.height, room.length, room.width].compactMap({ $0 }) {
+            guard value > 0, value < 10_000 else {
+                throw AppError.message("Use positive dimensions in metres, below 10,000.")
+            }
+        }
+        try await requireLocal().updateRoomDetails(room)
+    }
+    func describeRoom(_ room: Room, as text: String) async throws {
+        try await requireLocal().describeRoom(room, as: text.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     // MARK: Drawings (used by the AR screen)
@@ -338,42 +388,100 @@ import SwiftUI
         // The phone's copy is always current; nothing to load.
     }
     func saveDrawing(_ item: Annotation, room: Room) async throws {
-        try await requireRepository().saveDrawing(item, in: room)
+        try await requireLocal().saveDrawing(item, in: room)
     }
     func deleteDrawing(_ item: Annotation) async throws {
-        try await requireRepository().deleteDrawing(item)
+        try await requireLocal().deleteDrawing(item)
     }
     func uploadAsset(path: String, data: Data, type: String) async throws {
-        try await requireRepository().uploadAsset(path: path, data: data, type: type)
+        try await requireLocal().uploadAsset(path: path, data: data, type: type)
     }
 
-    // MARK: Sharing and responsibility (need the network)
+    // MARK: Images
+
+    /// Where a scope's image is: fixed paths for projects and houses, the room's own (versioned) path for rooms.
+    private func imagePath(of scope: AccessScope) -> String? {
+        switch scope {
+        case .project(let project): return StoragePaths.projectImage(project.id)
+        case .house(let project, let house): return StoragePaths.houseImage(house.id, in: project.id)
+        case .room(_, _, let room): return rooms.first { $0.id == room.id }?.image_path
+        }
+    }
+    /// The image of a project, house or room as JPEG data, or nil if there is none. Room images have a new path for
+    /// every version, so a copy on the phone is always right. Project and house images keep one path, so they are
+    /// downloaded fresh once per session (and after a refresh) and the phone's copy is used offline.
+    func imageData(of scope: AccessScope) async -> Data? {
+        guard let path = imagePath(of: scope), let storage else { return nil }
+        if case .room = scope { return try? await local?.downloadAsset(path: path) }
+        if isOnline, !freshImages.contains(path), let remote {
+            freshImages.insert(path)
+            if let data = try? await remote.download(path: path) {
+                try? storage.writeAsset(path: path, data: data)
+                return data
+            }
+        }
+        return storage.hasAsset(path) ? try? storage.readAsset(path: path) : nil
+    }
+    /// Sets the image from JPEG data (the view scales it first). Rooms: works offline and uploads with the room.
+    /// Projects and houses: online only, replacing the previous image.
+    func setImage(_ jpeg: Data, of scope: AccessScope) async throws {
+        switch scope {
+        case .room(_, _, let room):
+            try await requireLocal().setRoomImage(room, data: jpeg)
+        case .project, .house:
+            let remote = try requireOnline()
+            guard let path = imagePath(of: scope) else { return }
+            try await remote.upload(path: path, data: jpeg, type: "image/jpeg", overwrite: true)
+            try storage?.writeAsset(path: path, data: jpeg)
+            freshImages.insert(path)
+        }
+        imageVersion += 1
+    }
+
+    // MARK: Sharing and responsibility (online only)
 
     func grants(on scope: AccessScope) async throws -> [AccessGrant] {
-        try await requireRemote().grants(on: scope)
+        try await requireOnline().grants(on: scope)
     }
     func grant(_ role: AccessRole, on scope: AccessScope, toEmail email: String) async throws {
-        try await requireRemote().grant(role, on: scope, toEmail: email)
+        try await requireOnline().grant(role, on: scope, toEmail: email)
     }
     func revoke(_ grant: AccessGrant) async throws {
-        try await requireRemote().revoke(grant)
+        try await requireOnline().revoke(grant)
+    }
+    /// Who may become responsible for a scope: people who are part of the project as members (on the project, or
+    /// on the house or room in question), the responsible people above it, and whoever is responsible now.
+    func responsibleCandidates(for scope: AccessScope) async throws -> [Profile] {
+        let grants = try await requireOnline().projectGrants(scope.project.id)
+        var people = Set(
+            grants.filter { grant in
+                grant.role == .member && (grant.house_id == nil || grant.house_id == scope.houseID)
+                    && (grant.room_id == nil || grant.room_id == scope.roomID)
+            }.map(\.user_id))
+        people.insert(scope.project.responsible_id ?? UUID())
+        if case .room(_, let house, let room) = scope {
+            people.insert(house.responsible_id ?? UUID())
+            people.insert(room.responsible_id ?? UUID())
+        }
+        if case .house(_, let house) = scope { people.insert(house.responsible_id ?? UUID()) }
+        return profiles.filter { people.contains($0.user_id) && $0.is_active }
     }
     func setResponsible(_ person: UUID, of scope: AccessScope) async throws {
-        try await requireRemote().setResponsible(person, of: scope)
+        try await requireOnline().setResponsible(person, of: scope)
         await refresh()
     }
     func setDisplayName(_ value: String) async throws {
         guard let me = myProfile else { throw AppError.message("Your profile is not loaded yet.") }
         let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (1...80).contains(text.count) else { throw AppError.message("Use a name between 1 and 80 characters.") }
-        try await requireRemote().setDisplayName(text, of: me)
+        try await requireOnline().setDisplayName(text, of: me)
         await refreshAccount()
     }
 
-    // MARK: Administration (admins only, need the network)
+    // MARK: Administration (admins only, online only)
 
     func loadPeople() async throws {
-        let remote = try requireRemote()
+        let remote = try requireOnline()
         let people = try await remote.profiles()
         organizations = try await remote.organizations()
         try await storage?.change { $0.profiles = people }
@@ -382,11 +490,11 @@ import SwiftUI
         guard profile.user_id != userID || active else {
             throw AppError.message("You cannot deactivate your own account.")
         }
-        try await requireRemote().setActive(active, of: profile)
+        try await requireOnline().setActive(active, of: profile)
         try await loadPeople()
     }
     func setOrganization(_ organization: UUID?, of profile: Profile) async throws {
-        try await requireRemote().setOrganization(organization, of: profile)
+        try await requireOnline().setOrganization(organization, of: profile)
         try await loadPeople()
     }
     func saveOrganization(_ organization: Organization, isNew: Bool) async throws {
@@ -395,7 +503,7 @@ import SwiftUI
         guard (1...160).contains(value.name.count) else {
             throw AppError.message("Use an organization name between 1 and 160 characters.")
         }
-        try await requireRemote().saveOrganization(value, isNew: isNew)
+        try await requireOnline().saveOrganization(value, isNew: isNew)
         try await loadPeople()
     }
 }

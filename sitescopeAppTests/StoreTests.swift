@@ -24,12 +24,13 @@ import XCTest
     }
     func testOperationFailureReleasesBusyAndPreservesData() async throws {
         let store = Store(offlineFileURL: Self.temporaryFile())
-        let project = try await store.createProject(name: "Keep me")
+        // Rooms can be created offline, so this works without a server.
+        try await store.createRoom(in: House(project_id: UUID(), name: "House"), name: "Keep me")
         store.run { throw AppError.message("Network offline fixture") }
         XCTAssertTrue(store.busy)
         for _ in 0..<100 where store.busy { await Task.yield() }
         XCTAssertFalse(store.busy)
-        XCTAssertEqual(store.projects.map(\.id), [project.id])
+        XCTAssertEqual(store.rooms.map(\.name), ["Keep me"])
         XCTAssertEqual(store.error, "Network offline fixture")
     }
     func testActionStartedWhileBusyWaitsAndRuns() async {
