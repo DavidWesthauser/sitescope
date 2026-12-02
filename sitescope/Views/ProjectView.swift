@@ -35,6 +35,16 @@ struct ProjectView: View {
                     save: { rename(project, to: $0) })
             }
             ImageSection(scope: .project(project), canEdit: level.canManage, needsConnection: true)
+            DescriptionSection(
+                stored: project.description, placeholder: "What is this project about?",
+                editable: level.canManage && online,
+                footer: level.canManage && !online
+                    ? "Changing the description needs a connection." : nil,
+                identifier: "project.description"
+            ) { text in
+                guard !deleted else { return }
+                store.run { try await store.describeProject(project, as: text) }
+            }
             Section {
                 if houses.isEmpty {
                     Text(level.canManage ? "No houses yet." : "No houses are shared with you yet.")
