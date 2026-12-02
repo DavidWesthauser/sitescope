@@ -71,7 +71,7 @@ struct DeleteSection: View {
 /// The image of a project, house or room as the first thing on its screen. Outside edit mode it is only shown (and
 /// the section is left out when there is none). In edit mode it gets an Edit menu, as in Contacts: Choose Photo,
 /// Take Photo (when there is a camera) and Remove. Images are scaled to at most 1600 px and stored as JPEG in the
-/// storage-bucket.
+/// storage-bucket. The screen loads the image (`loadsImage`); this row only shows it.
 struct ImageHeader: View {
     @EnvironmentObject var store: Store
     @Environment(\.editMode) private var editMode
@@ -93,8 +93,9 @@ struct ImageHeader: View {
     private static var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     var body: some View {
+        let data = store.image(of: scope)
         Group {
-            if image != nil || editing {
+            if data != nil || editing {
                 Section {
                     ImageTile(image: image, saving: saving)
                         .overlay(alignment: .bottomTrailing) { if editing { editMenu } }
@@ -106,7 +107,7 @@ struct ImageHeader: View {
                 .listRowInsets(EdgeInsets())
             }
         }
-        .task(id: store.imageVersion) { await load() }
+        .task(id: data) { image = data.flatMap(UIImage.init) }
         .photosPicker(isPresented: $choosing, selection: $selection, matching: .images)
         .fullScreenCover(isPresented: $takingPhoto) {
             CameraPicker { photo in save(photo.jpegData(compressionQuality: 1)) }.ignoresSafeArea()
@@ -164,9 +165,6 @@ struct ImageHeader: View {
             try await store.setImage(jpeg, of: scope)
         }
     }
-    private func load() async {
-        image = await store.imageData(of: scope).flatMap(UIImage.init)
-    }
     /// At most 1600 px on the long side, so images stay small on the phone and in the storage-bucket.
     private static func jpeg(from data: Data) -> Data? {
         guard let source = UIImage(data: data) else { return nil }
@@ -177,6 +175,14 @@ struct ImageHeader: View {
         return UIGraphicsImageRenderer(size: size, format: format).image { _ in
             source.draw(in: CGRect(origin: .zero, size: size))
         }.jpegData(compressionQuality: 0.8)
+    }
+}
+
+extension View {
+    /// Loads the image of `scope` for its screen, again whenever images change (a new one, a refresh, another
+    /// account). Put it on the screen's List, which always exists, unlike the image row.
+    func loadsImage(_ scope: AccessScope, store: Store) -> some View {
+        task(id: store.imageVersion) { await store.loadImage(of: scope) }
     }
 }
 

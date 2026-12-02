@@ -94,6 +94,7 @@ struct HouseView: View {
             editMode: $editMode
         ) { rename(house, to: $0) }
         .titleSummary(counted(rooms.count, "room"))
+        .loadsImage(.house(project, house), store: store)
         .shareButton(.house(project, house), canShare: level.canManage, kind: "house")
         .refreshable { await store.refresh() }
         .namePrompt("New Room", placeholder: "Room Name", isPresented: $adding) { name in
