@@ -3,8 +3,8 @@ import SwiftUI
 /// The app's view model: the state all screens show and the actions they trigger. It validates input and calls the
 /// services. Screens read the phone's copy only (T-008), so everything is readable offline.
 ///
-/// What works where, because only rooms have a `revisions` counter to detect conflicts:
-/// - offline and online: creating rooms, and inside a room its dimensions, status, image, scan and
+/// What works where, because only rooms have a `changes_count` counter to detect conflicts:
+/// - offline and online: creating rooms, and inside a room its description, dimensions, status, image, scan and
 ///   drawings (queued and synced);
 /// - online only: creating, renaming and deleting projects and houses, renaming and deleting rooms, project and
 ///   house images, sharing, the responsible person, comments.
@@ -311,6 +311,20 @@ import SwiftUI
         renamed.name = name
         try await requireLocal().cache(renamed)
     }
+    /// The description to store, or an error when it is too long.
+    private static func description(_ value: String) throws -> String? {
+        guard let text = DescriptionText.normalized(value) else {
+            throw AppError.message("Use at most \(DescriptionText.maximumLength) characters.")
+        }
+        return text
+    }
+    func describeProject(_ project: Project, as value: String) async throws {
+        let text = try Self.description(value)
+        try await requireOnline().describe(RecordKey(.project, project.id), as: text)
+        var described = project
+        described.description = text
+        try await requireLocal().cache(described)
+    }
     func deleteProject(_ project: Project) async throws {
         try await requireOnline().delete(RecordKey(.project, project.id))
         try await requireLocal().forget(RecordKey(.project, project.id))
@@ -337,6 +351,13 @@ import SwiftUI
         renamed.name = name
         try await requireLocal().cache(renamed)
     }
+    func describeHouse(_ house: House, as value: String) async throws {
+        let text = try Self.description(value)
+        try await requireOnline().describe(RecordKey(.house, house.id), as: text)
+        var described = house
+        described.description = text
+        try await requireLocal().cache(described)
+    }
     func deleteHouse(_ house: House) async throws {
         try await requireOnline().delete(RecordKey(.house, house.id))
         try await requireLocal().forget(RecordKey(.house, house.id))
@@ -350,7 +371,7 @@ import SwiftUI
         room.responsible_id = userID
         try await requireLocal().createRoom(room)
     }
-    /// Online only, and with the room's `revisions`, so a rename never overwrites a change made elsewhere unseen.
+    /// Online only, and with the room's `changes_count`, so a rename never overwrites a change made elsewhere unseen.
     func renameRoom(_ room: Room, name value: String) async throws {
         let remote = try requireOnline()
         let name = try DisplayName.validated(value)
@@ -362,6 +383,10 @@ import SwiftUI
             throw AppError.message("This room was just changed on another device. Check it and rename it again.")
         }
         try await requireLocal().cacheRenamed(room.id, row: row)
+    }
+    /// Works offline, like everything inside a room.
+    func describeRoom(_ room: Room, as value: String) async throws {
+        try await requireLocal().describeRoom(room, as: try Self.description(value))
     }
     func deleteRoom(_ room: Room) async throws {
         if storage?.data.isOnServer(room.id) == true {

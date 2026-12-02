@@ -76,9 +76,9 @@ final class StubProtocol: URLProtocol {
             XCTAssertTrue(failure.message.hasPrefix("Access denied."))
         }
     }
-    /// A room write names the `revisions` value it is based on and sets the next one; no row back means someone
+    /// A room write names the `changes_count` value it is based on and sets the next one; no row back means someone
     /// else saved the room meanwhile.
-    func testConditionalRoomUpdateNamesRevisionsAndReportsConflict() async throws {
+    func testConditionalRoomUpdateNamesChangesCountAndReportsConflict() async throws {
         var query: String?
         var body: [String: Any]?
         let remote = try await signedIn { request in
@@ -88,9 +88,19 @@ final class StubProtocol: URLProtocol {
         }
         let row = try await remote.updateRoom(UUID(), revision: 3, ["status": .string("built")])
         XCTAssertNil(row, "No row back means the revision no longer matched")
-        XCTAssertTrue(query?.contains("revisions=eq.3") == true)
-        XCTAssertEqual(body?["revisions"] as? Double, 4)
+        XCTAssertTrue(query?.contains("changes_count=eq.3") == true)
+        XCTAssertEqual(body?[RoomColumns.changesCount] as? Double, 4)
         XCTAssertEqual(body?["status"] as? String, "built")
+    }
+    /// `changes_count` is nullable: the first update of a room also matches a room whose counter is still null.
+    func testFirstRoomUpdateAlsoMatchesANullChangesCount() async throws {
+        var query: String?
+        let remote = try await signedIn { request in
+            query = request.url!.query
+            return (200, Data("[]".utf8))
+        }
+        _ = try await remote.updateRoom(UUID(), revision: 0, ["status": .string("built")])
+        XCTAssertTrue(query?.contains("or=(changes_count.eq.0,changes_count.is.null)") == true)
     }
     /// A file that is not in the storage-bucket is "no file", not an error: rooms without content are normal.
     func testMissingFileIsNoFile() async throws {

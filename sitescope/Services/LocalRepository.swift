@@ -45,6 +45,9 @@ import Foundation
             saved.area = room.length.flatMap { length in room.width.map { length * $0 } }
         }
     }
+    func describeRoom(_ room: Room, as text: String?) async throws {
+        try await updateRoom(room.id) { $0.description = text }
+    }
     /// The image is a file only: saved on the phone, then uploaded under the room's fixed image name.
     func setRoomImage(_ room: Room, data: Data) async throws {
         let path = StoragePaths.roomImage(room)
@@ -137,7 +140,7 @@ import Foundation
             guard let i = data.rooms.firstIndex(where: { $0.id == room }) else { return }
             if case .string(let name)? = row["name"] { data.rooms[i].name = name }
             let base = RoomBase(
-                revision: row[RoomColumns.revisions]?.integer ?? 0, row: row, content: data.base(of: room)?.content)
+                revision: row[RoomColumns.changesCount]?.integer ?? 0, row: row, content: data.base(of: room)?.content)
             data.setBase(base, of: room)
         }
     }

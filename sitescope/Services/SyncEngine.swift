@@ -3,9 +3,9 @@ import Foundation
 /// Uploads rooms changed on the phone and reads the server's state into local storage (T-008).
 ///
 /// A room is written in three steps: its files (scan, photos, image), its content file `room-<n+1>.json` in the
-/// storage-bucket, then its row with `revisions` raised from `n` to `n+1`. If `revisions` is no longer `n`, someone
+/// storage-bucket, then its row with `changes_count` raised from `n` to `n+1`. If `changes_count` is no longer `n`, someone
 /// else saved in between: the engine reads their row and content, merges, and tries again. Projects and houses have
-/// no revisions; they change online only and are just read here.
+/// no changes_count; they change online only and are just read here.
 ///
 /// Never throws to the caller and never blocks a screen: being offline leaves the queue for the next pass; a change
 /// the server refuses is marked failed with its reason, so the user can retry it.
@@ -19,7 +19,7 @@ import Foundation
     private(set) var problem: String?
     var onStateChange: (@MainActor () -> Void)?
     private var anotherPass = false
-    /// Rooms recreated after another device deleted them. Their `revisions` start again, so their first content file
+    /// Rooms recreated after another device deleted them. Their `changes_count` start again, so their first content file
     /// may replace an old one with the same name; nobody else writes to a room that was just recreated.
     private var recreated = Set<UUID>()
 
@@ -113,7 +113,7 @@ import Foundation
     private func finish(_ room: UUID) async throws {
         try await storage.change { $0.outbox.removeAll { $0.key.id == room } }
     }
-    private func revision(of row: JSONObject) -> Int { row[RoomColumns.revisions]?.integer ?? 0 }
+    private func revision(of row: JSONObject) -> Int { row[RoomColumns.changesCount]?.integer ?? 0 }
     private func fields(_ object: JSONObject, _ names: [String]) -> JSONObject {
         object.filter { names.contains($0.key) }
     }
@@ -258,7 +258,7 @@ import Foundation
     }
 
     /// The content of `revision`, or of the newest earlier revision that has one: a rename or a change of only the
-    /// row raises `revisions` without writing a new content file.
+    /// row raises `changes_count` without writing a new content file.
     private func downloadContent(of room: Room, revision: Int) async throws -> RoomScan? {
         var current = revision
         while current > 0 && current > revision - 20 {
@@ -277,7 +277,7 @@ import Foundation
     // MARK: Download
 
     /// Takes over every visible project and house, and every room that does not wait for upload; reads a room's
-    /// content only when its `revisions` changed. Records gone from the server are removed, except rooms with
+    /// content only when its `changes_count` changed. Records gone from the server are removed, except rooms with
     /// waiting changes (an edit beats a delete).
     private func pull() async throws {
         var unreadable: [String] = []

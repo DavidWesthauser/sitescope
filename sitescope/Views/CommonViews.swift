@@ -142,6 +142,54 @@ struct ImageSection: View {
     }
 }
 
+/// The description of a project, house or room (a database column), edited in place like Notes: saved when editing
+/// ends or the screen goes away, and only if it changed. Read-only without the right or, where `needsConnection`,
+/// offline.
+struct DescriptionSection: View {
+    let stored: String?
+    let placeholder: String
+    let editable: Bool
+    var footer: String?
+    let identifier: String
+    let save: (String) -> Void
+    @State private var draft = ""
+    @FocusState private var editing: Bool
+
+    var body: some View {
+        Section {
+            if editable {
+                TextField(placeholder, text: $draft, axis: .vertical)
+                    .lineLimit(3...12)
+                    .focused($editing)
+                    .accessibilityIdentifier(identifier)
+            } else {
+                Text(stored ?? "No description").foregroundStyle(stored == nil ? .secondary : .primary)
+            }
+        } header: {
+            Text("Description")
+        } footer: {
+            if let footer { Text(footer) }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                if editing {
+                    Spacer()
+                    Button("Done") { editing = false }
+                }
+            }
+        }
+        .onAppear { draft = stored ?? "" }
+        .onChange(of: stored) { _, saved in if !editing { draft = saved ?? "" } }
+        .onChange(of: editing) { _, now in if !now { commit() } }
+        .onDisappear { commit() }
+    }
+
+    private func commit() {
+        guard editable, draft.trimmingCharacters(in: .whitespacesAndNewlines) != (stored ?? "") else { return }
+        save(draft)
+    }
+}
+
 /// A list row: icon, title and a secondary line, with the record's sync state at the trailing edge.
 struct RecordRow: View {
     let title: String

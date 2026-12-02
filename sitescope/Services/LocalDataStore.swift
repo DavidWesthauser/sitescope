@@ -1,6 +1,6 @@
 import Foundation
 
-/// The server's version of a room as the phone last downloaded it: the merge base and the `revisions` value the
+/// The server's version of a room as the phone last downloaded it: the merge base and the `changes_count` value the
 /// next write must name.
 struct RoomBase: Codable, Equatable, Sendable {
     var revision: Int

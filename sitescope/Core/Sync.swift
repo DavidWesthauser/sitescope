@@ -1,7 +1,7 @@
 import Foundation
 
 // Offline-first sync rules (T-008): rooms are changed on the phone, queued, and uploaded with the room's
-// `revisions` counter they were based on; their content goes to the storage-bucket. These types decide what to
+// `changes_count` counter they were based on; their content goes to the storage-bucket. These types decide what to
 // upload and how to merge; they do no I/O.
 
 /// A JSON value, so records of any type can be compared and merged field by field.
@@ -63,7 +63,7 @@ public enum SyncError: Error, Equatable {
     case notARecord
 }
 
-/// The record types the app keeps on the phone. Only rooms have a `revisions` counter, so only rooms are changed
+/// The record types the app keeps on the phone. Only rooms have a `changes_count` counter, so only rooms are changed
 /// offline and queued; projects and houses are changed online and only cached for reading.
 public enum SyncEntity: String, Codable, CaseIterable, Sendable {
     case project, house, room
@@ -89,8 +89,9 @@ public struct RecordKey: Codable, Hashable, Sendable {
 
 /// The `rooms` columns the app writes (DATABASE_API.md, "Updatable columns"), and the ones it sends on insert.
 public enum RoomColumns {
-    public static let revisions = "revisions"
-    public static let editable = ["name", "height", "length", "width", "status"]
+    /// The counter every room update raises by one (nullable in the database, 0 for new rooms).
+    public static let changesCount = "changes_count"
+    public static let editable = ["name", "description", "height", "length", "width", "status"]
     public static let insert = ["id", "house_id", "project_id"] + editable
 }
 

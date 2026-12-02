@@ -65,4 +65,11 @@ final class AccessTests: XCTestCase {
         XCTAssertFalse(AccessScope.project(project).contains(onHouse))
         XCTAssertTrue(AccessScope.house(project, house).contains(onHouse))
     }
+
+    func testDescriptionIsTrimmedEmptyIsNoneAndTooLongIsRefused() {
+        XCTAssertEqual(DescriptionText.normalized("  Tiles first \n"), .some("Tiles first"))
+        XCTAssertEqual(DescriptionText.normalized("   "), .some(nil), "An empty description is stored as null")
+        let tooLong = String(repeating: "a", count: DescriptionText.maximumLength + 1)
+        XCTAssertTrue(DescriptionText.normalized(tooLong) == nil, "Longer descriptions are refused")
+    }
 }

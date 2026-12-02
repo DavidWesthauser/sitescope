@@ -1,6 +1,6 @@
 import Foundation
 
-/// The server side of sync (T-008). Rooms are written with their `revisions` counter: an update names the value it
+/// The server side of sync (T-008). Rooms are written with their `changes_count` counter: an update names the value it
 /// is based on and sets the next one, so an empty answer means someone else changed or deleted the room meanwhile.
 /// Room content and files go to the storage-bucket.
 @MainActor protocol RemoteSyncing: AnyObject {
@@ -9,7 +9,7 @@ import Foundation
     func fetchRoom(_ id: UUID) async throws -> JSONObject?
     /// Creates the room with the phone's id. Throws `HTTPFailure` 409 when it already exists.
     func insertRoom(_ fields: JSONObject) async throws -> JSONObject
-    /// The updated row, or nil when `revisions` is no longer `revision` (or the room was deleted).
+    /// The updated row, or nil when `changes_count` is no longer `revision` (or the room was deleted).
     func updateRoom(_ id: UUID, revision: Int, _ fields: JSONObject) async throws -> JSONObject?
     func upload(path: String, data: Data, type: String, overwrite: Bool) async throws
     /// The file, or nil when there is none at that path.
@@ -42,11 +42,14 @@ import Foundation
     }
     func updateRoom(_ room: UUID, revision: Int, _ fields: JSONObject) async throws -> JSONObject? {
         var fields = fields
-        fields[RoomColumns.revisions] = .number(Double(revision + 1))
+        fields[RoomColumns.changesCount] = .number(Double(revision + 1))
+        let counter = RoomColumns.changesCount
+        // The column is nullable; a room that never counted (null) is at 0.
+        let match =
+            revision == 0 ? "or=(\(counter).eq.0,\(counter).is.null)" : "\(counter)=eq.\(revision)"
         return try rows(
             await backend.send(
-                "PATCH", "/rest/v1/rooms?\(id(room))&\(RoomColumns.revisions)=eq.\(revision)", body: body(fields),
-                prefer: "return=representation")
+                "PATCH", "/rest/v1/rooms?\(id(room))&\(match)", body: body(fields), prefer: "return=representation")
         ).first
     }
     /// Room files are never overwritten, so one that already exists from an interrupted upload counts as done.
@@ -70,7 +73,7 @@ import Foundation
         }
     }
 
-    // MARK: Online-only changes (no revisions on projects and houses)
+    // MARK: Online-only changes (projects and houses have no changes_count)
 
     func insert(_ entity: SyncEntity, _ fields: JSONObject) async throws -> JSONObject {
         let result = try rows(
@@ -80,6 +83,10 @@ import Foundation
     }
     func rename(_ key: RecordKey, to name: String) async throws {
         try await backend.update(key.entity.table, id: key.id, value: ["name": name])
+    }
+    /// Sets a project's or house's description; nil clears it.
+    func describe(_ key: RecordKey, as text: String?) async throws {
+        try await backend.update(key.entity.table, id: key.id, value: ["description": text])
     }
     func delete(_ key: RecordKey) async throws {
         try await backend.delete(key.entity.table, id: key.id)

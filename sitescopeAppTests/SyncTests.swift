@@ -7,7 +7,7 @@ import simd
     @testable import sitescope
 #endif
 
-/// A server like the planned database: projects and houses as they are, rooms with a `revisions` counter that a
+/// A server like the planned database: projects and houses as they are, rooms with a `changes_count` counter that a
 /// write must name, and a storage-bucket for room files.
 @MainActor final class FakeServer: RemoteSyncing {
     var rows: [RecordKey: JSONObject] = [:]
@@ -33,7 +33,7 @@ import simd
         }
         guard rows[RecordKey(.room, id)] == nil else { throw HTTPFailure(status: 409, message: "Duplicate key.") }
         var row = fields
-        row["revisions"] = .number(1)
+        row[RoomColumns.changesCount] = .number(0)  // The database default.
         rows[RecordKey(.room, id)] = row
         roomInserts += 1
         return row
@@ -41,9 +41,11 @@ import simd
     func updateRoom(_ id: UUID, revision: Int, _ fields: JSONObject) async throws -> JSONObject? {
         try checkOnline()
         guard !refuseRooms else { throw HTTPFailure(status: 403, message: "Not allowed.") }
-        guard var row = rows[RecordKey(.room, id)], row["revisions"]?.integer == revision else { return nil }
+        guard var row = rows[RecordKey(.room, id)], row[RoomColumns.changesCount]?.integer == revision else {
+            return nil
+        }
         row.merge(fields) { _, new in new }
-        row["revisions"] = .number(Double(revision + 1))
+        row[RoomColumns.changesCount] = .number(Double(revision + 1))
         rows[RecordKey(.room, id)] = row
         return row
     }
@@ -63,25 +65,25 @@ import simd
         rows[RecordKey(.house, house.id)] = try! RecordCoding.object(house)
         return (project, house)
     }
-    /// Another phone saves the room: new row fields and, if given, a new scan data file; `revisions` rises.
+    /// Another phone saves the room: new row fields and, if given, a new scan data file; `changes_count` rises.
     func saveElsewhere(_ room: Room, row fields: JSONObject = [:], scan: RoomScan? = nil) throws {
         let key = RecordKey(.room, room.id)
         guard var row = rows[key] else { return }
-        let next = (row["revisions"]?.integer ?? 0) + 1
+        let next = (row[RoomColumns.changesCount]?.integer ?? 0) + 1
         row.merge(fields) { _, new in new }
-        row["revisions"] = .number(Double(next))
+        row[RoomColumns.changesCount] = .number(Double(next))
         rows[key] = row
         if let scan { files[StoragePaths.scanData(room, revision: next)] = try JSONEncoder().encode(scan) }
     }
     func scan(of room: Room) throws -> RoomScan? {
-        let revision = rows[RecordKey(.room, room.id)]?["revisions"]?.integer ?? 0
+        let revision = rows[RecordKey(.room, room.id)]?[RoomColumns.changesCount]?.integer ?? 0
         return try files[StoragePaths.scanData(room, revision: revision)].map {
             try JSONDecoder().decode(RoomScan.self, from: $0)
         }
     }
 }
 
-/// The offline rules: rooms change on the phone and are queued; conflicts are found with `revisions` and merged
+/// The offline rules: rooms change on the phone and are queued; conflicts are found with `changes_count` and merged
 /// per field and per drawing; an edit beats a delete; a scan on the server is never overwritten; refused changes
 /// can be retried; projects and houses are taken over from the server; accounts stay apart.
 @MainActor final class SyncTests: XCTestCase {
@@ -139,6 +141,7 @@ import simd
             sized.status = .inProgress
             try await repository.updateRoomDetails(sized)
             try await repository.setRoomImage(room, data: Data([0xff, 0xd8, 1]))
+            try await repository.describeRoom(room, as: "Tiles first")
             await engine.sync()
             XCTAssertTrue(engine.isOffline)
             XCTAssertEqual(storage.data.outbox.count, 1, "One queue entry per room, nothing lost or blocked")
@@ -152,6 +155,7 @@ import simd
         let row = try XCTUnwrap(server.rows[RecordKey(.room, room.id)])
         XCTAssertEqual(row["status"], .string("in_progress"))
         XCTAssertEqual(row["length"], .number(4))
+        XCTAssertEqual(row["description"], .string("Tiles first"), "The description is a column of the row")
         XCTAssertEqual(server.files[StoragePaths.roomImage(room)], Data([0xff, 0xd8, 1]), "The image is only a file")
     }
 
