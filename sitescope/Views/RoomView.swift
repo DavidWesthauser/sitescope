@@ -1,8 +1,8 @@
 import ARKit
 import SwiftUI
 
-/// A room: name, description, dimensions and status (database columns), image, scan and drawings (files in the
-/// storage-bucket), who is responsible, sharing and, alone in the last section, deleting (CONVENTIONS.md).
+/// A room: name, dimensions and status (database columns), image, scan and drawings (files in the storage-bucket),
+/// who is responsible, sharing and, alone in the last section, deleting (CONVENTIONS.md).
 /// Members (level ≥ 2) change everything inside the room, also offline; renaming needs a connection; deleting and
 /// sharing need level 3; handing the room over needs level 3 on its house.
 struct RoomView: View {
@@ -57,13 +57,6 @@ struct RoomView: View {
                 }
             }
             ImageSection(scope: scope, canEdit: level.canContribute, needsConnection: false)
-            DescriptionSection(
-                stored: room.description, placeholder: "What should happen in this room?",
-                editable: level.canContribute, identifier: "room.description"
-            ) { text in
-                guard !deleted else { return }
-                store.run { try await store.describeRoom(room, as: text) }
-            }
             details(room, editable: level.canContribute)
             scan(room, editable: level.canContribute)
             ResponsibleSection(
@@ -91,10 +84,8 @@ struct RoomView: View {
         .syncStatusBar()
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
-                if editingDimension {
-                    Spacer()
-                    Button("Done") { editingDimension = false }
-                }
+                Spacer()
+                Button("Done") { editingDimension = false }
             }
         }
         .onAppear { show(room) }

@@ -35,16 +35,6 @@ struct HouseView: View {
                     save: { rename(house, to: $0) })
             }
             ImageSection(scope: .house(project, house), canEdit: level.canManage, needsConnection: true)
-            DescriptionSection(
-                stored: house.description, placeholder: "What is this house about?",
-                editable: level.canManage && online,
-                footer: level.canManage && !online
-                    ? "Changing the description needs a connection." : nil,
-                identifier: "house.description"
-            ) { text in
-                guard !deleted else { return }
-                store.run { try await store.describeHouse(house, as: text) }
-            }
             Section {
                 if rooms.isEmpty {
                     Text(level.canContribute ? "No rooms yet." : "No rooms are shared with you yet.")
