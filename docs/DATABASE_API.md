@@ -2,7 +2,7 @@
 
 How a client or AI agent reads and writes sitescope data through the Supabase API.
 
-**Status (2026-12-02):** describes the schema on the hosted project (projects → houses → rooms, roles, comments), created in the SQL editor on 2026-11-26. It is not in `supabase/migrations/` yet; that and pgTAP tests are T-029. Storage policies are in `supabase/migrations/20261202120000_storage_bucket.sql`, not yet run on the hosted project. Open product decisions are listed at the end.
+**Status (2026-11-26):** describes the **draft** schema in [database_schema_draft.sql](database_schema_draft.sql) (projects → houses → rooms, roles, comments). It is **not a migration yet** and not deployed; the app still uses `supabase/migrations/` (projects → rooms, owner/member). Verified on plain PostgreSQL 16 with a stubbed `auth` schema only. Open product decisions are listed at the end. Storage policies for the new model are not written yet. Turning this into migrations belongs to T-005/T-006.
 
 ## Rules for agents
 
@@ -55,11 +55,11 @@ All ids are `uuid`, all timestamps `timestamptz`. "auto" = set by the server.
 
 **profiles**: `user_id` (PK, = `auth.users.id`), `display_name` (1–80), `organization_id` → organizations, `is_active`, `created_by` → profiles, `created_at` auto. Created by trigger on sign-up; never inserted by clients. Email is not stored here.
 
-**projects**: `id`, `name` (1–120), `description` (optional), `responsible_id` (defaults to creator), `created_by` auto, `created_by_org` auto (creator's organization at creation time), `created_at` auto.
+**projects**: `id`, `name` (1–120), `responsible_id` (defaults to creator), `created_by` auto, `created_by_org` auto (creator's organization at creation time), `created_at` auto.
 
-**houses**: `id`, `project_id`, `name` (1–120), `description` (optional), `responsible_id` (defaults to creator; may be set to another user at creation), `created_by`/`created_by_org`/`created_at` auto.
+**houses**: `id`, `project_id`, `name` (1–120), `responsible_id` (defaults to creator; may be set to another user at creation), `created_by`/`created_by_org`/`created_at` auto.
 
-**rooms**: `id`, `house_id`, `project_id` (must match the house's project), `name` (1–120), `height`/`length`/`width` (metres, `numeric(6,2)`, > 0, nullable), `area` (generated: `length * width`, read-only), `status` (`planned`|`in_progress`|`built`, default `planned`), `description` (optional), `changes_count` (change counter the app sends +1 with every update and matches on, nullable, 0 for new rooms), `responsible_id` (defaults to creator), `created_by`/`created_by_org`/`created_at` auto. Scan data and drawings are not columns: they are files in the storage-bucket under `<project>/<house>/<room>/` (`scan-<n>.json`, scan and photo files).
+**rooms**: `id`, `house_id`, `project_id` (must match the house's project), `name` (1–120), `height`/`length`/`width` (metres, `numeric(6,2)`, > 0, nullable), `area` (generated: `length * width`, read-only), `status` (`planned`|`in_progress`|`built`, default `planned`), `responsible_id` (defaults to creator), `created_by`/`created_by_org`/`created_at` auto. The existing AR columns (`coordinate_id`, `map_path`, `marker`, `surfaces`, …) are not merged yet.
 
 **access_grants**: `id`, `user_id`, `role` (`member`|`external`), `project_id`, `house_id`, `room_id`, `created_by`, `created_at`. Scope: only `project_id` set → whole project; `house_id` set → whole house; `room_id` set → one room. Grants on a project or house also cover houses and rooms created later. One grant per user and scope.
 
@@ -124,7 +124,7 @@ POST   /rest/v1/comments   {"project_id":"…","house_id":"…","room_id":"…",
 
 Add header `Prefer: return=representation` to get the written row back. A `PATCH` or `DELETE` that the user may not perform affects 0 rows and still returns `200`/`204`: check that the returned array is not empty. An `INSERT` that violates a policy returns `403` with code `42501`.
 
-Updatable columns: projects and houses `name`, `description`, `responsible_id`; rooms `name`, `description`, `height`, `length`, `width`, `status`, `responsible_id`, `changes_count`; profiles `display_name`; organizations `name`, `status`, `responsible_id`. Everything else is fixed after insert.
+Updatable columns: projects and houses `name`, `responsible_id`; rooms `name`, `height`, `length`, `width`, `status`, `responsible_id`; profiles `display_name`; organizations `name`, `status`, `responsible_id`. Everything else is fixed after insert.
 
 ## RPCs
 
@@ -158,3 +158,4 @@ PostgREST error bodies are `{"code","message","details","hint"}`.
 - Whether every user may read all profiles (now: yes).
 - Final room `status` values.
 - Rights of an organization's `responsible_id` (now: none).
+- Storage: paths must start with `<room_id>/` and policies must use `scope_level`; not written yet.
