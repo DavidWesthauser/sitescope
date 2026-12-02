@@ -19,10 +19,12 @@ struct ProjectListView: View {
                 ForEach(shown) { project in
                     NavigationLink(value: Route.project(project.id)) {
                         RecordRow(
-                            title: project.name, subtitle: "Responsible: \(store.name(of: project.responsible_id))",
+                            title: project.name,
+                            subtitle: "Responsible: \(store.shownName(of: project.responsible_id))",
                             systemImage: "building.2", state: .synced)
                     }
                 }
+                SyncStatusSection()
             }
             .overlay {
                 if store.projects.isEmpty {
@@ -41,7 +43,6 @@ struct ProjectListView: View {
             .navigationTitle("Projects")
             .searchable(text: $query, prompt: "Search Projects")
             .refreshable { await store.refresh() }
-            .syncStatusBar()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     NavigationLink {

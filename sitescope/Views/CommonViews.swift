@@ -8,8 +8,8 @@ enum Route: Hashable {
     case room(UUID)
 }
 
-/// The prompt for creating a project, house or room: an alert with one text field. Names are then edited inline
-/// (`NameSection`).
+/// The prompt for creating a project, house or room: an alert with one text field. Names are then changed through
+/// the title menu (`renamableTitle`).
 struct NamePrompt: ViewModifier {
     let title: String
     let placeholder: String
@@ -68,9 +68,9 @@ struct DeleteSection: View {
     }
 }
 
-/// The image of a project, house or room, and choosing a new one from Photos. It is scaled to at most 1600 px and
-/// stored as JPEG in the storage-bucket.
-struct ImageSection: View {
+/// The image of a project, house or room as the first thing on its screen. Tapping it, or the placeholder tile when
+/// there is none yet, opens Photos. The image is scaled to at most 1600 px and stored as JPEG in the storage-bucket.
+struct ImageHeader: View {
     @EnvironmentObject var store: Store
     let scope: AccessScope
     let canEdit: Bool
@@ -83,46 +83,41 @@ struct ImageSection: View {
     private var available: Bool { canEdit && (!needsConnection || store.isOnline) }
 
     var body: some View {
-        let hasImage = image != nil
-        if hasImage || canEdit {
-            Section {
-                if let image {
-                    Image(uiImage: image).resizable().scaledToFill()
-                        .frame(maxWidth: .infinity, minHeight: 160, maxHeight: 220).clipped()
-                        .listRowInsets(EdgeInsets())
-                        .accessibilityLabel("Image of \(scope.name)")
-                }
-                if saving {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text("Saving image…").foregroundStyle(.secondary)
+        Group {
+            if image != nil || canEdit {
+                Section {
+                    if canEdit {
+                        // Built here: the picker's label closure is Sendable and can't read the view's state.
+                        let tile = ImageTile(image: image, saving: saving, available: available)
+                        PhotosPicker(selection: $selection, matching: .images) { tile }
+                            .buttonStyle(.plain)
+                            .disabled(!available || store.busy || saving)
+                            .accessibilityLabel(image == nil ? "Add Image" : "Change Image")
+                            .accessibilityIdentifier("image.choose")
+                    } else {
+                        ImageTile(image: image, saving: saving, available: available)
+                            .accessibilityLabel("Image of \(scope.name)")
                     }
-                } else if canEdit {
-                    PhotosPicker(selection: $selection, matching: .images) {
-                        Label(hasImage ? "Change Image" : "Add Image", systemImage: "photo")
-                    }
-                    .disabled(!available || store.busy)
+                } footer: {
+                    if canEdit && !available && needsConnection { Text("Changing the image needs a connection.") }
                 }
-            } footer: {
-                if canEdit && !available { Text("Changing the image needs a connection.") }
+                .listRowInsets(EdgeInsets())
             }
-            .task(id: store.imageVersion) { await load() }
-            .onChange(of: selection) { _, item in
-                guard let item else { return }
-                saving = true
-                store.run {
-                    defer {
-                        selection = nil
-                        saving = false
-                    }
-                    guard let data = try await item.loadTransferable(type: Data.self),
-                        let jpeg = Self.jpeg(from: data)
-                    else { throw AppError.message("This photo can’t be used.") }
-                    try await store.setImage(jpeg, of: scope)
+        }
+        .task(id: store.imageVersion) { await load() }
+        .onChange(of: selection) { _, item in
+            guard let item else { return }
+            saving = true
+            store.run {
+                defer {
+                    selection = nil
+                    saving = false
                 }
+                guard let data = try await item.loadTransferable(type: Data.self),
+                    let jpeg = Self.jpeg(from: data)
+                else { throw AppError.message("This photo can’t be used.") }
+                try await store.setImage(jpeg, of: scope)
             }
-        } else {
-            EmptyView().task(id: store.imageVersion) { await load() }
         }
     }
 
@@ -187,6 +182,35 @@ struct DescriptionSection: View {
     private func commit() {
         guard editable, draft.trimmingCharacters(in: .whitespacesAndNewlines) != (stored ?? "") else { return }
         save(draft)
+    }
+}
+
+/// The image, or a placeholder that says what tapping does. A spinner covers it while a new one is saved.
+private struct ImageTile: View {
+    let image: UIImage?
+    let saving: Bool
+    let available: Bool
+
+    var body: some View {
+        ZStack {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+                    .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 220).clipped()
+            } else {
+                VStack(spacing: 8) {
+                    Image(systemName: "photo.badge.plus").font(.largeTitle)
+                    Text("Add Image").font(.headline)
+                }
+                .foregroundStyle(available ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .frame(maxWidth: .infinity, minHeight: 140)
+            }
+            if saving {
+                ProgressView().controlSize(.large)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.ultraThinMaterial)
+            }
+        }
+        .contentShape(.rect)
     }
 }
 

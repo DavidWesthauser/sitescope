@@ -10,7 +10,6 @@ struct RoomView: View {
     @Environment(\.dismiss) private var dismiss
     let roomID: UUID
     @State private var arMode: ARMode?
-    @State private var nameDraft = ""
     @State private var height = ""
     @State private var length = ""
     @State private var width = ""
@@ -38,13 +37,6 @@ struct RoomView: View {
         let online = store.isOnline
         let uploaded = store.syncState(of: RecordKey(.room, room.id)) == .synced
         return List {
-            if level.canContribute {
-                NameSection(
-                    placeholder: "Room Name", stored: room.name, identifier: "room.name", draft: $nameDraft,
-                    editable: online,
-                    footer: online ? nil : "Renaming needs a connection. Everything else here works offline.",
-                    save: { rename(room, to: $0) })
-            }
             if case .failed(let reason) = store.syncState(of: RecordKey(.room, room.id)), !editingDimension {
                 Section {
                     Label(reason, systemImage: "exclamationmark.icloud").foregroundStyle(Color("Warning"))
@@ -56,7 +48,7 @@ struct RoomView: View {
                     Text("Your changes to this room are saved on this iPhone and are not lost.")
                 }
             }
-            ImageSection(scope: scope, canEdit: level.canContribute, needsConnection: false)
+            ImageHeader(scope: scope, canEdit: level.canContribute, needsConnection: false)
             DescriptionSection(
                 stored: room.description, placeholder: "What should happen in this room?",
                 editable: level.canContribute, identifier: "room.description"
@@ -67,10 +59,11 @@ struct RoomView: View {
             details(room, editable: level.canContribute)
             scan(room, editable: level.canContribute)
             CommentsSection(scope: scope)
-            ResponsibleSection(
+            PeopleSection(
                 scope: scope, current: room.responsible_id,
-                canChange: store.level(on: .house(project, house)).canManage, canShare: level.canManage,
-                level: level, kind: "room")
+                canChange: store.level(on: .house(project, house)).canManage, canShare: level.canManage, level: level,
+                kind: "room")
+            SyncStatusSection(rooms: [room.id])
             if level.canManage {
                 DeleteSection(
                     title: "Delete Room", name: room.name,
@@ -87,9 +80,10 @@ struct RoomView: View {
                 }
             }
         }
-        .navigationTitle(level.canContribute ? nameDraft.titleOrFallback("Untitled Room") : room.name)
+        .renamableTitle(room.name, canRename: level.canContribute && online) { rename(room, to: $0, revert: $1) }
+        .titleSummary(summary(room))
+        .shareButton(scope, canShare: level.canManage, kind: "room")
         .refreshable { await store.refresh() }
-        .syncStatusBar()
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 if editingDimension {
@@ -157,7 +151,11 @@ struct RoomView: View {
                     Label("Not scanned yet", systemImage: "viewfinder").foregroundStyle(.secondary)
                 }
             } else {
-                LabeledContent("Drawings", value: "\(store.annotations.filter { $0.room_id == room.id }.count)")
+                LabeledContent {
+                    Text("\(store.annotations.filter { $0.room_id == room.id }.count)")
+                } label: {
+                    Label("Drawings", systemImage: "scribble")
+                }
                 Button("View in AR", systemImage: "arkit") { arMode = .walkthrough }
                     .accessibilityIdentifier("room.view")
                 if editable {
@@ -182,27 +180,31 @@ struct RoomView: View {
         }
     }
 
+    private func summary(_ room: Room) -> String {
+        room.map_path == nil
+            ? "Not scanned" : counted(store.annotations.filter { $0.room_id == room.id }.count, "drawing")
+    }
+
     /// Whether this device can scan and show rooms in AR (not the simulator, not iPhones without world tracking).
     private static var canScan: Bool { ARWorldTrackingConfiguration.isSupported }
 
     // MARK: Editing
 
     private func show(_ room: Room) {
-        nameDraft = room.name
         height = room.height.map(Self.number) ?? ""
         length = room.length.map(Self.number) ?? ""
         width = room.width.map(Self.number) ?? ""
         status = room.status
     }
 
-    private func rename(_ room: Room, to name: String) {
+    private func rename(_ room: Room, to name: String, revert: @escaping @MainActor () -> Void) {
         guard !deleted else { return }
         store.run {
             guard !deleted else { return }
             do {
                 try await store.renameRoom(room, name: name)
             } catch {
-                nameDraft = room.name
+                revert()
                 throw error
             }
         }

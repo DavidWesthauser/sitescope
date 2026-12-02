@@ -52,7 +52,7 @@ final class WorkflowTests: XCTestCase {
         app.staticTexts["Test house"].tap()
         create(in: app, button: "rooms.new", name: "Test room")
         app.staticTexts["Test room"].tap()
-        replaceFieldText(app.textFields["room.name"], with: "Renamed room")
+        renameFromTitle(in: app, current: "Test room", to: "Renamed room")
         XCTAssertTrue(app.navigationBars["Renamed room"].waitForExistence(timeout: 10))
         delete(in: app, button: "room.delete")
         app.navigationBars.buttons.element(boundBy: 0).tap()  // House → project.
@@ -83,12 +83,17 @@ final class WorkflowTests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()
     }
-    /// Replaces an inline name field's text and commits it with Return. Taps near the trailing edge so the caret
-    /// sits after the text and the deletes remove all of it.
-    private func replaceFieldText(_ field: XCUIElement, with value: String) {
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-        let current = field.value as? String ?? ""
+    /// Renames through the title menu (navigation title bound to the name): tap the title, choose Rename, replace
+    /// the text and commit with Return.
+    private func renameFromTitle(in app: XCUIApplication, current: String, to value: String) {
+        let title = app.navigationBars[current].buttons[current].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        title.tap()
+        let rename = app.buttons["Rename"].firstMatch
+        XCTAssertTrue(rename.waitForExistence(timeout: 5))
+        rename.tap()
+        let field = app.navigationBars.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + value + "\n")
     }
 }
