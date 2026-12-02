@@ -76,9 +76,9 @@ final class StubProtocol: URLProtocol {
             XCTAssertTrue(failure.message.hasPrefix("Access denied."))
         }
     }
-    /// A room write names the `revisions` value it is based on and sets the next one; no row back means someone
+    /// A room write names the `changes_count` value it is based on and sets the next one; no row back means someone
     /// else saved the room meanwhile.
-    func testConditionalRoomUpdateNamesRevisionsAndReportsConflict() async throws {
+    func testConditionalRoomUpdateNamesChangesCountAndReportsConflict() async throws {
         var query: String?
         var body: [String: Any]?
         let remote = try await signedIn { request in
@@ -88,9 +88,52 @@ final class StubProtocol: URLProtocol {
         }
         let row = try await remote.updateRoom(UUID(), revision: 3, ["status": .string("built")])
         XCTAssertNil(row, "No row back means the revision no longer matched")
-        XCTAssertTrue(query?.contains("revisions=eq.3") == true)
-        XCTAssertEqual(body?["revisions"] as? Double, 4)
+        XCTAssertTrue(query?.contains("changes_count=eq.3") == true)
+        XCTAssertEqual(body?[RoomColumns.changesCount] as? Double, 4)
         XCTAssertEqual(body?["status"] as? String, "built")
+    }
+    /// `changes_count` is nullable: the first update of a room also matches a room whose counter is still null.
+    func testFirstRoomUpdateAlsoMatchesANullChangesCount() async throws {
+        var query: String?
+        let remote = try await signedIn { request in
+            query = request.url!.query
+            return (200, Data("[]".utf8))
+        }
+        _ = try await remote.updateRoom(UUID(), revision: 0, ["status": .string("built")])
+        XCTAssertTrue(query?.contains("or=(changes_count.eq.0,changes_count.is.null)") == true)
+    }
+    /// Project comments are only those made on the project itself; a new comment names its place, the author and
+    /// time come from the database.
+    func testProjectCommentsQueryAndNewCommentBody() async throws {
+        var requests: [(query: String?, body: [String: Any]?)] = []
+        let remote = try await signedIn { request in
+            let body = try? JSONSerialization.jsonObject(with: request.bodyStreamData()) as? [String: Any]
+            requests.append((request.url!.query, body))
+            return (200, Data("[]".utf8))
+        }
+        let scope = AccessScope.project(Project(name: "Site"))
+        _ = try await remote.comments(on: scope)
+        try await remote.addComment("Tiles first", on: scope, replyingTo: nil)
+        let query = try XCTUnwrap(requests.first?.query)
+        XCTAssertTrue(query.contains("house_id=is.null") && query.contains("room_id=is.null"))
+        XCTAssertTrue(query.contains("profiles!comments_author_id_fkey"))
+        let body = try XCTUnwrap(requests.last?.body)
+        XCTAssertEqual(body["body"] as? String, "Tiles first")
+        XCTAssertTrue(body["house_id"] is NSNull, "A project comment has no house")
+        XCTAssertNil(body["author_id"], "The database sets the author")
+    }
+    /// Storage answers 400 with the real status in the body; a policy refusal becomes a plain sentence.
+    func testStorageRefusalKeepsItsRealStatusAndReadsPlainly() async throws {
+        let body =
+            #"{"statusCode":"403","error":"Unauthorized","message":"new row violates row-level security policy"}"#
+        let remote = try await signedIn { _ in (400, Data(body.utf8)) }
+        do {
+            try await remote.upload(path: "p/h/r/image.jpg", data: Data([1]), type: "image/jpeg", overwrite: true)
+            XCTFail("The upload was refused")
+        } catch let failure as HTTPFailure {
+            XCTAssertEqual(failure.status, 403)
+            XCTAssertTrue(failure.message.hasPrefix("You don’t have the rights for this here."))
+        }
     }
     /// A file that is not in the storage-bucket is "no file", not an error: rooms without content are normal.
     func testMissingFileIsNoFile() async throws {

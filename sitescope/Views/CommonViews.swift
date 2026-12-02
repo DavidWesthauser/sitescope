@@ -8,8 +8,8 @@ enum Route: Hashable {
     case room(UUID)
 }
 
-/// The prompt for creating a project, house or room: an alert with one text field. Names are then edited inline
-/// (`NameSection`).
+/// The prompt for creating a project, house or room: an alert with one text field. Names are then changed in edit
+/// mode (`recordEditing`).
 struct NamePrompt: ViewModifier {
     let title: String
     let placeholder: String
@@ -68,64 +68,102 @@ struct DeleteSection: View {
     }
 }
 
-/// The image of a project, house or room, and choosing a new one from Photos. It is scaled to at most 1600 px and
-/// stored as JPEG in the storage-bucket.
-struct ImageSection: View {
+/// The image of a project, house or room as the first thing on its screen. Outside edit mode it is only shown (and
+/// the section is left out when there is none). In edit mode it gets an Edit menu, as in Contacts: Choose Photo,
+/// Take Photo (when there is a camera) and Remove. Images are scaled to at most 1600 px and stored as JPEG in the
+/// storage-bucket.
+struct ImageHeader: View {
     @EnvironmentObject var store: Store
+    @Environment(\.editMode) private var editMode
     let scope: AccessScope
     let canEdit: Bool
     /// Project and house images need a connection; room images are saved on the phone and upload later.
     let needsConnection: Bool
+    /// Removing deletes the file in the storage-bucket, which needs a connection and the responsible person.
+    let canRemove: Bool
     @State private var image: UIImage?
     @State private var selection: PhotosPickerItem?
     @State private var saving = false
+    @State private var choosing = false
+    @State private var takingPhoto = false
+    @State private var confirmingRemove = false
 
-    private var available: Bool { canEdit && (!needsConnection || store.isOnline) }
+    private var editing: Bool { editMode?.wrappedValue == .active && canEdit }
+    private var available: Bool { !needsConnection || store.isOnline }
+    private static var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     var body: some View {
-        let hasImage = image != nil
-        if hasImage || canEdit {
-            Section {
-                if let image {
-                    Image(uiImage: image).resizable().scaledToFill()
-                        .frame(maxWidth: .infinity, minHeight: 160, maxHeight: 220).clipped()
-                        .listRowInsets(EdgeInsets())
-                        .accessibilityLabel("Image of \(scope.name)")
+        Group {
+            if image != nil || editing {
+                Section {
+                    ImageTile(image: image, saving: saving)
+                        .overlay(alignment: .bottomTrailing) { if editing { editMenu } }
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(image == nil ? "No image" : "Image of \(scope.name)")
+                } footer: {
+                    if editing && !available { Text("Changing the image needs a connection.") }
                 }
-                if saving {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text("Saving image…").foregroundStyle(.secondary)
-                    }
-                } else if canEdit {
-                    PhotosPicker(selection: $selection, matching: .images) {
-                        Label(hasImage ? "Change Image" : "Add Image", systemImage: "photo")
-                    }
-                    .disabled(!available || store.busy)
-                }
-            } footer: {
-                if canEdit && !available { Text("Changing the image needs a connection.") }
+                .listRowInsets(EdgeInsets())
             }
-            .task(id: store.imageVersion) { await load() }
-            .onChange(of: selection) { _, item in
-                guard let item else { return }
+        }
+        .task(id: store.imageVersion) { await load() }
+        .photosPicker(isPresented: $choosing, selection: $selection, matching: .images)
+        .fullScreenCover(isPresented: $takingPhoto) {
+            CameraPicker { photo in save(photo.jpegData(compressionQuality: 1)) }.ignoresSafeArea()
+        }
+        .confirmationDialog("Remove the image?", isPresented: $confirmingRemove, titleVisibility: .visible) {
+            Button("Remove Image", role: .destructive) {
                 saving = true
                 store.run {
-                    defer {
-                        selection = nil
-                        saving = false
-                    }
-                    guard let data = try await item.loadTransferable(type: Data.self),
-                        let jpeg = Self.jpeg(from: data)
-                    else { throw AppError.message("This photo can’t be used.") }
-                    try await store.setImage(jpeg, of: scope)
+                    defer { saving = false }
+                    try await store.removeImage(of: scope)
                 }
             }
-        } else {
-            EmptyView().task(id: store.imageVersion) { await load() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It is removed for everyone with access.")
+        }
+        .onChange(of: selection) { _, item in
+            guard let item else { return }
+            selection = nil
+            Task { save(try? await item.loadTransferable(type: Data.self)) }
         }
     }
 
+    private var editMenu: some View {
+        Menu {
+            Button("Choose Photo", systemImage: "photo.on.rectangle") { choosing = true }
+                .accessibilityIdentifier("image.choose")
+            if Self.hasCamera {
+                Button("Take Photo", systemImage: "camera") { takingPhoto = true }
+                    .accessibilityIdentifier("image.camera")
+            }
+            if image != nil && canRemove {
+                Button("Remove", systemImage: "trash", role: .destructive) { confirmingRemove = true }
+                    .disabled(!store.isOnline)
+                    .accessibilityIdentifier("image.remove")
+            }
+        } label: {
+            Text("Edit").font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14).padding(.vertical, 6)
+                .background(.thinMaterial, in: .capsule)
+        }
+        .padding(12)
+        .disabled(!available || store.busy || saving)
+        .accessibilityLabel(image == nil ? "Add Image" : "Edit Image")
+        .accessibilityIdentifier("image.edit")
+    }
+
+    private func save(_ data: Data?) {
+        saving = true
+        store.run {
+            defer { saving = false }
+            guard let data, let jpeg = Self.jpeg(from: data) else {
+                throw AppError.message("This photo can’t be used.")
+            }
+            try await store.setImage(jpeg, of: scope)
+        }
+    }
     private func load() async {
         image = await store.imageData(of: scope).flatMap(UIImage.init)
     }
@@ -139,6 +177,107 @@ struct ImageSection: View {
         return UIGraphicsImageRenderer(size: size, format: format).image { _ in
             source.draw(in: CGRect(origin: .zero, size: size))
         }.jpegData(compressionQuality: 0.8)
+    }
+}
+
+/// The system camera for Take Photo; hands back the photo and closes.
+private struct CameraPicker: UIViewControllerRepresentable {
+    let taken: (UIImage) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.delegate = context.coordinator
+        return picker
+    }
+    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: CameraPicker
+        init(_ parent: CameraPicker) { self.parent = parent }
+        func imagePickerController(
+            _ picker: UIImagePickerController,
+            didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
+        ) {
+            if let photo = info[.originalImage] as? UIImage { parent.taken(photo) }
+            parent.dismiss()
+        }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
+    }
+}
+
+/// The description of a project, house or room (a database column), edited in place like Notes: saved when editing
+/// ends or the screen goes away, and only if it changed. Read-only without the right or, where `needsConnection`,
+/// offline.
+struct DescriptionSection: View {
+    let stored: String?
+    let placeholder: String
+    let editable: Bool
+    var footer: String?
+    let identifier: String
+    let save: (String) -> Void
+    @State private var draft = ""
+    @FocusState private var editing: Bool
+
+    // The modifiers sit on the field, not on the Section: a List applies a section's modifiers to each of its
+    // parts (header, rows), which showed two Done buttons and saved twice.
+    var body: some View {
+        Section {
+            if editable {
+                TextField(placeholder, text: $draft, axis: .vertical)
+                    .lineLimit(3...12)
+                    .focused($editing)
+                    .accessibilityIdentifier(identifier)
+                    .toolbar {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            if editing {
+                                Spacer()
+                                Button("Done") { editing = false }
+                            }
+                        }
+                    }
+                    .onAppear { draft = stored ?? "" }
+                    .onChange(of: stored) { _, saved in if !editing { draft = saved ?? "" } }
+                    .onChange(of: editing) { _, now in if !now { commit() } }
+                    .onDisappear { commit() }
+            } else {
+                Text(stored ?? "No description").foregroundStyle(stored == nil ? .secondary : .primary)
+            }
+        } header: {
+            Text("Description")
+        } footer: {
+            if let footer { Text(footer) }
+        }
+    }
+
+    private func commit() {
+        guard draft.trimmingCharacters(in: .whitespacesAndNewlines) != (stored ?? "") else { return }
+        save(draft)
+    }
+}
+
+/// The image, or in edit mode a placeholder for adding one. A spinner covers it while a new one is saved.
+private struct ImageTile: View {
+    let image: UIImage?
+    let saving: Bool
+
+    var body: some View {
+        ZStack {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+                    .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 220).clipped()
+            } else {
+                Image(systemName: "photo").font(.largeTitle).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 140)
+            }
+            if saving {
+                ProgressView().controlSize(.large)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.ultraThinMaterial)
+            }
+        }
     }
 }
 

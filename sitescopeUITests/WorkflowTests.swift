@@ -10,7 +10,8 @@ final class WorkflowTests: XCTestCase {
         return app
     }
 
-    /// Signed out, the app shows only the sign-in screen, and sign-in needs an email and 6 characters.
+    /// Signed out, the app shows only the sign-in screen. Signing in needs an email and a password; a new account
+    /// needs at least 6 characters (existing accounts are never locked out by the rule).
     func testAppRequiresSignIn() throws {
         let app = makeApp()
         app.launch()
@@ -23,7 +24,9 @@ final class WorkflowTests: XCTestCase {
         app.textFields["auth.email"].typeText("someone@example.test")
         app.secureTextFields["auth.password"].tap()
         app.secureTextFields["auth.password"].typeText("short")  // 5 characters.
-        XCTAssertFalse(app.buttons["auth.submit"].isEnabled, "Passwords under 6 characters are rejected")
+        XCTAssertTrue(app.buttons["auth.submit"].isEnabled, "Signing in takes any password")
+        app.buttons["Create Account"].tap()
+        XCTAssertFalse(app.buttons["auth.submit"].isEnabled, "New passwords under 6 characters are rejected")
     }
 
     /// Requires a configured backend and sitescope_TEST_EMAIL/PASSWORD in the test process environment.
@@ -44,12 +47,12 @@ final class WorkflowTests: XCTestCase {
         }
         let title = "UITest-" + String(UUID().uuidString.prefix(8))
         create(in: app, button: "projects.new", name: title)
-        app.staticTexts[title].tap()
+        open(title, in: app)
         create(in: app, button: "houses.new", name: "Test house")
-        app.staticTexts["Test house"].tap()
+        open("Test house", in: app)
         create(in: app, button: "rooms.new", name: "Test room")
-        app.staticTexts["Test room"].tap()
-        replaceFieldText(app.textFields["room.name"], with: "Renamed room")
+        open("Test room", in: app)
+        renameInEditMode(in: app, field: "room.name", current: "Test room", to: "Renamed room")
         XCTAssertTrue(app.navigationBars["Renamed room"].waitForExistence(timeout: 10))
         delete(in: app, button: "room.delete")
         app.navigationBars.buttons.element(boundBy: 0).tap()  // House → project.
@@ -70,22 +73,34 @@ final class WorkflowTests: XCTestCase {
         action.tap()
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 20))
     }
+    /// Opens a list row by its title: the row is a button containing the title, scrolled into view first.
+    private func open(_ title: String, in app: XCUIApplication) {
+        let row = app.buttons.containing(.staticText, identifier: title).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        for _ in 0..<6 where !row.isHittable { app.swipeUp() }
+        row.tap()
+    }
     /// Deletes through the button in the screen's last section; nothing happens before the confirmation.
     private func delete(in app: XCUIApplication, button: String) {
+        // Lists create rows lazily: the last section only exists once it is scrolled into view.
         let delete = app.buttons[button]
+        for _ in 0..<8 where !(delete.exists && delete.isHittable) { app.swipeUp() }
         XCTAssertTrue(delete.waitForExistence(timeout: 10))
-        for _ in 0..<6 where !delete.isHittable { app.swipeUp() }
         delete.tap()
         let confirm = app.buttons["\(button).confirm"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()
     }
-    /// Replaces an inline name field's text and commits it with Return. Taps near the trailing edge so the caret
-    /// sits after the text and the deletes remove all of it.
-    private func replaceFieldText(_ field: XCUIElement, with value: String) {
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-        let current = field.value as? String ?? ""
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + value + "\n")
+    /// Renames Contacts-style: Edit in the navigation bar, replace the name in the field at the top, then Done.
+    private func renameInEditMode(in app: XCUIApplication, field identifier: String, current: String, to value: String)
+    {
+        let edit = app.buttons["record.edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10))
+        edit.tap()
+        let field = app.textFields[identifier]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + value)
+        edit.tap()  // Done.
     }
 }

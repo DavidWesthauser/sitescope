@@ -3,8 +3,8 @@ import SwiftUI
 /// The app's view model: the state all screens show and the actions they trigger. It validates input and calls the
 /// services. Screens read the phone's copy only (T-008), so everything is readable offline.
 ///
-/// What works where, because only rooms have a `revisions` counter to detect conflicts:
-/// - offline and online: creating rooms, and inside a room its dimensions, status, image, scan and
+/// What works where, because only rooms have a `changes_count` counter to detect conflicts:
+/// - offline and online: creating rooms, and inside a room its description, dimensions, status, image, scan and
 ///   drawings (queued and synced);
 /// - online only: creating, renaming and deleting projects and houses, renaming and deleting rooms, project and
 ///   house images, sharing, the responsible person, comments.
@@ -21,6 +21,8 @@ import SwiftUI
     @Published private(set) var signedIn = false
     @Published private(set) var isOnline = true
     @Published private(set) var isSyncing = false
+    /// Counts changes to who has access or is responsible, so screens that list people load them again.
+    @Published private(set) var accessVersion = 0
     @Published private(set) var lastSync: Date?
     /// Why part of the server could not be read in the last sync, if anything.
     @Published private(set) var syncProblem: String?
@@ -91,6 +93,9 @@ import SwiftUI
         self.local = local
         storage.onChange = { [weak self] data in self?.show(data) }
         show(storage.data)
+        // Images are remembered per account: another account's "already downloaded" must not hide this one's.
+        freshImages.removeAll()
+        imageVersion += 1
         signedIn = true
     }
     private func show(_ data: LocalData) {
@@ -121,6 +126,10 @@ import SwiftUI
     func name(of person: UUID?) -> String {
         guard let person else { return "Nobody" }
         return profiles.first { $0.user_id == person }?.display_name ?? "Unknown person"
+    }
+    /// A person as the signed-in user reads it on screen: "You" for themselves, else their name.
+    func shownName(of person: UUID?) -> String {
+        person != nil && person == userID ? "You" : name(of: person)
     }
 
     /// Actions waiting for the one that is running.
@@ -199,6 +208,8 @@ import SwiftUI
         engine = nil
         show(LocalData())
         organizations = []
+        freshImages.removeAll()
+        imageVersion += 1
         signedIn = false
     }
 
@@ -226,6 +237,9 @@ import SwiftUI
     }
     func retry(_ key: RecordKey? = nil) async {
         await engine?.retry(key?.id)
+    }
+    func dismissAllNotices() {
+        Task { try? await storage?.change { $0.notices.removeAll() } }
     }
     func dismissNotice(_ notice: SyncNotice) {
         Task { try? await storage?.change { $0.notices.removeAll { $0.id == notice.id } } }
@@ -311,6 +325,20 @@ import SwiftUI
         renamed.name = name
         try await requireLocal().cache(renamed)
     }
+    /// The description to store, or an error when it is too long.
+    private static func description(_ value: String) throws -> String? {
+        guard let text = DescriptionText.normalized(value) else {
+            throw AppError.message("Use at most \(DescriptionText.maximumLength) characters.")
+        }
+        return text
+    }
+    func describeProject(_ project: Project, as value: String) async throws {
+        let text = try Self.description(value)
+        try await requireOnline().describe(RecordKey(.project, project.id), as: text)
+        var described = project
+        described.description = text
+        try await requireLocal().cache(described)
+    }
     func deleteProject(_ project: Project) async throws {
         try await requireOnline().delete(RecordKey(.project, project.id))
         try await requireLocal().forget(RecordKey(.project, project.id))
@@ -337,6 +365,13 @@ import SwiftUI
         renamed.name = name
         try await requireLocal().cache(renamed)
     }
+    func describeHouse(_ house: House, as value: String) async throws {
+        let text = try Self.description(value)
+        try await requireOnline().describe(RecordKey(.house, house.id), as: text)
+        var described = house
+        described.description = text
+        try await requireLocal().cache(described)
+    }
     func deleteHouse(_ house: House) async throws {
         try await requireOnline().delete(RecordKey(.house, house.id))
         try await requireLocal().forget(RecordKey(.house, house.id))
@@ -350,7 +385,7 @@ import SwiftUI
         room.responsible_id = userID
         try await requireLocal().createRoom(room)
     }
-    /// Online only, and with the room's `revisions`, so a rename never overwrites a change made elsewhere unseen.
+    /// Online only, and with the room's `changes_count`, so a rename never overwrites a change made elsewhere unseen.
     func renameRoom(_ room: Room, name value: String) async throws {
         let remote = try requireOnline()
         let name = try DisplayName.validated(value)
@@ -362,6 +397,10 @@ import SwiftUI
             throw AppError.message("This room was just changed on another device. Check it and rename it again.")
         }
         try await requireLocal().cacheRenamed(room.id, row: row)
+    }
+    /// Works offline, like everything inside a room.
+    func describeRoom(_ room: Room, as value: String) async throws {
+        try await requireLocal().describeRoom(room, as: try Self.description(value))
     }
     func deleteRoom(_ room: Room) async throws {
         if storage?.data.isOnServer(room.id) == true {
@@ -431,13 +470,45 @@ import SwiftUI
             do {
                 try await remote.upload(path: path, data: jpeg, type: "image/jpeg", overwrite: true)
             } catch let failure as HTTPFailure where SyncEngine.readable(failure) != failure.message {
-                throw AppError.message(
-                    "Images can’t be stored online yet. Try again once the online storage is set up.")
+                throw AppError.message("Images can’t be stored online yet.")
             }
             try storage?.writeAsset(path: path, data: jpeg)
             freshImages.insert(path)
         }
         imageVersion += 1
+    }
+
+    /// Removes the image of a project, house or room. Online only: deleting a file in the storage-bucket needs the
+    /// responsible person (level 3), also for room images.
+    func removeImage(of scope: AccessScope) async throws {
+        let remote = try requireOnline()
+        guard let path = imagePath(of: scope), let storage else { return }
+        try await remote.deleteFile(path: path)
+        try storage.removeAsset(path: path)
+        try await storage.change { $0.pendingAssets.removeAll { $0 == path } }
+        freshImages.insert(path)
+        imageVersion += 1
+    }
+
+    // MARK: Comments (online only)
+
+    func commentCount(on scope: AccessScope) async throws -> Int {
+        try await requireOnline().commentCount(on: scope)
+    }
+    func comments(on scope: AccessScope) async throws -> [Comment] {
+        try await requireOnline().comments(on: scope)
+    }
+    func addComment(_ text: String, on scope: AccessScope, replyingTo parent: Comment? = nil) async throws {
+        guard let body = CommentRules.normalized(text) else {
+            throw AppError.message("Write between 1 and \(CommentRules.maximumLength) characters.")
+        }
+        try await requireOnline().addComment(body, on: scope, replyingTo: parent?.id)
+    }
+    func deleteComment(_ comment: Comment) async throws {
+        try await requireOnline().deleteComment(comment.id)
+    }
+    func setCommentHidden(_ comment: Comment, hidden: Bool) async throws {
+        try await requireOnline().setCommentHidden(comment.id, hidden: hidden)
     }
 
     // MARK: Sharing and responsibility (online only)
@@ -446,10 +517,33 @@ import SwiftUI
         try await requireOnline().grants(on: scope)
     }
     func grant(_ role: AccessRole, on scope: AccessScope, toEmail email: String) async throws {
+        defer { accessVersion += 1 }
         try await requireOnline().grant(role, on: scope, toEmail: email)
     }
     func revoke(_ grant: AccessGrant) async throws {
+        defer { accessVersion += 1 }
         try await requireOnline().revoke(grant)
+    }
+    /// Changes the role of someone who already has access here. `grant_access` adds or replaces a grant by email
+    /// and the app cannot see other people's emails, so the caller confirms the person's email. If it belongs to
+    /// someone else, whatever the call added or changed for that account is undone and nothing changes.
+    func changeRole(
+        of existing: AccessGrant, to role: AccessRole, on scope: AccessScope, confirmingEmail email: String
+    ) async throws {
+        defer { accessVersion += 1 }
+        let remote = try requireOnline()
+        let before = try await remote.grants(on: scope)
+        try await remote.grant(role, on: scope, toEmail: email)
+        let after = try await remote.grants(on: scope)
+        if after.first(where: { $0.user_id == existing.user_id })?.role == role { return }
+        for other in after where other.user_id != existing.user_id {
+            if let old = before.first(where: { $0.user_id == other.user_id }) {
+                if old.role != other.role { try await remote.grant(old.role, on: scope, toEmail: email) }
+            } else {
+                try await remote.revoke(other)
+            }
+        }
+        throw AppError.message("This email belongs to another account. Nothing was changed.")
     }
     /// Who may become responsible for a scope: everyone the project is shared with (any role, any house or room in
     /// it), the responsible people above it, and whoever is responsible now. Nobody outside the project.
@@ -465,6 +559,7 @@ import SwiftUI
         return profiles.filter { people.contains($0.user_id) && $0.is_active }
     }
     func setResponsible(_ person: UUID, of scope: AccessScope) async throws {
+        defer { accessVersion += 1 }
         try await requireOnline().setResponsible(person, of: scope)
         await refresh()
     }

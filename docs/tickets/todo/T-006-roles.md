@@ -11,7 +11,7 @@ Each member has a role that decides what they may do, enforced on the server. A 
 
 - [x] App: show and grant `member`/`external` at project, house and room scope (`grant_access`, `scope_level`), hand over responsibility (T-003).
 - [x] Swift `AccessLevel` replaces the `manager` flag on project, house and room screens; the AR screens still take a `manager` flag (T-029).
-- [ ] Team section: members by email, invite, change role, remove.
+- [ ] Team section: members by email, invite, change role, remove. Built in the People section of project, house and room (Share adds by email; a person opens role, Make Responsible and Remove Access; a role change asks for their email because `grant_access` works by email and the undo of a wrong email is in `Store.changeRole`). Not yet checked with a second account.
 
 ## Acceptance criteria
 

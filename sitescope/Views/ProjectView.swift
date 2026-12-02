@@ -1,16 +1,18 @@
 import SwiftUI
 
-/// A project: name, image, houses, who is responsible, sharing and, alone in the last section, deleting
-/// (CONVENTIONS.md). Controls follow the caller's level (DATABASE_API.md): the responsible person renames, adds
-/// houses, shares and deletes; only an admin hands a project over. Changes need a connection (projects have no
-/// revisions); offline the project is read-only.
+/// A project: sync problems first (only when there are any), then the image, description, houses, comments, people
+/// and, alone in the last section, deleting (CONVENTIONS.md). Its name is the inline title; Edit (Contacts style)
+/// renames it and changes the image. Controls follow the caller's level (DATABASE_API.md): the responsible person
+/// edits, adds houses, adds people and deletes; only an admin hands a project over. Changes need a connection
+/// (projects have no changes_count); offline the project is read-only.
 struct ProjectView: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     let projectID: UUID
-    @State private var nameDraft = ""
     @State private var adding = false
-    /// Set once the delete succeeded, so the name field's save on disappear does not touch the deleted project.
+    @State private var nameDraft = ""
+    @State private var editMode = EditMode.inactive
+    /// Set once the delete succeeded, so the title's save on disappear does not touch the deleted project.
     @State private var deleted = false
 
     var body: some View {
@@ -28,13 +30,21 @@ struct ProjectView: View {
         let houses = store.houses.filter { $0.project_id == project.id }
         let online = store.isOnline
         return List {
-            if level.canManage {
-                NameSection(
-                    placeholder: "Project Name", stored: project.name, identifier: "project.name", draft: $nameDraft,
-                    editable: online, footer: online ? nil : "Renaming needs a connection.",
-                    save: { rename(project, to: $0) })
+            SyncStatusSection(rooms: Set(store.rooms.filter { $0.project_id == project.id }.map(\.id)))
+            NameEditSection(
+                placeholder: "Project Name", draft: $nameDraft, editable: online, identifier: "project.name")
+            ImageHeader(
+                scope: .project(project), canEdit: level.canManage, needsConnection: true, canRemove: level.canManage)
+            DescriptionSection(
+                stored: project.description, placeholder: "What is this project about?",
+                editable: level.canManage && online,
+                footer: level.canManage && !online
+                    ? "Changing the description needs a connection." : nil,
+                identifier: "project.description"
+            ) { text in
+                guard !deleted else { return }
+                store.run { try await store.describeProject(project, as: text) }
             }
-            ImageSection(scope: .project(project), canEdit: level.canManage, needsConnection: true)
             Section {
                 if houses.isEmpty {
                     Text(level.canManage ? "No houses yet." : "No houses are shared with you yet.")
@@ -55,7 +65,8 @@ struct ProjectView: View {
             } footer: {
                 if level.canManage && !online { Text("Adding houses needs a connection.") }
             }
-            ResponsibleSection(
+            CommentsSection(scope: .project(project))
+            PeopleSection(
                 scope: .project(project), current: project.responsible_id, canChange: store.isAdmin,
                 canShare: level.canManage, level: level, kind: "project")
             if level.canManage {
@@ -73,11 +84,13 @@ struct ProjectView: View {
                 }
             }
         }
-        .navigationTitle(level.canManage ? nameDraft.titleOrFallback("Untitled Project") : project.name)
+        .recordEditing(
+            project.name, canEdit: level.canManage, editEnabled: online, canRename: online, draft: $nameDraft,
+            editMode: $editMode
+        ) { rename(project, to: $0) }
+        .titleSummary(summary(project, houses))
+        .shareButton(.project(project), canShare: level.canManage, kind: "project")
         .refreshable { await store.refresh() }
-        .syncStatusBar()
-        .onAppear { nameDraft = project.name }
-        .onChange(of: project.name) { _, saved in nameDraft = saved }
         .namePrompt("New House", placeholder: "House Name", isPresented: $adding) { name in
             store.run { try await store.createHouse(in: project, name: name) }
         }
@@ -98,7 +111,10 @@ struct ProjectView: View {
     }
 
     private func roomCount(_ house: House) -> String {
-        let count = store.rooms.filter { $0.house_id == house.id }.count
-        return count == 1 ? "1 room" : "\(count) rooms"
+        counted(store.rooms.filter { $0.house_id == house.id }.count, "room")
+    }
+    private func summary(_ project: Project, _ houses: [House]) -> String {
+        let rooms = store.rooms.filter { $0.project_id == project.id }.count
+        return counted(houses.count, "house") + " · " + counted(rooms, "room")
     }
 }

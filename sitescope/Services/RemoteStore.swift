@@ -1,6 +1,6 @@
 import Foundation
 
-/// The server side of sync (T-008). Rooms are written with their `revisions` counter: an update names the value it
+/// The server side of sync (T-008). Rooms are written with their `changes_count` counter: an update names the value it
 /// is based on and sets the next one, so an empty answer means someone else changed or deleted the room meanwhile.
 /// Room content and files go to the storage-bucket.
 @MainActor protocol RemoteSyncing: AnyObject {
@@ -9,7 +9,7 @@ import Foundation
     func fetchRoom(_ id: UUID) async throws -> JSONObject?
     /// Creates the room with the phone's id. Throws `HTTPFailure` 409 when it already exists.
     func insertRoom(_ fields: JSONObject) async throws -> JSONObject
-    /// The updated row, or nil when `revisions` is no longer `revision` (or the room was deleted).
+    /// The updated row, or nil when `changes_count` is no longer `revision` (or the room was deleted).
     func updateRoom(_ id: UUID, revision: Int, _ fields: JSONObject) async throws -> JSONObject?
     func upload(path: String, data: Data, type: String, overwrite: Bool) async throws
     /// The file, or nil when there is none at that path.
@@ -42,11 +42,14 @@ import Foundation
     }
     func updateRoom(_ room: UUID, revision: Int, _ fields: JSONObject) async throws -> JSONObject? {
         var fields = fields
-        fields[RoomColumns.revisions] = .number(Double(revision + 1))
+        fields[RoomColumns.changesCount] = .number(Double(revision + 1))
+        let counter = RoomColumns.changesCount
+        // The column is nullable; a room that never counted (null) is at 0.
+        let match =
+            revision == 0 ? "or=(\(counter).eq.0,\(counter).is.null)" : "\(counter)=eq.\(revision)"
         return try rows(
             await backend.send(
-                "PATCH", "/rest/v1/rooms?\(id(room))&\(RoomColumns.revisions)=eq.\(revision)", body: body(fields),
-                prefer: "return=representation")
+                "PATCH", "/rest/v1/rooms?\(id(room))&\(match)", body: body(fields), prefer: "return=representation")
         ).first
     }
     /// Room files are never overwritten, so one that already exists from an interrupted upload counts as done.
@@ -60,6 +63,14 @@ import Foundation
             return
         }
     }
+    /// Removes a file; one that is already gone counts as removed.
+    func deleteFile(path: String) async throws {
+        do {
+            try await backend.deleteFile(path: path)
+        } catch let failure as HTTPFailure where failure.status == 404 {
+            return
+        }
+    }
     func download(path: String) async throws -> Data? {
         do {
             return try await backend.download(path: path)
@@ -70,7 +81,7 @@ import Foundation
         }
     }
 
-    // MARK: Online-only changes (no revisions on projects and houses)
+    // MARK: Online-only changes (projects and houses have no changes_count)
 
     func insert(_ entity: SyncEntity, _ fields: JSONObject) async throws -> JSONObject {
         let result = try rows(
@@ -81,6 +92,10 @@ import Foundation
     func rename(_ key: RecordKey, to name: String) async throws {
         try await backend.update(key.entity.table, id: key.id, value: ["name": name])
     }
+    /// Sets a project's or house's description; nil clears it.
+    func describe(_ key: RecordKey, as text: String?) async throws {
+        try await backend.update(key.entity.table, id: key.id, value: ["description": text])
+    }
     func delete(_ key: RecordKey) async throws {
         try await backend.delete(key.entity.table, id: key.id)
     }
@@ -89,6 +104,47 @@ import Foundation
         try await backend.list(
             "access_grants", select: "*,user:profiles!access_grants_user_id_fkey(display_name)",
             query: "&project_id=eq.\(project.uuidString.lowercased())")
+    }
+
+    // MARK: Comments (online only)
+
+    /// The comments made exactly at `scope` (not those of houses or rooms inside it), with the author's name.
+    /// `comments` has two foreign keys to `profiles`, so the embed names the constraint.
+    func comments(on scope: AccessScope) async throws -> [Comment] {
+        let house = scope.houseID.map { "eq.\($0)" } ?? "is.null"
+        let room = scope.roomID.map { "eq.\($0)" } ?? "is.null"
+        return try await backend.list(
+            "comments", select: "*,author:profiles!comments_author_id_fkey(display_name)",
+            query: "&project_id=eq.\(scope.project.id)&house_id=\(house)&room_id=\(room)&order=created_at")
+    }
+    /// How many comments the caller can read at exactly `scope`.
+    func commentCount(on scope: AccessScope) async throws -> Int {
+        struct Row: Decodable { let id: UUID }
+        let house = scope.houseID.map { "eq.\($0)" } ?? "is.null"
+        let room = scope.roomID.map { "eq.\($0)" } ?? "is.null"
+        let rows: [Row] = try await backend.list(
+            "comments", select: "id", query: "&project_id=eq.\(scope.project.id)&house_id=\(house)&room_id=\(room)")
+        return rows.count
+    }
+    /// The database sets the author and the time.
+    func addComment(_ body: String, on scope: AccessScope, replyingTo parent: UUID?) async throws {
+        let fields: [String: String?] = [
+            "project_id": scope.project.id.uuidString, "house_id": scope.houseID?.uuidString,
+            "room_id": scope.roomID?.uuidString, "parent_id": parent?.uuidString, "body": body,
+        ]
+        _ = try await backend.send(
+            "POST", "/rest/v1/comments", body: JSONEncoder().encode(fields), prefer: "return=minimal")
+    }
+    func deleteComment(_ id: UUID) async throws {
+        try await backend.delete("comments", id: id)
+    }
+    /// Admins only (`set_comment_hidden`).
+    func setCommentHidden(_ id: UUID, hidden: Bool) async throws {
+        struct Arguments: Encodable {
+            let comment: UUID
+            let hidden: Bool
+        }
+        try await backend.rpc("set_comment_hidden", body: Arguments(comment: id, hidden: hidden))
     }
 
     // MARK: Rights

@@ -102,6 +102,20 @@ private struct PersonView: View {
     }
 }
 
+/// "New Organization" while creating; afterwards the organization's name, renamed from the title menu like projects
+/// and saved with Save.
+private struct OrganizationTitle: ViewModifier {
+    let isNew: Bool
+    @Binding var name: String
+    func body(content: Content) -> some View {
+        if isNew {
+            content.navigationTitle("New Organization").navigationBarTitleDisplayMode(.inline)
+        } else {
+            content.navigationTitle($name).toolbarRole(.editor).navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
 /// Creates (in a sheet, with Cancel and Add) or edits (pushed, with Save) an organization: name, status and the
 /// person responsible for it. Errors show in the form, because an alert from the app's root cannot appear over a sheet.
 private struct OrganizationEditor: View {
@@ -115,7 +129,10 @@ private struct OrganizationEditor: View {
     var body: some View {
         Form {
             Section {
-                TextField("Organization Name", text: $organization.name).accessibilityIdentifier("organization.name")
+                if isNew {
+                    TextField("Organization Name", text: $organization.name)
+                        .accessibilityIdentifier("organization.name")
+                }
                 Picker("Status", selection: $organization.status) {
                     Text("Active").tag(Organization.Status.active)
                     Text("Inactive").tag(Organization.Status.inactive)
@@ -128,8 +145,7 @@ private struct OrganizationEditor: View {
                 if let problem { Text(problem).foregroundStyle(Color("Warning")) }
             }
         }
-        .navigationTitle(isNew ? "New Organization" : "Organization")
-        .navigationBarTitleDisplayMode(.inline)
+        .modifier(OrganizationTitle(isNew: isNew, name: $organization.name))
         .toolbar {
             if isNew {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

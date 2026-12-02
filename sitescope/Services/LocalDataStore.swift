@@ -1,6 +1,6 @@
 import Foundation
 
-/// The server's version of a room as the phone last downloaded it: the merge base and the `revisions` value the
+/// The server's version of a room as the phone last downloaded it: the merge base and the `changes_count` value the
 /// next write must name.
 struct RoomBase: Codable, Equatable, Sendable {
     var revision: Int
@@ -139,6 +139,10 @@ struct LocalData: Codable, Sendable {
         (try? assetURL(path)).map { FileManager.default.fileExists(atPath: $0.path) } ?? false
     }
     func readAsset(path: String) throws -> Data { try Data(contentsOf: assetURL(path)) }
+    func removeAsset(path: String) throws {
+        let url = try assetURL(path)
+        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+    }
     func writeAsset(path: String, data: Data) throws {
         let url = try assetURL(path)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

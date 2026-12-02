@@ -6,6 +6,8 @@ public struct Project: Codable, Identifiable, Equatable, Sendable {
     public var name: String
     /// The person responsible (access level 3). The creator by default.
     public var responsible_id: UUID?
+    /// Free text; nil when empty.
+    public var description: String?
     public init(id: UUID = UUID(), name: String, responsible_id: UUID? = nil) {
         self.id = id
         self.name = name
@@ -18,6 +20,8 @@ public struct House: Codable, Identifiable, Equatable, Sendable {
     public var project_id: UUID
     public var name: String
     public var responsible_id: UUID?
+    /// Free text; nil when empty.
+    public var description: String?
     public init(id: UUID = UUID(), project_id: UUID, name: String, responsible_id: UUID? = nil) {
         self.id = id
         self.project_id = project_id
@@ -54,7 +58,7 @@ public enum RoomStatus: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 }
-/// A room. The `rooms` row holds name, dimensions, status, responsible person and the `revisions` counter
+/// A room. The `rooms` row holds name, description, dimensions, status, responsible person and `changes_count`
 /// (DATABASE_API.md). The scan (`coordinate_id`, `map_path`, `scan_guide_jpeg`, `surfaces`) is not a column: it
 /// travels with its drawings in the room's scan data file in the storage-bucket (`RoomScan`).
 public struct Room: Codable, Identifiable, Equatable, Sendable {
@@ -69,6 +73,8 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
     /// `length * width`, computed by the database.
     public var area: Double?
     public var status: RoomStatus = .planned
+    /// Free text about the room and the work in it; nil when empty.
+    public var description: String?
     public var responsible_id: UUID?
     public var spatial_version: Int = 1
     public var coordinate_id: UUID = UUID()
@@ -86,7 +92,7 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
         self.name = name
     }
     private enum CodingKeys: String, CodingKey {
-        case id, project_id, house_id, name, height, length, width, area, status, responsible_id
+        case id, project_id, house_id, name, height, length, width, area, status, description, responsible_id
         case spatial_version, coordinate_id, map_path, scan_guide_jpeg, marker, reference_points, reference_notes
         case surfaces
     }
@@ -102,6 +108,7 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
         width = try c.decodeIfPresent(Double.self, forKey: .width)
         area = try c.decodeIfPresent(Double.self, forKey: .area)
         status = try c.decodeIfPresent(RoomStatus.self, forKey: .status) ?? .planned
+        description = try c.decodeIfPresent(String.self, forKey: .description)
         responsible_id = try c.decodeIfPresent(UUID.self, forKey: .responsible_id)
         spatial_version = try c.decodeIfPresent(Int.self, forKey: .spatial_version) ?? 1
         coordinate_id = try c.decodeIfPresent(UUID.self, forKey: .coordinate_id) ?? id
@@ -115,6 +122,7 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
     /// Rejects malformed or oversized records before they are stored or sent. The scan guide must be a
     /// strict base64 JPEG of at most 64 KiB (the 87_384-character cap is that size encoded).
     public func validate() throws {
+        guard (description?.count ?? 0) <= DescriptionText.maximumLength else { throw SpatialError.invalidGeometry }
         if let guide = scan_guide_jpeg {
             guard guide.utf8.count <= 87_384,
                 let bytes = Data(base64Encoded: guide), bytes.count >= 4, bytes.count <= 65_536,
@@ -273,5 +281,16 @@ public struct Organization: Codable, Identifiable, Equatable, Sendable {
         self.name = name
         self.status = status
         self.responsible_id = responsible_id
+    }
+}
+
+/// The description of a project, house or room: trimmed, nil when empty, at most `maximumLength` characters.
+public enum DescriptionText {
+    public static let maximumLength = 4000
+    /// The trimmed text, `.some(nil)` when it is empty, or nil when it is too long.
+    public static func normalized(_ text: String) -> String?? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count <= maximumLength else { return nil }
+        return .some(trimmed.isEmpty ? nil : trimmed)
     }
 }

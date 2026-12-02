@@ -65,4 +65,65 @@ final class AccessTests: XCTestCase {
         XCTAssertFalse(AccessScope.project(project).contains(onHouse))
         XCTAssertTrue(AccessScope.house(project, house).contains(onHouse))
     }
+
+    func testDescriptionIsTrimmedEmptyIsNoneAndTooLongIsRefused() {
+        XCTAssertEqual(DescriptionText.normalized("  Tiles first \n"), .some("Tiles first"))
+        XCTAssertEqual(DescriptionText.normalized("   "), .some(nil), "An empty description is stored as null")
+        let tooLong = String(repeating: "a", count: DescriptionText.maximumLength + 1)
+        XCTAssertTrue(DescriptionText.normalized(tooLong) == nil, "Longer descriptions are refused")
+    }
+
+    private func comment(_ id: UUID = UUID(), by author: UUID = UUID(), parent: UUID? = nil, at seconds: Double)
+        -> Comment
+    {
+        Comment(
+            id: id, author_id: author, project_id: UUID(), parent_id: parent, body: "Text",
+            created_at: Date(timeIntervalSince1970: seconds))
+    }
+
+    func testCommentRowFromTheDatabaseDecodesWithAuthorAndTime() throws {
+        let row = Data(
+            """
+            {"id":"\(UUID())","author_id":"\(UUID())","project_id":"\(UUID())","house_id":null,"room_id":null,
+             "parent_id":null,"body":"Tiles first","image_path":null,"audio_path":null,"is_hidden":false,
+             "hidden_by":null,"hidden_at":null,"created_at":"2026-12-02T10:15:30.123456+00:00",
+             "author":{"display_name":"westhaud"}}
+            """.utf8)
+        let decoded = try JSONDecoder().decode(Comment.self, from: row)
+        XCTAssertEqual(decoded.body, "Tiles first")
+        XCTAssertEqual(decoded.author?.display_name, "westhaud")
+    }
+
+    func testRepliesAreGroupedUnderTheirTopLevelCommentOldestFirst() {
+        let first = comment(at: 1)
+        let second = comment(at: 2)
+        let reply = comment(parent: first.id, at: 3)
+        let replyToReply = comment(parent: reply.id, at: 4)
+        let threads = CommentRules.threads([replyToReply, second, reply, first])
+        XCTAssertEqual(threads.map(\.comment.id), [first.id, second.id])
+        XCTAssertEqual(threads[0].replies.map(\.id), [reply.id, replyToReply.id])
+    }
+
+    func testReplyWhoseParentIsHiddenStillShows() {
+        let orphan = comment(parent: UUID(), at: 1)
+        XCTAssertEqual(CommentRules.threads([orphan]).map(\.comment.id), [orphan.id])
+    }
+
+    /// The same rules as `comment_insert` and `comment_delete`.
+    func testViewersCommentAuthorsDeleteTheirOwnResponsibleDeletesAny() {
+        let me = UUID()
+        let mine = comment(by: me, at: 1)
+        let theirs = comment(at: 2)
+        XCTAssertTrue(CommentRules.canWrite(level: .external))
+        XCTAssertFalse(CommentRules.canWrite(level: .none))
+        XCTAssertTrue(CommentRules.canDelete(mine, by: me, level: .external))
+        XCTAssertFalse(CommentRules.canDelete(theirs, by: me, level: .member))
+        XCTAssertTrue(CommentRules.canDelete(theirs, by: me, level: .responsible))
+    }
+
+    func testCommentTextIsTrimmedAndLimitedLikeTheDatabase() {
+        XCTAssertEqual(CommentRules.normalized("  Hi \n"), "Hi")
+        XCTAssertNil(CommentRules.normalized("   "))
+        XCTAssertNil(CommentRules.normalized(String(repeating: "a", count: CommentRules.maximumLength + 1)))
+    }
 }

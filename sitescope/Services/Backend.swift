@@ -60,12 +60,17 @@ struct Configuration {
         request.timeoutInterval = 60
         let (data, response) = try await urlSession.data(for: request)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
             let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            // The server's own text is readable; the status code only helps when there is none.
-            let message =
+            // Storage answers 400 and puts the real status in the body ("statusCode": "403").
+            let code =
+                (object?["statusCode"] as? String).flatMap(Int.init) ?? (response as? HTTPURLResponse)?.statusCode ?? 0
+            // The server's own text is readable; the status code only helps when there is none. A refusal by a
+            // row-level security policy reads like a database internal, so it gets a plain sentence.
+            let serverText =
                 object?["msg"] as? String ?? object?["message"] as? String ?? object?["error_description"] as? String
-                ?? "The request failed (\(code))"
+            let message =
+                serverText?.localizedCaseInsensitiveContains("row-level security") == true
+                ? "You don’t have the rights for this here" : serverText ?? "The request failed (\(code))"
             // Only an expired session or missing rights is helped by refreshing; a wrong password is not.
             let hint = [401, 403].contains(code) ? " Refresh or sign in again if access expired." : ""
             let sentence = message.hasSuffix(".") ? message : message + "."
@@ -176,6 +181,11 @@ struct Configuration {
         _ = try await raw(
             "/storage/v1/object/\(Self.bucket)/\(path)", method: "POST", body: data, token: access, contentType: type,
             headers: overwrite ? ["x-upsert": "true"] : [:])
+    }
+    /// Removes one file from the storage-bucket.
+    func deleteFile(path: String) async throws {
+        let access = try await token()
+        _ = try await raw("/storage/v1/object/\(Self.bucket)/\(path)", method: "DELETE", token: access)
     }
     func download(path: String) async throws -> Data {
         let access = try await token()
