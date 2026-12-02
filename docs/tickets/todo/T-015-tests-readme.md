@@ -1,6 +1,6 @@
 # T-015 Tests, README and seed data
 
-- Status: todo · Priority: P0 · Who: agent · Owner: — · Depends on: T-005, T-006, T-008, T-009, T-011
+- Status: todo · Priority: P0 · Who: agent · Owner: — · Depends on: T-006, T-008, T-009, T-011, T-029
 - Requirements: G6, P4, grading "Automatisierte Tests", technical rules "README", "Reproduzierbares Backend-Setup"
 
 ## Description
@@ -9,10 +9,11 @@ A grader can set up, test and use the app from a clean clone. Features bring the
 
 ## Tasks
 
-- [ ] Mock backend for UI tests (`-uiTestMockBackend`); no skipped tests.
-- [ ] UI flows: sign in, wrong password, hierarchy with relaunch, task status with relaunch, comment, offline change that syncs.
+- [ ] UI tests run without a hosted account: a mock backend (`-uiTestMockBackend`) or the local Supabase with seed accounts; no skipped tests. Today the hierarchy test skips without `sitescope_TEST_EMAIL`/`PASSWORD`.
+- [ ] UI flows: sign in, wrong password, project → house → room with relaunch (`testCreateProjectHouseRoomRenameAndDelete`), room description and status with relaunch, comment, offline room change that syncs.
+- [ ] Run `sitescopeAppTests` (`SyncTests`, `BackendTests`, `StoreTests`, `ARLayoutTests`) and the UI tests on the simulator; none ran after T-008.
 - [ ] README: install, tests, user guide, NICE-TO-HAVE list, limitations, AI tools; every command tried.
-- [ ] Seed data with a user per role, two houses, rooms and comments; BACKEND_SETUP.md from zero; how to get a real room map.
+- [ ] Seed data (`supabase/seed.sql`): an admin, a responsible person, a member and an external person, two houses, rooms and comments; BACKEND_SETUP.md from zero; how to get a real room scan.
 
 ## Acceptance criteria
 

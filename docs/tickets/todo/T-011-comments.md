@@ -1,21 +1,19 @@
-# T-011 Comments with text, image and audio
+# T-011 Comments
 
-- Status: todo · Priority: P0 · Who: together · Owner: — · Depends on: T-006, T-008
-- Requirements: M8, G4, G5
+- Status: in progress · Priority: P0 · Who: together · Owner: — · Depends on: T-006
+- Requirements: M8, G5
 
 ## Description
 
-Members discuss a project, house or room with text, photos and voice messages, also offline. Camera and microphone need a phone check.
+Members discuss a project, house or room in text comments with replies. Comments are online only, like everything outside a room. Photos and voice messages are dropped (team decision 2026-12-02); M8 asks for image and audio too, so H-002 agrees the deviation with the lecturer. The `comments` table on the hosted project keeps its `image_path` and `audio_path` columns; the app neither writes nor shows them.
 
 ## Tasks
 
-- [ ] Migration: `comments` table with RLS by role, storage path, JPEG and m4a allowed.
-- [ ] One `CommentsSection` on all three levels: list, post, delete, pending state; empty text rejected.
-- [ ] Photo from camera or library; voice up to 2 minutes with playback; denied permissions explained with a Settings link.
+- [x] `CommentsSection` on project, house and room; `CommentsView` lists threads, posts, replies, deletes; admins hide and show (`set_comment_hidden`); offline, loading, error and empty states. Rules in `Core/Comments.swift`.
+- [ ] Remove the "Photo" and "Voice Message" labels from `CommentsView` and the image/audio wording from its doc comment and `Comment`; keep decoding the columns so old rows still load.
 
 ## Acceptance criteria
 
-- [ ] pgTAP: viewer cannot post; own comments only, admin any; wrong file type rejected.
-- [ ] Unit tests: validation, row mapping, 2-minute limit.
-- [ ] UI test: add a comment; an empty comment shows the error.
-- [ ] A human recorded, played and took a photo on a phone.
+- [x] Unit tests: row mapping, threads, hidden parent, rights, text trimming and limit (`AccessTests`).
+- [ ] pgTAP for the comment rules (T-029).
+- [ ] UI test: add a comment and a reply; an empty comment can't be sent.
