@@ -1,13 +1,16 @@
 import SwiftUI
 
-/// A house: its name as the renamable title with Share beside it, then the image, rooms, people, sync problems and,
-/// alone in the last section, deleting (CONVENTIONS.md). Members add rooms, also offline; renaming, the image, sharing and deleting need the house's
+/// A house: sync problems first (only when there are any), then the image, description, rooms, comments, people and,
+/// alone in the last section, deleting (CONVENTIONS.md). Its name is the inline title; Edit (Contacts style) renames
+/// it and changes the image. Members add rooms, also offline; editing, adding people and deleting need the house's
 /// responsible person and a connection; handing it over needs the project's responsible person.
 struct HouseView: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     let houseID: UUID
     @State private var adding = false
+    @State private var nameDraft = ""
+    @State private var editMode = EditMode.inactive
     @State private var deleted = false
 
     var body: some View {
@@ -27,7 +30,12 @@ struct HouseView: View {
         let rooms = store.rooms.filter { $0.house_id == house.id }
         let online = store.isOnline
         return List {
-            ImageHeader(scope: .house(project, house), canEdit: level.canManage, needsConnection: true)
+            SyncStatusSection(rooms: Set(rooms.map(\.id)))
+            NameEditSection(
+                placeholder: "House Name", draft: $nameDraft, editable: online, identifier: "house.name")
+            ImageHeader(
+                scope: .house(project, house), canEdit: level.canManage, needsConnection: true,
+                canRemove: level.canManage)
             DescriptionSection(
                 stored: house.description, placeholder: "What is this house about?",
                 editable: level.canManage && online,
@@ -66,7 +74,6 @@ struct HouseView: View {
                 scope: .house(project, house), current: house.responsible_id,
                 canChange: store.level(on: .project(project)).canManage, canShare: level.canManage, level: level,
                 kind: "house")
-            SyncStatusSection(rooms: Set(rooms.map(\.id)))
             if level.canManage {
                 DeleteSection(
                     title: "Delete House", name: house.name,
@@ -82,7 +89,10 @@ struct HouseView: View {
                 }
             }
         }
-        .renamableTitle(house.name, canRename: level.canManage && online) { rename(house, to: $0, revert: $1) }
+        .recordEditing(
+            house.name, canEdit: level.canManage, editEnabled: online, canRename: online, draft: $nameDraft,
+            editMode: $editMode
+        ) { rename(house, to: $0) }
         .titleSummary(counted(rooms.count, "room"))
         .shareButton(.house(project, house), canShare: level.canManage, kind: "house")
         .refreshable { await store.refresh() }
@@ -91,14 +101,14 @@ struct HouseView: View {
         }
     }
 
-    private func rename(_ house: House, to name: String, revert: @escaping @MainActor () -> Void) {
+    private func rename(_ house: House, to name: String) {
         guard !deleted else { return }
         store.run {
             guard !deleted else { return }
             do {
                 try await store.renameHouse(house, name: name)
             } catch {
-                revert()
+                nameDraft = house.name
                 throw error
             }
         }

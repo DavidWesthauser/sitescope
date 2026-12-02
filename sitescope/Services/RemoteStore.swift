@@ -63,6 +63,14 @@ import Foundation
             return
         }
     }
+    /// Removes a file; one that is already gone counts as removed.
+    func deleteFile(path: String) async throws {
+        do {
+            try await backend.deleteFile(path: path)
+        } catch let failure as HTTPFailure where failure.status == 404 {
+            return
+        }
+    }
     func download(path: String) async throws -> Data? {
         do {
             return try await backend.download(path: path)
@@ -108,6 +116,15 @@ import Foundation
         return try await backend.list(
             "comments", select: "*,author:profiles!comments_author_id_fkey(display_name)",
             query: "&project_id=eq.\(scope.project.id)&house_id=\(house)&room_id=\(room)&order=created_at")
+    }
+    /// How many comments the caller can read at exactly `scope`.
+    func commentCount(on scope: AccessScope) async throws -> Int {
+        struct Row: Decodable { let id: UUID }
+        let house = scope.houseID.map { "eq.\($0)" } ?? "is.null"
+        let room = scope.roomID.map { "eq.\($0)" } ?? "is.null"
+        let rows: [Row] = try await backend.list(
+            "comments", select: "id", query: "&project_id=eq.\(scope.project.id)&house_id=\(house)&room_id=\(room)")
+        return rows.count
     }
     /// The database sets the author and the time.
     func addComment(_ body: String, on scope: AccessScope, replyingTo parent: UUID?) async throws {

@@ -1,14 +1,17 @@
 import SwiftUI
 
-/// A project: its name as the renamable title with Share beside it, then the image, houses, people, sync problems
-/// and, alone in the last section, deleting (CONVENTIONS.md). Controls follow the caller's level (DATABASE_API.md): the responsible person renames, adds
-/// houses, shares and deletes; only an admin hands a project over. Changes need a connection (projects have no
-/// changes_count); offline the project is read-only.
+/// A project: sync problems first (only when there are any), then the image, description, houses, comments, people
+/// and, alone in the last section, deleting (CONVENTIONS.md). Its name is the inline title; Edit (Contacts style)
+/// renames it and changes the image. Controls follow the caller's level (DATABASE_API.md): the responsible person
+/// edits, adds houses, adds people and deletes; only an admin hands a project over. Changes need a connection
+/// (projects have no changes_count); offline the project is read-only.
 struct ProjectView: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     let projectID: UUID
     @State private var adding = false
+    @State private var nameDraft = ""
+    @State private var editMode = EditMode.inactive
     /// Set once the delete succeeded, so the title's save on disappear does not touch the deleted project.
     @State private var deleted = false
 
@@ -27,7 +30,11 @@ struct ProjectView: View {
         let houses = store.houses.filter { $0.project_id == project.id }
         let online = store.isOnline
         return List {
-            ImageHeader(scope: .project(project), canEdit: level.canManage, needsConnection: true)
+            SyncStatusSection(rooms: Set(store.rooms.filter { $0.project_id == project.id }.map(\.id)))
+            NameEditSection(
+                placeholder: "Project Name", draft: $nameDraft, editable: online, identifier: "project.name")
+            ImageHeader(
+                scope: .project(project), canEdit: level.canManage, needsConnection: true, canRemove: level.canManage)
             DescriptionSection(
                 stored: project.description, placeholder: "What is this project about?",
                 editable: level.canManage && online,
@@ -56,13 +63,12 @@ struct ProjectView: View {
             } header: {
                 Text("Houses")
             } footer: {
-                if level.canManage && !online { Text("Adding houses and renaming need a connection.") }
+                if level.canManage && !online { Text("Adding houses needs a connection.") }
             }
             CommentsSection(scope: .project(project))
             PeopleSection(
                 scope: .project(project), current: project.responsible_id, canChange: store.isAdmin,
                 canShare: level.canManage, level: level, kind: "project")
-            SyncStatusSection(rooms: Set(store.rooms.filter { $0.project_id == project.id }.map(\.id)))
             if level.canManage {
                 DeleteSection(
                     title: "Delete Project", name: project.name,
@@ -78,7 +84,10 @@ struct ProjectView: View {
                 }
             }
         }
-        .renamableTitle(project.name, canRename: level.canManage && online) { rename(project, to: $0, revert: $1) }
+        .recordEditing(
+            project.name, canEdit: level.canManage, editEnabled: online, canRename: online, draft: $nameDraft,
+            editMode: $editMode
+        ) { rename(project, to: $0) }
         .titleSummary(summary(project, houses))
         .shareButton(.project(project), canShare: level.canManage, kind: "project")
         .refreshable { await store.refresh() }
@@ -87,7 +96,7 @@ struct ProjectView: View {
         }
     }
 
-    private func rename(_ project: Project, to name: String, revert: @escaping @MainActor () -> Void) {
+    private func rename(_ project: Project, to name: String) {
         guard !deleted else { return }
         store.run {
             // Checked again when the queued rename runs: a delete may have finished in between.
@@ -95,7 +104,7 @@ struct ProjectView: View {
             do {
                 try await store.renameProject(project, name: name)
             } catch {
-                revert()
+                nameDraft = project.name
                 throw error
             }
         }

@@ -111,12 +111,19 @@ struct SyncNoticesSection: View {
             Section {
                 ForEach(store.notices) { notice in
                     Label(notice.text, systemImage: "arrow.triangle.merge")
-                        .swipeActions { Button("Dismiss") { store.dismissNotice(notice) } }
+                        .swipeActions { Button("Dismiss", role: .destructive) { store.dismissNotice(notice) } }
                 }
             } header: {
-                Text("Resolved while syncing")
+                HStack {
+                    Text("Resolved while syncing")
+                    Spacer()
+                    Button("Clear") { store.dismissAllNotices() }
+                        .font(.subheadline)
+                        .textCase(nil)
+                        .accessibilityIdentifier("notices.clear")
+                }
             } footer: {
-                Text("Swipe to dismiss.")
+                Text("Swipe a note to dismiss it, or clear them all.")
             }
         }
     }

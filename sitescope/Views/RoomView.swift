@@ -1,10 +1,12 @@
 import ARKit
 import SwiftUI
 
-/// A room: name, description, dimensions and status (database columns), image, scan and drawings (files in the
-/// storage-bucket), who is responsible, sharing and, alone in the last section, deleting (CONVENTIONS.md).
-/// Members (level ≥ 2) change everything inside the room, also offline; renaming needs a connection; deleting and
-/// sharing need level 3; handing the room over needs level 3 on its house.
+/// A room: sync problems first (only when there are any), then the image, description, dimensions and status
+/// (database columns), the scan and drawings (files in the storage-bucket), comments, people and, alone in the last
+/// section, deleting (CONVENTIONS.md). Its name is the inline title; Edit (Contacts style) renames it and changes the
+/// image. Members (level ≥ 2) change everything inside the room, also offline, except renaming, which needs a
+/// connection; removing the image, deleting and adding people need level 3; handing the room over needs level 3 on
+/// its house.
 struct RoomView: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
@@ -15,6 +17,8 @@ struct RoomView: View {
     @State private var width = ""
     @State private var status = RoomStatus.planned
     @State private var deleted = false
+    @State private var nameDraft = ""
+    @State private var editMode = EditMode.inactive
     /// The decimal keypad has no Return key: Done above it ends editing, and ending editing saves.
     @FocusState private var editingDimension: Bool
 
@@ -37,18 +41,10 @@ struct RoomView: View {
         let online = store.isOnline
         let uploaded = store.syncState(of: RecordKey(.room, room.id)) == .synced
         return List {
-            if case .failed(let reason) = store.syncState(of: RecordKey(.room, room.id)), !editingDimension {
-                Section {
-                    Label(reason, systemImage: "exclamationmark.icloud").foregroundStyle(Color("Warning"))
-                    Button("Retry Upload", systemImage: "arrow.clockwise") {
-                        Task { await store.retry(RecordKey(.room, room.id)) }
-                    }
-                    .disabled(!online || store.isSyncing)
-                } footer: {
-                    Text("Your changes to this room are saved on this iPhone and are not lost.")
-                }
-            }
-            ImageHeader(scope: scope, canEdit: level.canContribute, needsConnection: false)
+            SyncStatusSection(rooms: [room.id])
+            NameEditSection(placeholder: "Room Name", draft: $nameDraft, editable: online, identifier: "room.name")
+            ImageHeader(
+                scope: scope, canEdit: level.canContribute, needsConnection: false, canRemove: level.canManage)
             DescriptionSection(
                 stored: room.description, placeholder: "What should happen in this room?",
                 editable: level.canContribute, identifier: "room.description"
@@ -63,7 +59,6 @@ struct RoomView: View {
                 scope: scope, current: room.responsible_id,
                 canChange: store.level(on: .house(project, house)).canManage, canShare: level.canManage, level: level,
                 kind: "room")
-            SyncStatusSection(rooms: [room.id])
             if level.canManage {
                 DeleteSection(
                     title: "Delete Room", name: room.name,
@@ -80,7 +75,10 @@ struct RoomView: View {
                 }
             }
         }
-        .renamableTitle(room.name, canRename: level.canContribute && online) { rename(room, to: $0, revert: $1) }
+        .recordEditing(
+            room.name, canEdit: level.canContribute, editEnabled: true, canRename: online, draft: $nameDraft,
+            editMode: $editMode
+        ) { rename(room, to: $0) }
         .titleSummary(summary(room))
         .shareButton(scope, canShare: level.canManage, kind: "room")
         .refreshable { await store.refresh() }
@@ -197,14 +195,14 @@ struct RoomView: View {
         status = room.status
     }
 
-    private func rename(_ room: Room, to name: String, revert: @escaping @MainActor () -> Void) {
+    private func rename(_ room: Room, to name: String) {
         guard !deleted else { return }
         store.run {
             guard !deleted else { return }
             do {
                 try await store.renameRoom(room, name: name)
             } catch {
-                revert()
+                nameDraft = room.name
                 throw error
             }
         }

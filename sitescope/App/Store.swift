@@ -93,6 +93,9 @@ import SwiftUI
         self.local = local
         storage.onChange = { [weak self] data in self?.show(data) }
         show(storage.data)
+        // Images are remembered per account: another account's "already downloaded" must not hide this one's.
+        freshImages.removeAll()
+        imageVersion += 1
         signedIn = true
     }
     private func show(_ data: LocalData) {
@@ -205,6 +208,8 @@ import SwiftUI
         engine = nil
         show(LocalData())
         organizations = []
+        freshImages.removeAll()
+        imageVersion += 1
         signedIn = false
     }
 
@@ -232,6 +237,9 @@ import SwiftUI
     }
     func retry(_ key: RecordKey? = nil) async {
         await engine?.retry(key?.id)
+    }
+    func dismissAllNotices() {
+        Task { try? await storage?.change { $0.notices.removeAll() } }
     }
     func dismissNotice(_ notice: SyncNotice) {
         Task { try? await storage?.change { $0.notices.removeAll { $0.id == notice.id } } }
@@ -470,8 +478,23 @@ import SwiftUI
         imageVersion += 1
     }
 
+    /// Removes the image of a project, house or room. Online only: deleting a file in the storage-bucket needs the
+    /// responsible person (level 3), also for room images.
+    func removeImage(of scope: AccessScope) async throws {
+        let remote = try requireOnline()
+        guard let path = imagePath(of: scope), let storage else { return }
+        try await remote.deleteFile(path: path)
+        try storage.removeAsset(path: path)
+        try await storage.change { $0.pendingAssets.removeAll { $0 == path } }
+        freshImages.insert(path)
+        imageVersion += 1
+    }
+
     // MARK: Comments (online only)
 
+    func commentCount(on scope: AccessScope) async throws -> Int {
+        try await requireOnline().commentCount(on: scope)
+    }
     func comments(on scope: AccessScope) async throws -> [Comment] {
         try await requireOnline().comments(on: scope)
     }

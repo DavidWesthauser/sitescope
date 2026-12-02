@@ -182,6 +182,11 @@ struct Configuration {
             "/storage/v1/object/\(Self.bucket)/\(path)", method: "POST", body: data, token: access, contentType: type,
             headers: overwrite ? ["x-upsert": "true"] : [:])
     }
+    /// Removes one file from the storage-bucket.
+    func deleteFile(path: String) async throws {
+        let access = try await token()
+        _ = try await raw("/storage/v1/object/\(Self.bucket)/\(path)", method: "DELETE", token: access)
+    }
     func download(path: String) async throws -> Data {
         let access = try await token()
         let data = try await raw("/storage/v1/object/authenticated/\(Self.bucket)/\(path)", token: access)

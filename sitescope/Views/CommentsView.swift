@@ -187,9 +187,13 @@ struct CommentsView: View {
     }
 }
 
-/// The row that opens a place's comments.
+/// The row that opens a place's comments, with their number as a badge while online (comments are not kept on the
+/// phone). The number is read again when the screen comes back, so new comments count.
 struct CommentsSection: View {
+    @EnvironmentObject var store: Store
     let scope: AccessScope
+    @State private var count: Int?
+
     var body: some View {
         Section {
             NavigationLink {
@@ -197,7 +201,18 @@ struct CommentsSection: View {
             } label: {
                 Label("Comments", systemImage: "bubble.left.and.bubble.right")
             }
+            .badge(store.isOnline ? count ?? 0 : 0)
             .accessibilityIdentifier("comments.open")
+            .task(id: store.isOnline) { await load() }
+            .onAppear { Task { await load() } }
         }
+    }
+
+    private func load() async {
+        guard store.isOnline else {
+            count = nil
+            return
+        }
+        count = try? await store.commentCount(on: scope)
     }
 }

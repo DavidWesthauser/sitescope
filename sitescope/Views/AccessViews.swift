@@ -208,7 +208,7 @@ struct AddPersonView: View {
 /// The People section of a project, house or room: who is responsible ("You" when it is the caller), with a way to
 /// hand it over where allowed (a project by an admin, a house by the project's responsible person, a room by the
 /// house's), and everyone it is shared with here and what they can do. Tapping a person changes their role, makes
-/// them responsible or removes their access. Share in the navigation bar adds people. Changes need the network.
+/// them responsible or removes their access. Add People in the navigation bar adds people. Changes need the network.
 struct PeopleSection: View {
     @EnvironmentObject var store: Store
     let scope: AccessScope
@@ -268,7 +268,7 @@ struct PeopleSection: View {
         if (canChange || canShare) && !store.isOnline {
             return "Sharing and the responsible person can be changed when you’re online."
         }
-        if canShare && grants.isEmpty { return "Not shared with anyone here yet. Use Share to add people." }
+        if canShare && grants.isEmpty { return "Not shared with anyone here yet. Use Add People to add someone." }
         return AccessLevelText.footer(
             level, scope: kind, responsible: store.name(of: current), isMine: current == store.userID)
     }
@@ -282,7 +282,7 @@ struct PeopleSection: View {
 }
 
 extension View {
-    /// Share with the system share icon at the trailing end of the navigation bar; it adds a person by email.
+    /// Add People (person-plus symbol) at the trailing end of the navigation bar; it adds a person by email.
     /// Sharing applies to the whole item on screen, so it is not a row. Hidden without the right to share.
     func shareButton(_ scope: AccessScope, canShare: Bool, kind: String) -> some View {
         modifier(ShareButton(scope: scope, canShare: canShare, kind: kind))
@@ -301,7 +301,7 @@ private struct ShareButton: ViewModifier {
             .toolbar {
                 if canShare {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Share", systemImage: "square.and.arrow.up") { adding = true }
+                        Button("Add People", systemImage: "person.badge.plus") { adding = true }
                             .disabled(!store.isOnline)
                             .accessibilityHint(
                                 store.isOnline ? "Adds a person by email" : "Sharing needs a connection."
