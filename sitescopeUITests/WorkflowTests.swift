@@ -10,7 +10,8 @@ final class WorkflowTests: XCTestCase {
         return app
     }
 
-    /// Signed out, the app shows only the sign-in screen, and sign-in needs an email and 6 characters.
+    /// Signed out, the app shows only the sign-in screen. Signing in needs an email and a password; a new account
+    /// needs at least 6 characters (existing accounts are never locked out by the rule).
     func testAppRequiresSignIn() throws {
         let app = makeApp()
         app.launch()
@@ -23,7 +24,9 @@ final class WorkflowTests: XCTestCase {
         app.textFields["auth.email"].typeText("someone@example.test")
         app.secureTextFields["auth.password"].tap()
         app.secureTextFields["auth.password"].typeText("short")  // 5 characters.
-        XCTAssertFalse(app.buttons["auth.submit"].isEnabled, "Passwords under 6 characters are rejected")
+        XCTAssertTrue(app.buttons["auth.submit"].isEnabled, "Signing in takes any password")
+        app.buttons["Create Account"].tap()
+        XCTAssertFalse(app.buttons["auth.submit"].isEnabled, "New passwords under 6 characters are rejected")
     }
 
     /// Requires a configured backend and sitescope_TEST_EMAIL/PASSWORD in the test process environment.
