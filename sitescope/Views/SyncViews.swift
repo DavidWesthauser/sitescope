@@ -9,8 +9,7 @@ struct SyncBadge: View {
         case .synced:
             EmptyView()
         case .waiting:
-            Image(systemName: "icloud.and.arrow.up").foregroundStyle(.secondary)
-                .accessibilityLabel(Self.text(for: state))
+            EmptyView()
         case .failed:
             Image(systemName: "exclamationmark.icloud").foregroundStyle(Color("Warning"))
                 .accessibilityLabel(Self.text(for: state))
@@ -25,17 +24,23 @@ struct SyncBadge: View {
     }
 }
 
-/// One line in the bottom toolbar, like Mail's "Updated just now": offline, syncing, waiting or failed changes.
+/// The sync state in the bottom toolbar, only while there is something to say: syncing, or not syncing (offline or
+/// refused changes). Nothing when all is well; there is no "last updated" time.
 struct SyncStatusView: View {
     @EnvironmentObject var store: Store
+
+    /// Whether the line has anything to show.
+    static func isVisible(_ store: Store) -> Bool {
+        store.isSyncing || !store.isOnline || store.failedChanges > 0
+    }
+
     var body: some View {
-        VStack(spacing: 1) {
-            if !store.isOnline {
-                Text("Offline").font(.caption.weight(.semibold))
-                Text(store.waitingChanges == 0 ? "Changes are saved on this iPhone" : waitingText)
-                    .font(.caption2).foregroundStyle(.secondary)
-            } else if store.isSyncing {
+        Group {
+            if store.isSyncing {
                 Text("Syncing…").font(.caption)
+            } else if !store.isOnline {
+                Text("Can’t sync – offline. Changes are saved on this iPhone.").font(.caption)
+                    .foregroundStyle(Color("Warning"))
             } else if store.failedChanges > 0 {
                 // The status itself is the way to try again, where people look when something is wrong.
                 Button {
@@ -50,22 +55,23 @@ struct SyncStatusView: View {
                 }
                 .tint(Color("Warning"))
                 .accessibilityHint("Tries the changes that couldn’t upload again.")
-            } else if store.waitingChanges > 0 {
-                Text(waitingText).font(.caption)
-            } else if let date = store.lastSync {
-                TimelineView(.periodic(from: .now, by: 30)) { _ in
-                    Text("Updated \(date, format: .relative(presentation: .named))").font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            } else {
-                Text("Up to date").font(.caption).foregroundStyle(.secondary)
             }
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("sync.status")
     }
-    private var waitingText: String {
-        store.waitingChanges == 1 ? "1 change waiting to upload" : "\(store.waitingChanges) changes waiting to upload"
+}
+
+/// Puts `SyncStatusView` in the bottom toolbar while it has something to show, with room under the last row so
+/// the floating bar never covers it.
+private struct SyncStatusBar: ViewModifier {
+    @EnvironmentObject var store: Store
+    func body(content: Content) -> some View {
+        let visible = SyncStatusView.isVisible(store)
+        content
+            .toolbar {
+                if visible { ToolbarItem(placement: .status) { SyncStatusView() } }
+            }
+            .contentMargins(.bottom, visible ? 56 : 0, for: .scrollContent)
     }
 }
 
@@ -100,12 +106,8 @@ struct RetryMenuButton: View {
 }
 
 extension View {
-    /// The sync status line in the bottom toolbar, with room under the last row so the floating bar never covers
-    /// it (iOS 26 toolbars float over the content).
-    func syncStatusBar() -> some View {
-        toolbar { ToolbarItem(placement: .status) { SyncStatusView() } }
-            .contentMargins(.bottom, 56, for: .scrollContent)
-    }
+    /// The sync status in the bottom toolbar, shown only while syncing or when something can't sync.
+    func syncStatusBar() -> some View { modifier(SyncStatusBar()) }
 
     /// Swipe to retry a change the server refused.
     func retrySwipe(_ key: RecordKey, store: Store) -> some View {

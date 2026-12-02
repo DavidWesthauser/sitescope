@@ -37,7 +37,9 @@ struct SettingsView: View {
                         : "Your name can be changed when you’re online.")
             }
             Section {
-                LabeledContent("Status") { SyncStatusView() }
+                if SyncStatusView.isVisible(store) {
+                    LabeledContent("Status") { SyncStatusView() }
+                }
                 if store.pendingChanges > 0 {
                     LabeledContent("Waiting to Upload", value: "\(store.pendingChanges)")
                 }
