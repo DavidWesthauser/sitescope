@@ -150,6 +150,8 @@ struct DescriptionSection: View {
     @State private var draft = ""
     @FocusState private var editing: Bool
 
+    // The modifiers sit on the field, not on the Section: a List applies a section's modifiers to each of its
+    // parts (header, rows), which showed two Done buttons and saved twice.
     var body: some View {
         Section {
             if editable {
@@ -157,6 +159,18 @@ struct DescriptionSection: View {
                     .lineLimit(3...12)
                     .focused($editing)
                     .accessibilityIdentifier(identifier)
+                    .toolbar {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            if editing {
+                                Spacer()
+                                Button("Done") { editing = false }
+                            }
+                        }
+                    }
+                    .onAppear { draft = stored ?? "" }
+                    .onChange(of: stored) { _, saved in if !editing { draft = saved ?? "" } }
+                    .onChange(of: editing) { _, now in if !now { commit() } }
+                    .onDisappear { commit() }
             } else {
                 Text(stored ?? "No description").foregroundStyle(stored == nil ? .secondary : .primary)
             }
@@ -165,22 +179,10 @@ struct DescriptionSection: View {
         } footer: {
             if let footer { Text(footer) }
         }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                if editing {
-                    Spacer()
-                    Button("Done") { editing = false }
-                }
-            }
-        }
-        .onAppear { draft = stored ?? "" }
-        .onChange(of: stored) { _, saved in if !editing { draft = saved ?? "" } }
-        .onChange(of: editing) { _, now in if !now { commit() } }
-        .onDisappear { commit() }
     }
 
     private func commit() {
-        guard editable, draft.trimmingCharacters(in: .whitespacesAndNewlines) != (stored ?? "") else { return }
+        guard draft.trimmingCharacters(in: .whitespacesAndNewlines) != (stored ?? "") else { return }
         save(draft)
     }
 }
