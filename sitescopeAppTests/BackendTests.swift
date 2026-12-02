@@ -38,39 +38,26 @@ final class StubProtocol: URLProtocol {
                 access_token: "fixture-access", refresh_token: "fixture-refresh",
                 expires_at: Date().timeIntervalSince1970 + 3600, user: User(id: UUID(), email: "fixture@example.test")))
     }
-    func testLoginAndAuthorizedProjectLoad() async throws {
-        let auth = try authData()
-        let project = Project(owner_id: UUID(), name: "Shared apartment")
-        let data = try JSONEncoder().encode([project])
-        let backend = backend { request in
-            if request.url!.path.contains("/auth/") { return (200, auth) }
-            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer fixture-access")
-            XCTAssertEqual(request.value(forHTTPHeaderField: "apikey"), "public-fixture")
-            return (200, data)
-        }
-        let loggedIn = try await backend.authenticate(
-            email: "fixture@example.test", password: "password", register: false)
-        XCTAssertTrue(loggedIn)
-        let store = Store(backend: backend)
-        try await store.loadProjects()
-        XCTAssertTrue(store.signedIn)
-        XCTAssertEqual(store.projects, [project])
-    }
-    func testOfflineLoadPreservesPreviousProjects() async throws {
+    /// Signs in through the stub and returns a remote store on the same backend.
+    func signedIn(_ handler: @escaping (URLRequest) throws -> (Int, Data)) async throws -> RemoteStore {
         let auth = try authData()
         let backend = backend { request in
-            if request.url!.path.contains("/auth/") { return (200, auth) }
-            throw URLError(.notConnectedToInternet)
+            request.url!.path.contains("/auth/") ? (200, auth) : try handler(request)
         }
         _ = try await backend.authenticate(email: "fixture@example.test", password: "password", register: false)
-        let store = Store(backend: backend)
-        let old = Project(owner_id: UUID(), name: "Keep visible")
-        store.projects = [old]
-        do {
-            try await store.loadProjects()
-            XCTFail("Expected offline error")
-        } catch { XCTAssertEqual((error as? URLError)?.code, .notConnectedToInternet) }
-        XCTAssertEqual(store.projects, [old])
+        return RemoteStore(backend: backend)
+    }
+
+    func testSignedInReadsSendKeyAndTokenAndReturnRows() async throws {
+        let id = UUID()
+        let remote = try await signedIn { request in
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer fixture-access")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "apikey"), "public-fixture")
+            return (200, Data(#"[{"id":"\#(id)","name":"Site","revision":4}]"#.utf8))
+        }
+        let rows = try await remote.fetchAll(.project)
+        XCTAssertEqual(rows.first?["name"], .string("Site"))
+        XCTAssertEqual(rows.first?["revision"]?.integer, 4)
     }
     func testUnconfirmedRegistrationDoesNotCreateLogin() async throws {
         let backend = backend { _ in (200, Data("{\"user\":{}}".utf8)) }
@@ -78,48 +65,101 @@ final class StubProtocol: URLProtocol {
         XCTAssertFalse(active)
         XCTAssertNil(backend.user)
     }
-    func testPermissionErrorAndEmptyMutationAreReported() async throws {
-        let auth = try authData()
-        let backend = backend { request in
-            if request.url!.path.contains("/auth/") { return (200, auth) }
-            if request.httpMethod == "PATCH" { return (200, Data("[]".utf8)) }
-            return (403, Data("{\"message\":\"Access denied\"}".utf8))
+    /// Sync tells a conflict from a refusal by the status, and shows the server's own text.
+    func testRefusalCarriesStatusAndReadableText() async throws {
+        let remote = try await signedIn { _ in (403, Data(#"{"message":"Access denied"}"#.utf8)) }
+        do {
+            _ = try await remote.fetchAll(.room)
+            XCTFail("Expected a refusal")
+        } catch let failure as HTTPFailure {
+            XCTAssertEqual(failure.status, 403)
+            XCTAssertTrue(failure.message.hasPrefix("Access denied."))
         }
-        _ = try await backend.authenticate(email: "fixture@example.test", password: "password", register: false)
-        do {
-            try await backend.update("rooms", id: UUID(), value: ["name": "New"])
-            XCTFail("Expected no update")
-        } catch { XCTAssertTrue(error.localizedDescription.contains("No record")) }
-        do {
-            let _: [Room] = try await backend.list("rooms")
-            XCTFail("Expected denial")
-        } catch { XCTAssertTrue(error.localizedDescription.contains("Access denied")) }
     }
-    func testCorruptRoomResponseFailsWithoutReplacingOldData() async throws {
-        let auth = try authData()
-        let backend = backend { request in
-            request.url!.path.contains("/auth/") ? (200, auth) : (200, Data("[{\"id\":\"broken\"}]".utf8))
+    /// A room write names the `revisions` value it is based on and sets the next one; no row back means someone
+    /// else saved the room meanwhile.
+    func testConditionalRoomUpdateNamesRevisionsAndReportsConflict() async throws {
+        var query: String?
+        var body: [String: Any]?
+        let remote = try await signedIn { request in
+            query = request.url!.query
+            body = try JSONSerialization.jsonObject(with: request.bodyStreamData()) as? [String: Any]
+            return (200, Data("[]".utf8))
         }
-        _ = try await backend.authenticate(email: "fixture@example.test", password: "password", register: false)
-        let store = Store(backend: backend)
-        let room = Room(project_id: UUID(), name: "Original")
-        store.rooms = [room]
-        do {
-            try await store.loadRooms(Project(id: room.project_id, owner_id: UUID(), name: "Project"))
-            XCTFail("Expected decoding error")
-        } catch { XCTAssertTrue(error is DecodingError) }
-        XCTAssertEqual(store.rooms, [room])
+        let row = try await remote.updateRoom(UUID(), revision: 3, ["status": .string("built")])
+        XCTAssertNil(row, "No row back means the revision no longer matched")
+        XCTAssertTrue(query?.contains("revisions=eq.3") == true)
+        XCTAssertEqual(body?["revisions"] as? Double, 4)
+        XCTAssertEqual(body?["status"] as? String, "built")
     }
-    func testStatusRPCUsesDedicatedEndpoint() async throws {
-        let auth = try authData()
-        let task = UUID()
-        let backend = backend { request in
-            if request.url!.path.contains("/auth/") { return (200, auth) }
-            XCTAssertEqual(request.url!.path, "/rest/v1/rpc/set_task_status")
-            XCTAssertEqual(request.httpMethod, "POST")
-            return (204, Data())
+    /// A file that is not in the storage-bucket is "no file", not an error: rooms without content are normal.
+    func testMissingFileIsNoFile() async throws {
+        let remote = try await signedIn { _ in (400, Data(#"{"message":"Object not found"}"#.utf8)) }
+        let data = try await remote.download(path: "p/h/r/room-1.json")
+        XCTAssertNil(data)
+    }
+    /// `scope_level` has no default arguments in the design, so `h` and `r` are sent as explicit nulls.
+    func testScopeLevelSendsEveryArgumentAndReadsTheLevel() async throws {
+        let project = Project(name: "Site")
+        var body: [String: Any]?
+        let remote = try await signedIn { request in
+            XCTAssertEqual(request.url!.path, "/rest/v1/rpc/scope_level")
+            body = try JSONSerialization.jsonObject(with: request.bodyStreamData()) as? [String: Any]
+            return (200, Data("3".utf8))
         }
-        _ = try await backend.authenticate(email: "fixture@example.test", password: "password", register: false)
-        try await backend.rpc("set_task_status", arguments: ["task": task.uuidString, "new_status": "completed"])
+        let level = try await remote.level(on: .project(project))
+        XCTAssertEqual(level, .responsible)
+        let sent = try XCTUnwrap(body)
+        XCTAssertEqual(sent["p"] as? String, project.id.uuidString)
+        XCTAssertTrue(sent["h"] is NSNull)
+        XCTAssertTrue(sent["r"] is NSNull)
+    }
+    /// Grants on a project are the rows without house and room; names come from the user's profile.
+    func testProjectGrantsAskForTheProjectScopeOnly() async throws {
+        let project = Project(name: "Site")
+        var query: String?
+        let remote = try await signedIn { request in
+            query = request.url!.query
+            return (
+                200,
+                Data(
+                    """
+                    [{"id":"\(UUID())","user_id":"\(UUID())","role":"external","project_id":"\(project.id)",
+                      "house_id":null,"room_id":null,"user":{"display_name":"Anna"}}]
+                    """.utf8)
+            )
+        }
+        let grants = try await remote.grants(on: .project(project))
+        XCTAssertEqual(grants.map(\.role), [.external])
+        XCTAssertEqual(grants.first?.user?.display_name, "Anna")
+        let text = try XCTUnwrap(query?.removingPercentEncoding)
+        XCTAssertTrue(text.contains("house_id=is.null"))
+        XCTAssertTrue(text.contains("room_id=is.null"))
+        XCTAssertTrue(text.contains("profiles!access_grants_user_id_fkey(display_name)"))
+    }
+    /// Files are never overwritten, so one that arrived before the app stopped counts as uploaded on retry.
+    func testUploadOfAnExistingFileCountsAsDone() async throws {
+        let remote = try await signedIn { _ in (409, Data(#"{"message":"The resource already exists"}"#.utf8)) }
+        try await remote.upload(
+            path: "p/h/r/scan.worldmap", data: Data([1, 2, 3]), type: "application/octet-stream", overwrite: false)
+    }
+
+}
+
+extension URLRequest {
+    /// URLProtocol hands over the body as a stream, not `httpBody`.
+    func bodyStreamData() -> Data {
+        if let httpBody { return httpBody }
+        guard let stream = httpBodyStream else { return Data() }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while stream.hasBytesAvailable {
+            let count = stream.read(&buffer, maxLength: buffer.count)
+            guard count > 0 else { break }
+            data.append(buffer, count: count)
+        }
+        return data
     }
 }

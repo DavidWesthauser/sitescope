@@ -142,7 +142,8 @@ struct FrozenDrawingFrame {
         do {
             guard ARWorldTrackingConfiguration.isSupported else {
                 isUnsupported = true
-                throw AppError.message("This device does not support AR world tracking. Use the task list instead.")
+                throw AppError.message(
+                    "This iPhone can’t scan or show rooms in AR. Use an iPhone with a camera that supports AR.")
             }
             let granted = await AVCaptureDevice.requestAccess(for: .video)
             guard granted else {
@@ -175,7 +176,7 @@ struct FrozenDrawingFrame {
                 startMap()
             } else {
                 localization.fail()
-                guidance = "No room map is available. Open the task list or ask the manager to rescan this room."
+                guidance = "This room has no scan. Ask the person responsible to scan it again."
             }
             if mode != .mapping {
                 await loadImageTextures(repository: repository)
@@ -184,7 +185,7 @@ struct FrozenDrawingFrame {
         } catch {
             updateTracking(.unavailable)
             self.error = error.localizedDescription
-            guidance = "AR unavailable · use the task list"
+            guidance = "AR isn’t available on this device"
         }
     }
     var mapAvailable: Bool { savedMap != nil }
@@ -242,7 +243,7 @@ struct FrozenDrawingFrame {
     }
     func startMap() {
         guard ready, let savedMap else {
-            error = "No usable room map. Ask the manager to restore it; the task list remains available."
+            error = "The room’s scan can’t be used. Ask the person responsible to scan the room again."
             return
         }
         reset(configuration(map: savedMap))

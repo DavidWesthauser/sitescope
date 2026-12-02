@@ -98,9 +98,7 @@ extension ARController {
         guard trackingNormal, mapped, let data = mapSave.data else {
             throw AppError.message("Tracking changed while saving. Recheck the room and retry.")
         }
-        let root =
-            "\(room.project_id.uuidString.lowercased())/\(room.id.uuidString.lowercased())/\(UUID().uuidString.lowercased())"
-        let mapPath = root + ".worldmap"
+        let mapPath = StoragePaths.scan(room)
         var updated = room
         updated.map_path = mapPath
         updated.scan_guide_jpeg = mapSave.guide

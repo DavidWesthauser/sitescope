@@ -8,17 +8,25 @@ struct NameSection: View {
     let stored: String
     let identifier: String
     @Binding var draft: String
+    /// Renaming needs a connection (no revisions on projects and houses); offline the field is read-only.
+    var editable = true
+    var footer: String?
     let save: (String) -> Void
     @FocusState private var focused: Bool
 
     var body: some View {
-        Section("Name") {
+        Section {
             TextField(placeholder, text: $draft)
                 .focused($focused)
                 .submitLabel(.done)
                 .textInputAutocapitalization(.words)
                 .onSubmit(commit)
+                .disabled(!editable)
                 .accessibilityIdentifier(identifier)
+        } header: {
+            Text("Name")
+        } footer: {
+            if let footer { Text(footer) }
         }
         .onChange(of: focused) { _, isFocused in
             if !isFocused { commit() }
@@ -27,6 +35,10 @@ struct NameSection: View {
     }
 
     private func commit() {
+        guard editable else {
+            draft = stored
+            return
+        }
         let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             draft = stored

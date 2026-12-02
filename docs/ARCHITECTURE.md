@@ -1,46 +1,51 @@
 # Architecture
 
-Native iOS 17+ app: SwiftUI, ARKit, RealityKit, no third-party iOS dependencies. Backend: Supabase (Postgres + RLS, Auth, Storage) via plain `URLSession`. Planned changes: one local-first storage path (T-008) and smaller files (T-027).
+Native iOS 17+ app: SwiftUI, ARKit, RealityKit, no third-party iOS dependencies. Backend: Supabase (Postgres + RLS, Auth, Storage) via plain `URLSession`. Sign-in is required; signed in, the app works offline and syncs in the background (T-008). The database target it is built against is T-029; the hosted design is DATABASE_API.md.
 
-## Layout
+## Layers
+
+Model → service → view model → view, as in the rest of the code:
+
+- **Model** (`sitescope/Core/`): pure value types and rules, no I/O, unit-tested. `Models` (project, house, room, drawing + validation), `Access` (levels and the permission table), `Sync` (field merge, conflict policy, queue rules), spatial and scanning math.
+- **Services** (`sitescope/Services/`): storage and network. `LocalDataStore` (the account's file), `LocalRepository` (writes to the phone and queues), `SyncEngine` (upload queue, conflicts, download), `RemoteStore` (Supabase rows, files, rights), `Backend` (HTTP, Auth, Keychain session), `Connectivity` (network path).
+- **View model** (`sitescope/App/Store.swift`): the state all screens show, input validation, the actions they trigger. No file or network code.
+- **Views** (`sitescope/Views/`): SwiftUI only. They read the `Store` and call its actions.
 
 | Path | Responsibility |
 |---|---|
-| `sitescope/App/SitescopeApp.swift` | Entry point; picks login / dashboard / data-recovery screen; handles opened project files |
-| `sitescope/App/Store.swift` | The app's view model: state all screens show, input validation, actions that call the services. No file or network code |
-| `sitescope/Services/DataRepository.swift` | Storage protocol used by `Store` and `ARController`; `ProjectSharing` for cloud-only sharing |
-| `sitescope/Services/LocalRepository.swift`, `LocalDataStore.swift` | On-device storage: `local.json` + `assets/`, queued atomic writes, recovery backup |
-| `sitescope/Services/CloudRepository.swift` | Supabase storage and sharing: table, RPC and bucket names |
-| `sitescope/Services/ProjectTransferService.swift` | Export and import of `.sitescope` project files (on-device only) |
-| `sitescope/Services/Backend.swift` | Supabase REST/Auth/Storage client, token refresh, Keychain session (`Vault`). Only the publishable key; RLS applies to every call |
-| `sitescope/Core/` | Pure, testable value types: `Models` (+ validation), `Spatial` (poses, alignment), `Scanning` (coverage gates), `TrackingQuality`, `DrawingGeometry`, `FreehandDraft`, `MapSaveTransaction`, `ProjectTransferArchive`, `RoomSurfaceModel`, `ScanRenderingBudget`, `ScanVisualization` |
-| `sitescope/AR/` | `ARController` (session lifecycle, tracking) with extensions `+Drawing`, `+Persistence` (map save, image load), `+Rendering` (instructions), `+Surfaces` (plane outlines); image/scan-guide helpers |
-| `sitescope/Views/` | `ManagementViews` (auth, projects, rooms, tasks, members, settings), `ARScreen`, drawing/scan overlays, transfer UI, tips |
-| `sitescope/Resources/` | `Info.plist`, `Config.xcconfig` (+ git-ignored `Secrets.xcconfig`) |
-| `supabase/` | Migrations, local seed, pgTAP access tests |
-| `sitescopeTests/` | Portable core tests (`swift test`) |
-| `sitescopeAppTests/` | Store/backend fixtures, AR layout/render tests (simulator) |
-| `sitescopeUITests/` | UI workflows |
-| `scripts/generate_project.py` | Regenerates the Xcode project deterministically |
+| `App/SitescopeApp.swift` | Sign-in until signed in, then the project list; syncs when the app becomes active |
+| `Views/ProjectListView`, `ProjectView`, `HouseView`, `RoomView` | Project → house → room, navigated by `Route` values |
+| `Views/AccessViews` | People per scope, adding a person, the responsible person |
+| `Views/SyncViews` | Row badge, bottom-bar status, notices |
+| `Views/CommonViews` | Name prompt, delete confirmation, list row |
+| `Views/SignInView`, `SettingsView`, `AdministrationView` | Account, sync, appearance; admin tools |
+| `Views/ARScreen` + `sitescope/AR/` | Scanning and drawing (`ARController` with `+Drawing`, `+Persistence`, `+Rendering`, `+Surfaces`) |
+| `sitescopeTests/` | Core tests (`swift test`) |
+| `sitescopeAppTests/` | Service, sync (fake server with revisions) and AR layout tests |
+| `supabase/` | CLI config; the design becomes a migration in T-029 |
+
+## Screen pattern (HIG)
+
+Every list screen works the same: rows with icon, title and subtitle and a sync badge; "+" adds; the "…" menu holds Rename, People and Delete for the item on screen; rows offer the same through swipe and context menus; one name prompt for creating and renaming; deleting always asks with the item's name; empty lists show a `ContentUnavailableView` with the action; the bottom toolbar shows the sync status. Controls appear only if the caller's level allows them.
 
 ## Data model
 
-`Project (id, owner_id, name)` → `Room (id, project_id, name, coordinate_id, map_path, surfaces, scan_guide_jpeg)` → `Annotation (room_id, coordinate_id, kind, pose, points/strokes/image, title, detail, status, priority)`.
-Annotation kinds created today: drawing (`line` with `strokes`), `area`, `image`. Legacy `marker/text/arrow` and room `marker/reference_points` still decode but are inactive.
-Cloud adds `memberships (project_id, user_id)`: owner = manager (full rights), member = worker (read + `set_task_status` RPC only).
+`Project` → `House` → `Room` → drawings (`Annotation`). A room has a name, a description, a responsible person and a scan (`coordinate_id`, `map_path`, `scan_guide_jpeg`, `surfaces`). A drawing is geometry only: `line` (strokes), `area` or `image`, with `pose` and points in the room's coordinate system. No tasks, titles, status or priority (decided 2026-11-28).
 
-## Persistence
+## Persistence and sync (T-008)
 
-- **Local mode** (Debug build without backend config): `Application Support/sitescope/local.json` plus `assets/<project>/<room>/...` (world maps, PNG images). Writes are encoded off the main actor, serialized, atomic, and applied in memory only after success. Unreadable JSON → recovery screen that moves the file to a backup.
-- **Cloud mode**: tables via PostgREST, files in the private `room-assets` bucket at `<project>/<room>/...`. No offline cache or queue yet (T-008).
-- **Transfer file** (`.sitescope`): magic `sscope01` (8 bytes), UInt64 manifest length, JSON manifest, raw assets streamed in ≤ 1 MiB chunks with SHA-256. Limits: 16 MiB manifest, 256 MiB/asset, 1 GiB total, 256 rooms, 2,000 annotations, 100,000 points. Import validates everything, creates new IDs, keeps `coordinate_id` and poses, and rolls back on failure.
+- Each account has `Application Support/sitescope/accounts/<user>/data.json` plus `assets/` (scans, photos). Writes are atomic and serialized; an unreadable file is moved aside, never deleted. The pre-account `sitescope/local.json` is left untouched.
+- A change is written to the phone, then queued (`OutboxItem`, one per record). The queue uploads on reconnect, foreground, refresh and after each change: parents first, deletes children first, files right before the record that needs them.
+- Writes name the server revision they are based on (T-029). On a mismatch the engine reads the row and merges per field against the last synced version: only one side changed → that side; both changed → `ConflictPolicy` (default `LastChangeWins`, the phone's upload). Deleted on the server but edited here → recreated. Deleted here but edited there → restored. A different scan on the server → the phone's scan and its drawings move to a new room. Every such case leaves a `SyncNotice`.
+- A change the server refuses is marked failed with its reason and retried only when the user asks. Being offline just waits.
+- Rights (`scope_level`) are cached per scope; something created on the phone and not yet uploaded belongs to its creator. Sharing and handing over need the network.
 
 ## Spatial contract
 
 - Units: metres, ARKit right-handed gravity-aligned coordinates. `Pose` = column-major 4×4 rigid matrix (no scale/reflection/NaN).
 - Each room has an immutable `coordinate_id`. A scan saves an `ARWorldMap` containing an anchor `sitescope.room.<coordinate_id>` at the room origin (**do not rename** — saved maps depend on it).
 - Annotations store `roomFromAnnotation` + local vertices. Rendering: `sessionFromRoom × roomFromAnnotation`; placement uses `inverse(sessionFromRoom)`.
-- Published maps are immutable (enforced locally and by a DB trigger). Remapping = new room.
+- Published maps are immutable. Remapping = new room. The database trigger for this comes with T-029.
 - Recognition: notes are shown only after the room anchor is restored **and** tracking is normal for ≥ 2 s with mapping status mapped/extending. Tracking loss hides them. Never falls back to an arbitrary origin. 40 s timeout is a warning; search continues; explicit restart available.
 
 ## Scanning and drawing
