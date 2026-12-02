@@ -23,10 +23,6 @@ final class ImageVisibilityTests: XCTestCase {
         XCTAssertTrue(app.navigationBars[project].waitForExistence(timeout: 10))
         let image = app.descendants(matching: .any)["Image of \(project)"]
         let shown = image.waitForExistence(timeout: 10)
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "project-with-image"
-        shot.lifetime = .keepAlways
-        add(shot)
         XCTAssertTrue(shown, "The image shows without tapping Edit")
     }
 }

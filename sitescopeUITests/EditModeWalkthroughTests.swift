@@ -1,9 +1,9 @@
 import XCTest
 
-/// Walks through a project screen the way a person would and keeps a screenshot of each step, so the layout can be
-/// checked without a simulator window: plain title, Edit mode with the name field and the image's Edit menu, one
-/// Done above the keyboard for the description, Add People and the Comments row. Needs a configured backend and
-/// sitescope_TEST_EMAIL/PASSWORD; it creates one test project and deletes it again.
+/// Walks through a project screen the way a person would and checks each step headless: plain title, Edit mode
+/// with the name field and the image's Edit menu, one Done above the keyboard for the description, Add People and
+/// the Comments row. Needs a configured backend and sitescope_TEST_EMAIL/PASSWORD; it creates one test project and
+/// deletes it again.
 final class EditModeWalkthroughTests: XCTestCase {
     func testProjectScreenInAndOutOfEditMode() throws {
         let env = ProcessInfo.processInfo.environment
@@ -35,20 +35,16 @@ final class EditModeWalkthroughTests: XCTestCase {
         XCTAssertTrue(app.buttons["Add People"].exists)
         XCTAssertFalse(app.textFields["project.name"].exists)
         XCTAssertTrue(app.buttons["comments.open"].exists)
-        keep(app, "1-project")
 
         // Edit mode: the name field at the top and the image's Edit menu.
         app.buttons["record.edit"].tap()
         XCTAssertTrue(app.textFields["project.name"].waitForExistence(timeout: 5))
-        keep(app, "2-edit-mode")
         app.buttons["image.edit"].tap()
         XCTAssertTrue(app.buttons["Choose Photo"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Remove"].exists, "Nothing to remove without an image")
-        keep(app, "3-image-menu")
         app.buttons["Choose Photo"].coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: -40, dy: -40))
             .tap()  // Closes the menu without choosing.
         app.textFields["project.name"].tap()
-        keep(app, "4-name-keyboard")
         app.buttons["record.edit"].tap()  // Done.
         XCTAssertFalse(app.textFields["project.name"].waitForExistence(timeout: 2))
 
@@ -61,7 +57,6 @@ final class EditModeWalkthroughTests: XCTestCase {
         description.typeText("Walkthrough")
         let done = app.buttons.matching(NSPredicate(format: "label == 'Done'"))
         XCTAssertEqual(done.count, 1, "One Done button above the keyboard")
-        keep(app, "5-description-keyboard")
         done.firstMatch.tap()
 
         // Clean up.
@@ -72,10 +67,4 @@ final class EditModeWalkthroughTests: XCTestCase {
         XCTAssertTrue(app.buttons["projects.new"].waitForExistence(timeout: 20))
     }
 
-    private func keep(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
 }
