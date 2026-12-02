@@ -80,6 +80,7 @@ struct RoomView: View {
             editMode: $editMode
         ) { rename(room, to: $0) }
         .titleSummary(summary(room))
+        .loadsImage(scope, store: store)
         .shareButton(scope, canShare: level.canManage, kind: "room")
         .refreshable { await store.refresh() }
         .toolbar {

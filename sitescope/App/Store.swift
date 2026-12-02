@@ -44,6 +44,8 @@ import SwiftUI
     private let dataRoot: URL?
     /// Fixed-name images (projects, houses) downloaded fresh in this session; a refresh downloads them again.
     private var freshImages = Set<String>()
+    /// The images loaded for the screens, by path; nil entries are places without an image.
+    @Published private(set) var loadedImages: [String: Data] = [:]
 
     init(dataRoot: URL? = nil) {
         self.dataRoot = dataRoot
@@ -95,6 +97,7 @@ import SwiftUI
         show(storage.data)
         // Images are remembered per account: another account's "already downloaded" must not hide this one's.
         freshImages.removeAll()
+        loadedImages.removeAll()
         imageVersion += 1
         signedIn = true
     }
@@ -209,6 +212,7 @@ import SwiftUI
         show(LocalData())
         organizations = []
         freshImages.removeAll()
+        loadedImages.removeAll()
         imageVersion += 1
         signedIn = false
     }
@@ -228,6 +232,7 @@ import SwiftUI
         await engine?.sync()
         await refreshAccount()
         freshImages.removeAll()
+        loadedImages.removeAll()
         imageVersion += 1
     }
     /// "Sync Now" in Settings: something the user asks for, so failed changes are tried again too.
@@ -443,6 +448,14 @@ import SwiftUI
         case .room(_, _, let room): return StoragePaths.roomImage(room)
         }
     }
+    /// The loaded image of a scope (see `loadImage`), or nil while there is none or it isn't loaded yet.
+    func image(of scope: AccessScope) -> Data? { imagePath(of: scope).flatMap { loadedImages[$0] } }
+    /// Loads a scope's image for its screen. The screen calls this, not the image row: the row only exists once
+    /// there is an image (or in edit mode), so it could never start the load itself.
+    func loadImage(of scope: AccessScope) async {
+        guard let path = imagePath(of: scope) else { return }
+        loadedImages[path] = await imageData(of: scope)
+    }
     /// The image of a project, house or room as JPEG data, or nil if there is none. Images keep one name, so they
     /// are downloaded fresh once per session (and after a refresh) and the phone's copy is used offline. A room
     /// image set on this phone and not uploaded yet is always the phone's copy.
@@ -475,6 +488,7 @@ import SwiftUI
             try storage?.writeAsset(path: path, data: jpeg)
             freshImages.insert(path)
         }
+        if let path = imagePath(of: scope) { loadedImages[path] = jpeg }
         imageVersion += 1
     }
 
@@ -487,6 +501,7 @@ import SwiftUI
         try storage.removeAsset(path: path)
         try await storage.change { $0.pendingAssets.removeAll { $0 == path } }
         freshImages.insert(path)
+        loadedImages[path] = nil
         imageVersion += 1
     }
 
