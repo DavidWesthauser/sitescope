@@ -14,7 +14,7 @@ Nothing runs on the hosted project before a human reviewed the SQL. No existing 
 1. **`revision`** (`bigint not null default 1`) on `projects`, `houses` and `rooms`, plus a `before update` trigger that raises it by 1 on every update. Clients never set it. The app writes and deletes with `…&revision=eq.<n>`.
 2. **`rooms`** gets `description`, `coordinate_id`, `map_path`, `scan_guide_jpeg`, `surfaces` and `spatial_version`. Insert may set `coordinate_id`, `description` and the scan columns; update grants for `name`, `description`, `map_path`, `scan_guide_jpeg`, `surfaces` and `spatial_version` (not `coordinate_id`).
 3. **New table `drawings`**: `id` (from the client), `room_id` (references `rooms`, cascade delete), `coordinate_id`, `kind` (`line`, `area` or `image`), `pose`, `points`, `strokes`, `image` and `revision` (with the same trigger). Read with level ≥ 1 on the room, insert, update and delete with level ≥ 2 (`scope_level` through the room's ids). Update grants for `pose`, `points`, `strokes` and `image`.
-4. **Storage**: private bucket `room-assets`, paths `<project_id>/<room_id>/<file>`. Read from level ≥ 1, upload from level ≥ 2, by the room's level.
+4. **Storage**: private bucket `storage-bucket`, paths from `StoragePaths` (`<project>/image.jpg`, `<project>/<house>/image.jpg`, `<project>/<house>/<room>/<file>`). Written as `supabase/migrations/20261202120000_storage_bucket.sql`; not yet reviewed or run on the hosted project.
 
 ## Order
 
