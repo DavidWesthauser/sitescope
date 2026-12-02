@@ -123,7 +123,6 @@
                 AnyView(ProjectListView()), store: store, name: "empty-projects", size: CGSize(width: 375, height: 667))
             // A project with a house and a scanned room with one drawing, as the phone would have stored it.
             let house = House(id: room.house_id, project_id: project.id, name: "Haus A")
-            room.description = "Steckdosen an der Nordwand versetzen. Fliesen erst nach der Abnahme."
             let drawing = Annotation(
                 room: room, kind: .line, pose: .identity, points: [Point3(.zero), Point3(SIMD3(1, 0, 0))])
             var data = LocalData()

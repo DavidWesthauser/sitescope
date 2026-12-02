@@ -33,7 +33,7 @@ final class AccessTests: XCTestCase {
         XCTAssertEqual(AccessLevel(serverValue: 2), .member)
     }
 
-    /// A `rooms` row of today's hosted design (dimensions, no scan or description, T-029) still decodes; columns the
+    /// A `rooms` row of today's hosted design (dimensions, no scan, T-029) still decodes; columns the
     /// app no longer uses are ignored and the coordinate system is tied to the room.
     func testDesignRoomRowDecodesWithoutARColumns() throws {
         let id = UUID()
@@ -46,7 +46,6 @@ final class AccessTests: XCTestCase {
         let room = try JSONDecoder().decode(Room.self, from: row)
         XCTAssertEqual(room.status, .inProgress)
         XCTAssertEqual(room.area, 14)
-        XCTAssertEqual(room.description, "", "The description lives in the room's file, not in the row")
         XCTAssertNil(room.map_path)
         XCTAssertEqual(room.coordinate_id, id, "Without a stored coordinate system the room id stays stable")
         XCTAssertNoThrow(try room.validate())

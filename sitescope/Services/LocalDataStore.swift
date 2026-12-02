@@ -5,8 +5,8 @@ import Foundation
 struct RoomBase: Codable, Equatable, Sendable {
     var revision: Int
     var row: JSONObject
-    /// Nil while the room has no content file in the storage-bucket yet.
-    var content: RoomContent?
+    /// The scan data at that revision; nil while the room has no scan data file in the storage-bucket yet.
+    var content: RoomScan?
 }
 
 /// Everything one account keeps on the phone. Screens read only this. Projects and houses are a read cache of the

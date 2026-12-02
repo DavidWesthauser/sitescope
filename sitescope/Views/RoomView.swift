@@ -1,8 +1,8 @@
 import ARKit
 import SwiftUI
 
-/// A room: name, image, dimensions and status (database columns), scan and drawings, description (the room's file
-/// in the storage-bucket), who is responsible, sharing and, alone in the last section, deleting (CONVENTIONS.md).
+/// A room: name, dimensions and status (database columns), image, scan and drawings (files in the storage-bucket),
+/// who is responsible, sharing and, alone in the last section, deleting (CONVENTIONS.md).
 /// Members (level ≥ 2) change everything inside the room, also offline; renaming needs a connection; deleting and
 /// sharing need level 3; handing the room over needs level 3 on its house.
 struct RoomView: View {
@@ -11,13 +11,11 @@ struct RoomView: View {
     let roomID: UUID
     @State private var arMode: ARMode?
     @State private var nameDraft = ""
-    @State private var description = ""
     @State private var height = ""
     @State private var length = ""
     @State private var width = ""
     @State private var status = RoomStatus.planned
     @State private var deleted = false
-    @FocusState private var editingDescription: Bool
     /// The decimal keypad has no Return key: Done above it ends editing, and ending editing saves.
     @FocusState private var editingDimension: Bool
 
@@ -47,9 +45,7 @@ struct RoomView: View {
                     footer: online ? nil : "Renaming needs a connection. Everything else here works offline.",
                     save: { rename(room, to: $0) })
             }
-            if case .failed(let reason) = store.syncState(of: RecordKey(.room, room.id)), !editingDescription,
-                !editingDimension
-            {
+            if case .failed(let reason) = store.syncState(of: RecordKey(.room, room.id)), !editingDimension {
                 Section {
                     Label(reason, systemImage: "exclamationmark.icloud").foregroundStyle(Color("Warning"))
                     Button("Retry Upload", systemImage: "arrow.clockwise") {
@@ -61,18 +57,6 @@ struct RoomView: View {
                 }
             }
             ImageSection(scope: scope, canEdit: level.canContribute, needsConnection: false)
-            // The note is what people on site need first, so it comes before measurements and the scan.
-            Section("Description") {
-                if level.canContribute {
-                    TextField("What should happen in this room?", text: $description, axis: .vertical)
-                        .lineLimit(3...12)
-                        .focused($editingDescription)
-                        .accessibilityIdentifier("room.description")
-                } else {
-                    Text(room.description.isEmpty ? "No description" : room.description)
-                        .foregroundStyle(room.description.isEmpty ? .secondary : .primary)
-                }
-            }
             details(room, editable: level.canContribute)
             scan(room, editable: level.canContribute)
             ResponsibleSection(
@@ -101,23 +85,16 @@ struct RoomView: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Done") {
-                    editingDescription = false
-                    editingDimension = false
-                }
+                Button("Done") { editingDimension = false }
             }
         }
         .onAppear { show(room) }
         .onChange(of: room) { _, saved in
-            if !editingDescription && !editingDimension { show(saved) }
+            if !editingDimension { show(saved) }
         }
-        .onChange(of: editingDescription) { _, editing in if !editing { saveDescription(of: room) } }
         .onChange(of: editingDimension) { _, editing in if !editing { saveDetails(of: room) } }
         .onChange(of: status) { _, _ in saveDetails(of: room) }
-        .onDisappear {
-            saveDescription(of: room)
-            saveDetails(of: room)
-        }
+        .onDisappear { saveDetails(of: room) }
         .fullScreenCover(item: $arMode) { mode in
             ARScreen(room: room, mode: mode, manager: level.canContribute).environmentObject(store)
         }
@@ -202,7 +179,6 @@ struct RoomView: View {
 
     private func show(_ room: Room) {
         nameDraft = room.name
-        description = room.description
         height = room.height.map(Self.number) ?? ""
         length = room.length.map(Self.number) ?? ""
         width = room.width.map(Self.number) ?? ""
@@ -220,13 +196,6 @@ struct RoomView: View {
                 throw error
             }
         }
-    }
-
-    /// Saves like Notes: when editing ends or the screen goes away, and only if the text changed.
-    private func saveDescription(of room: Room) {
-        let text = description.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !deleted, text != room.description else { return }
-        store.run { try await store.describeRoom(room, as: text) }
     }
 
     /// The typed dimensions; nil while one is not a positive number.

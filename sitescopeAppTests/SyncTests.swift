@@ -63,20 +63,20 @@ import simd
         rows[RecordKey(.house, house.id)] = try! RecordCoding.object(house)
         return (project, house)
     }
-    /// Another phone saves the room: new row fields and, if given, a new content file; `revisions` rises.
-    func saveElsewhere(_ room: Room, row fields: JSONObject = [:], content: RoomContent? = nil) throws {
+    /// Another phone saves the room: new row fields and, if given, a new scan data file; `revisions` rises.
+    func saveElsewhere(_ room: Room, row fields: JSONObject = [:], scan: RoomScan? = nil) throws {
         let key = RecordKey(.room, room.id)
         guard var row = rows[key] else { return }
         let next = (row["revisions"]?.integer ?? 0) + 1
         row.merge(fields) { _, new in new }
         row["revisions"] = .number(Double(next))
         rows[key] = row
-        if let content { files[StoragePaths.content(room, revision: next)] = try JSONEncoder().encode(content) }
+        if let scan { files[StoragePaths.scanData(room, revision: next)] = try JSONEncoder().encode(scan) }
     }
-    func content(of room: Room) throws -> RoomContent? {
+    func scan(of room: Room) throws -> RoomScan? {
         let revision = rows[RecordKey(.room, room.id)]?["revisions"]?.integer ?? 0
-        return try files[StoragePaths.content(room, revision: revision)].map {
-            try JSONDecoder().decode(RoomContent.self, from: $0)
+        return try files[StoragePaths.scanData(room, revision: revision)].map {
+            try JSONDecoder().decode(RoomScan.self, from: $0)
         }
     }
 }
@@ -138,7 +138,7 @@ import simd
             sized.width = 3
             sized.status = .inProgress
             try await repository.updateRoomDetails(sized)
-            try await repository.describeRoom(room, as: "Tiles first")
+            try await repository.setRoomImage(room, data: Data([0xff, 0xd8, 1]))
             await engine.sync()
             XCTAssertTrue(engine.isOffline)
             XCTAssertEqual(storage.data.outbox.count, 1, "One queue entry per room, nothing lost or blocked")
@@ -152,17 +152,17 @@ import simd
         let row = try XCTUnwrap(server.rows[RecordKey(.room, room.id)])
         XCTAssertEqual(row["status"], .string("in_progress"))
         XCTAssertEqual(row["length"], .number(4))
-        XCTAssertEqual(
-            try server.content(of: room)?.description, "Tiles first", "The description is in the room's file")
+        XCTAssertEqual(server.files[StoragePaths.roomImage(room)], Data([0xff, 0xd8, 1]), "The image is only a file")
     }
 
-    func testRowAndContentChangedOnDifferentDevicesAreBothKept() async throws {
+    func testRowAndScanChangedOnDifferentDevicesAreBothKept() async throws {
         let (storage, repository, engine, room) = try await syncedRoom()
-        try server.saveElsewhere(room, row: ["height": .number(2.5)], content: RoomContent(room: room, drawings: []))
-        try await repository.describeRoom(room, as: "Paint first")
+        try server.saveElsewhere(room, row: ["height": .number(2.5)], scan: RoomScan(room: room, drawings: []))
+        let mine = line(in: room, at: 0)
+        try await repository.saveDrawing(mine, in: room)
         await engine.sync()
         XCTAssertEqual(server.rows[RecordKey(.room, room.id)]?["height"], .number(2.5))
-        XCTAssertEqual(try server.content(of: room)?.description, "Paint first")
+        XCTAssertEqual(try server.scan(of: room)?.drawings.map(\.id), [mine.id])
         XCTAssertEqual(try current(room, in: storage).height, 2.5)
         XCTAssertTrue(storage.data.notices.isEmpty, "Nothing was overwritten, so nothing to report")
     }
@@ -181,11 +181,11 @@ import simd
     func testDrawingsAddedOnBothDevicesAreAllKept() async throws {
         let (storage, repository, engine, room) = try await syncedRoom()
         let theirs = line(in: room, at: 5)
-        try server.saveElsewhere(room, content: RoomContent(room: room, drawings: [theirs]))
+        try server.saveElsewhere(room, scan: RoomScan(room: room, drawings: [theirs]))
         let mine = line(in: room, at: 0)
         try await repository.saveDrawing(mine, in: room)
         await engine.sync()
-        let ids = Set(try XCTUnwrap(server.content(of: room)).drawings.map(\.id))
+        let ids = Set(try XCTUnwrap(server.scan(of: room)).drawings.map(\.id))
         XCTAssertEqual(ids, [theirs.id, mine.id])
         XCTAssertEqual(Set(storage.data.drawings.map(\.id)), [theirs.id, mine.id])
     }
@@ -195,22 +195,23 @@ import simd
         var drawing = line(in: room, at: 0)
         try await repository.saveDrawing(drawing, in: room)
         await engine.sync()
-        try server.saveElsewhere(room, content: RoomContent(room: room, drawings: []))  // Deleted on the other phone.
+        try server.saveElsewhere(room, scan: RoomScan(room: room, drawings: []))  // Deleted on the other phone.
         drawing.pose = try Pose(
             simd_float4x4(SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0), SIMD4(0, 0, 1, 0), SIMD4(1, 0, 0, 1)))
         try await repository.saveDrawing(drawing, in: try current(room, in: storage))
         await engine.sync()
-        XCTAssertEqual(try server.content(of: room)?.drawings.map(\.id), [drawing.id], "An edit beats a delete")
+        XCTAssertEqual(try server.scan(of: room)?.drawings.map(\.id), [drawing.id], "An edit beats a delete")
         XCTAssertEqual(storage.data.notices.count, 1)
     }
 
     func testRoomDeletedElsewhereWhileEditedHereComesBack() async throws {
         let (storage, repository, engine, room) = try await syncedRoom()
         server.rows[RecordKey(.room, room.id)] = nil
-        try await repository.describeRoom(room, as: "Still needed")
+        let drawing = line(in: room, at: 0)
+        try await repository.saveDrawing(drawing, in: room)
         await engine.sync()
         XCTAssertNotNil(server.rows[RecordKey(.room, room.id)])
-        XCTAssertEqual(try server.content(of: room)?.description, "Still needed")
+        XCTAssertEqual(try server.scan(of: room)?.drawings.map(\.id), [drawing.id])
         XCTAssertEqual(storage.data.notices.count, 1)
     }
 
@@ -219,7 +220,9 @@ import simd
     func testWaitingRoomOfADeletedHouseIsRemovedWithANotice() async throws {
         let (storage, repository, engine, room) = try await syncedRoom()
         server.offline = true
-        try await repository.describeRoom(room, as: "Edited while the house was deleted")
+        var sized = room
+        sized.length = 4
+        try await repository.updateRoomDetails(sized)
         server.offline = false
         server.rows[RecordKey(.house, room.house_id)] = nil
         server.rows[RecordKey(.room, room.id)] = nil
@@ -232,9 +235,9 @@ import simd
 
     func testServerScanStaysAndThePhonesScanBecomesANewRoomWithItsDrawings() async throws {
         let (storage, repository, engine, room) = try await syncedRoom(scanned: false)
-        var elsewhere = RoomContent(room: room, drawings: [])
+        var elsewhere = RoomScan(room: room, drawings: [])
         elsewhere.map_path = "\(StoragePaths.room(room))/scan-elsewhere.worldmap"
-        try server.saveElsewhere(room, content: elsewhere)
+        try server.saveElsewhere(room, scan: elsewhere)
         var scanned = room
         scanned.map_path = StoragePaths.scan(room)
         try await repository.uploadAsset(
@@ -257,7 +260,9 @@ import simd
     func testRefusedChangeIsMarkedFailedUntilRetried() async throws {
         let (storage, repository, engine, room) = try await syncedRoom()
         server.refuseRooms = true
-        try await repository.describeRoom(room, as: "Refused")
+        var sized = room
+        sized.length = 5
+        try await repository.updateRoomDetails(sized)
         await engine.sync()
         XCTAssertEqual(storage.data.outbox.first?.lastError, "Not allowed.")
         await engine.sync()
@@ -265,21 +270,32 @@ import simd
         server.refuseRooms = false
         await engine.retry(room.id)
         XCTAssertTrue(storage.data.outbox.isEmpty)
-        XCTAssertEqual(try server.content(of: room)?.description, "Refused")
+        XCTAssertEqual(server.rows[RecordKey(.room, room.id)]?["length"], .number(5))
     }
 
     func testServerChangesArriveAndRemovedRecordsDisappear() async throws {
         let (storage, _, engine, room) = try await syncedRoom()
-        var theirs = RoomContent(room: room, drawings: [])
-        theirs.description = "From the other phone"
-        try server.saveElsewhere(room, content: theirs)
+        let theirs = line(in: room, at: 2)
+        try server.saveElsewhere(
+            room, row: ["status": .string("built")], scan: RoomScan(room: room, drawings: [theirs]))
         await engine.sync()
-        XCTAssertEqual(try current(room, in: storage).description, "From the other phone")
+        XCTAssertEqual(try current(room, in: storage).status, .built)
+        XCTAssertEqual(storage.data.drawings.map(\.id), [theirs.id])
         server.rows[RecordKey(.house, room.house_id)] = nil
         server.rows[RecordKey(.room, room.id)] = nil
         await engine.sync()
         XCTAssertNil(storage.data.rooms.first { $0.id == room.id })
         XCTAssertTrue(storage.data.houses.isEmpty)
+    }
+
+    /// Images keep one name per room, so a new one replaces the old one in the storage-bucket.
+    func testNewRoomImageReplacesTheOldOne() async throws {
+        let (_, repository, engine, room) = try await syncedRoom(scanned: false)
+        try await repository.setRoomImage(room, data: Data([1]))
+        await engine.sync()
+        try await repository.setRoomImage(room, data: Data([2]))
+        await engine.sync()
+        XCTAssertEqual(server.files[StoragePaths.roomImage(room)], Data([2]))
     }
 
     func testEachAccountHasItsOwnCopy() async throws {

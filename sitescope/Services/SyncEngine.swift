@@ -123,7 +123,7 @@ import Foundation
         for _ in 0..<4 {
             guard let room = storage.data.rooms.first(where: { $0.id == id }) else { return try await finish(id) }
             let local = try RecordCoding.object(room)
-            let content = RoomContent(room: room, drawings: storage.data.drawings)
+            let content = RoomScan(room: room, drawings: storage.data.drawings)
             guard let base = storage.data.base(of: id) else {
                 try await insert(room, local)
                 continue
@@ -132,16 +132,16 @@ import Foundation
             let rowChanges = RoomColumns.editable.reduce(into: JSONObject()) { changes, field in
                 if local[field] ?? .null != base.row[field] ?? .null { changes[field] = local[field] ?? .null }
             }
-            let contentChanged = content != (base.content ?? RoomContent(coordinate_id: room.coordinate_id))
-            if rowChanges.isEmpty && !contentChanged { return try await finish(id) }
-            if contentChanged {
+            let scanChanged = content != (base.content ?? RoomScan(coordinate_id: room.coordinate_id))
+            if rowChanges.isEmpty && !scanChanged { return try await finish(id) }
+            if scanChanged {
                 try await remote.upload(
-                    path: StoragePaths.content(room, revision: base.revision + 1),
+                    path: StoragePaths.scanData(room, revision: base.revision + 1),
                     data: JSONEncoder().encode(content), type: "application/json", overwrite: recreated.contains(id))
             }
             if let row = try await remote.updateRoom(id, revision: base.revision, rowChanges) {
                 let saved = RoomBase(
-                    revision: revision(of: row), row: row, content: contentChanged ? content : base.content)
+                    revision: revision(of: row), row: row, content: scanChanged ? content : base.content)
                 try await storage.change { $0.setBase(saved, of: id) }
                 recreated.remove(id)
                 return try await finish(id)
@@ -166,7 +166,7 @@ import Foundation
 
     /// Someone else saved the room since the phone's base. Reads their version, merges, and leaves the merged room
     /// on the phone for the next round.
-    private func resolve(_ room: Room, local: JSONObject, content: RoomContent, base: RoomBase) async throws {
+    private func resolve(_ room: Room, local: JSONObject, content: RoomScan, base: RoomBase) async throws {
         guard let row = try await remote.fetchRoom(room.id) else {
             // Deleted on another device while edited here: the edit wins and the room comes back.
             recreated.insert(room.id)
@@ -176,29 +176,29 @@ import Foundation
         }
         let theirs = try await downloadContent(of: room, revision: revision(of: row))
         let rowMerge = FieldMerge.merge(RoomColumns.editable, base: base.row, local: local, remote: row, policy: policy)
-        let contentMerge = ContentMerge.merge(
-            base: base.content, local: content, remote: theirs ?? RoomContent(coordinate_id: room.coordinate_id),
+        let scanMerge = ScanMerge.merge(
+            base: base.content, local: content, remote: theirs ?? RoomScan(coordinate_id: room.coordinate_id),
             policy: policy)
-        if contentMerge.keepScanAsNewRoom {
+        if scanMerge.keepScanAsNewRoom {
             return try await keepScanAsNewRoom(room, content: content, row: row, theirs: theirs)
         }
         let newBase = RoomBase(revision: revision(of: row), row: row, content: theirs)
         var merged = try RecordCoding.decode(Room.self, from: rowMerge.merged)
-        contentMerge.content.apply(to: &merged)
+        scanMerge.scan.apply(to: &merged)
         let mergedRoom = merged
         try await storage.change { data in
             if let i = data.rooms.firstIndex(where: { $0.id == room.id }) { data.rooms[i] = mergedRoom }
             data.drawings.removeAll { $0.room_id == room.id }
-            data.drawings += contentMerge.content.drawings
+            data.drawings += scanMerge.scan.drawings
             data.setBase(newBase, of: room.id)
         }
         let texts = rowMerge.conflicts.map { "Both changed the \($0) of “\(room.name)”; your version was kept." }
-        for text in texts + contentMerge.resolved { try await notify(text) }
+        for text in texts + scanMerge.resolved { try await notify(text) }
     }
 
     /// The server already has another scan of this room. The server's room stays as it is; the phone's scan, its
-    /// description and its drawings move to a new room next to it, so neither scan is lost.
-    private func keepScanAsNewRoom(_ room: Room, content: RoomContent, row: JSONObject, theirs: RoomContent?)
+    /// image and its drawings move to a new room next to it, so neither scan is lost.
+    private func keepScanAsNewRoom(_ room: Room, content: RoomScan, row: JSONObject, theirs: RoomScan?)
         async throws
     {
         var copy = room
@@ -207,7 +207,8 @@ import Foundation
         copy.responsible_id = nil
         // Files live under their room's folder, so the copy gets its own copies.
         var moved: [String: String] = [:]
-        let paths = [room.map_path, room.image_path].compactMap { $0 } + content.drawings.compactMap(\.image?.path)
+        let paths =
+            [room.map_path, StoragePaths.roomImage(room)].compactMap { $0 } + content.drawings.compactMap(\.image?.path)
         for path in paths {
             let newPath = path.replacingOccurrences(
                 of: room.id.uuidString.lowercased(), with: copy.id.uuidString.lowercased())
@@ -215,7 +216,6 @@ import Foundation
             moved[path] = newPath
         }
         copy.map_path = room.map_path.flatMap { moved[$0] }
-        copy.image_path = room.image_path.flatMap { moved[$0] }
         let newRoom = copy
         let drawings = content.drawings.map { drawing -> Annotation in
             var moving = drawing
@@ -224,7 +224,7 @@ import Foundation
             return moving
         }
         var original = try RecordCoding.decode(Room.self, from: row)
-        (theirs ?? RoomContent(coordinate_id: room.coordinate_id)).apply(to: &original)
+        (theirs ?? RoomScan(coordinate_id: room.coordinate_id)).apply(to: &original)
         let serverRoom = original
         let base = RoomBase(revision: revision(of: row), row: row, content: theirs)
         let text = "“\(room.name)” was scanned on another device too. Your scan is kept as “\(newRoom.name)”."
@@ -248,8 +248,10 @@ import Foundation
                 let type =
                     path.hasSuffix(".png")
                     ? "image/png" : path.hasSuffix(".jpg") ? "image/jpeg" : "application/octet-stream"
+                // Images keep one name, so a new one replaces the old; scans and photos never change.
                 try await remote.upload(
-                    path: path, data: try storage.readAsset(path: path), type: type, overwrite: false)
+                    path: path, data: try storage.readAsset(path: path), type: type,
+                    overwrite: StoragePaths.isImage(path))
             }
             try await storage.change { $0.pendingAssets.removeAll { $0 == path } }
         }
@@ -257,11 +259,11 @@ import Foundation
 
     /// The content of `revision`, or of the newest earlier revision that has one: a rename or a change of only the
     /// row raises `revisions` without writing a new content file.
-    private func downloadContent(of room: Room, revision: Int) async throws -> RoomContent? {
+    private func downloadContent(of room: Room, revision: Int) async throws -> RoomScan? {
         var current = revision
         while current > 0 && current > revision - 20 {
-            if let data = try await remote.download(path: StoragePaths.content(room, revision: current)) {
-                return try JSONDecoder().decode(RoomContent.self, from: data)
+            if let data = try await remote.download(path: StoragePaths.scanData(room, revision: current)) {
+                return try JSONDecoder().decode(RoomScan.self, from: data)
             }
             current -= 1
         }
@@ -356,8 +358,8 @@ import Foundation
 
 extension LocalData {
     /// Files a room refers to that are not in the storage-bucket yet.
-    func pendingAssets(of room: Room, content: RoomContent) -> [String] {
-        let paths = [room.map_path, room.image_path] + content.drawings.map { $0.image?.path }
+    func pendingAssets(of room: Room, content: RoomScan) -> [String] {
+        let paths = [room.map_path, StoragePaths.roomImage(room)] + content.drawings.map { $0.image?.path }
         return paths.compactMap { $0 }.filter(pendingAssets.contains)
     }
 }

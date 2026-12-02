@@ -4,7 +4,7 @@ import SwiftUI
 /// services. Screens read the phone's copy only (T-008), so everything is readable offline.
 ///
 /// What works where, because only rooms have a `revisions` counter to detect conflicts:
-/// - offline and online: creating rooms, and inside a room its dimensions, status, description, image, scan and
+/// - offline and online: creating rooms, and inside a room its dimensions, status, image, scan and
 ///   drawings (queued and synced);
 /// - online only: creating, renaming and deleting projects and houses, renaming and deleting rooms, project and
 ///   house images, sharing, the responsible person, comments.
@@ -378,9 +378,6 @@ import SwiftUI
         }
         try await requireLocal().updateRoomDetails(room)
     }
-    func describeRoom(_ room: Room, as text: String) async throws {
-        try await requireLocal().describeRoom(room, as: text.trimmingCharacters(in: .whitespacesAndNewlines))
-    }
 
     // MARK: Drawings (used by the AR screen)
 
@@ -399,21 +396,21 @@ import SwiftUI
 
     // MARK: Images
 
-    /// Where a scope's image is: fixed paths for projects and houses, the room's own (versioned) path for rooms.
+    /// Where a scope's image is: one fixed name per project, house and room.
     private func imagePath(of scope: AccessScope) -> String? {
         switch scope {
         case .project(let project): return StoragePaths.projectImage(project.id)
         case .house(let project, let house): return StoragePaths.houseImage(house.id, in: project.id)
-        case .room(_, _, let room): return rooms.first { $0.id == room.id }?.image_path
+        case .room(_, _, let room): return StoragePaths.roomImage(room)
         }
     }
-    /// The image of a project, house or room as JPEG data, or nil if there is none. Room images have a new path for
-    /// every version, so a copy on the phone is always right. Project and house images keep one path, so they are
-    /// downloaded fresh once per session (and after a refresh) and the phone's copy is used offline.
+    /// The image of a project, house or room as JPEG data, or nil if there is none. Images keep one name, so they
+    /// are downloaded fresh once per session (and after a refresh) and the phone's copy is used offline. A room
+    /// image set on this phone and not uploaded yet is always the phone's copy.
     func imageData(of scope: AccessScope) async -> Data? {
         guard let path = imagePath(of: scope), let storage else { return nil }
-        if case .room = scope { return try? await local?.downloadAsset(path: path) }
-        if isOnline, !freshImages.contains(path), let remote {
+        let waiting = storage.data.pendingAssets.contains(path)
+        if isOnline, !waiting, !freshImages.contains(path), let remote {
             freshImages.insert(path)
             if let data = try? await remote.download(path: path) {
                 try? storage.writeAsset(path: path, data: data)

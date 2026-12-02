@@ -45,17 +45,14 @@ import Foundation
             saved.area = room.length.flatMap { length in room.width.map { length * $0 } }
         }
     }
-    func describeRoom(_ room: Room, as text: String) async throws {
-        guard text.count <= Room.maximumDescriptionLength else {
-            throw AppError.message("Use at most \(Room.maximumDescriptionLength) characters.")
-        }
-        try await updateRoom(room.id) { $0.description = text }
-    }
+    /// The image is a file only: saved on the phone, then uploaded under the room's fixed image name.
     func setRoomImage(_ room: Room, data: Data) async throws {
         let path = StoragePaths.roomImage(room)
         try storage.writeAsset(path: path, data: data)
-        try await storage.change { if !$0.pendingAssets.contains(path) { $0.pendingAssets.append(path) } }
-        try await updateRoom(room.id) { $0.image_path = path }
+        try await save { data in
+            if !data.pendingAssets.contains(path) { data.pendingAssets.append(path) }
+            Outbox.enqueue(room: room.id, into: &data.outbox)
+        }
     }
     /// A published scan and its coordinate system never change: drawings are placed in them. A new scan of a
     /// scanned room is a new room.

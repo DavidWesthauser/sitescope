@@ -55,8 +55,8 @@ public enum RoomStatus: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 /// A room. The `rooms` row holds name, dimensions, status, responsible person and the `revisions` counter
-/// (DATABASE_API.md). The description and the scan (`coordinate_id`, `map_path`, `scan_guide_jpeg`, `surfaces`)
-/// are not columns: they travel in the room's file in the storage-bucket (`RoomContent`), with its drawings.
+/// (DATABASE_API.md). The scan (`coordinate_id`, `map_path`, `scan_guide_jpeg`, `surfaces`) is not a column: it
+/// travels with its drawings in the room's scan data file in the storage-bucket (`RoomScan`).
 public struct Room: Codable, Identifiable, Equatable, Sendable {
     public var id: UUID
     public var project_id: UUID
@@ -69,8 +69,6 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
     /// `length * width`, computed by the database.
     public var area: Double?
     public var status: RoomStatus = .planned
-    /// Free text about the room and the work in it; at most `maximumDescriptionLength` characters.
-    public var description: String = ""
     public var responsible_id: UUID?
     public var spatial_version: Int = 1
     public var coordinate_id: UUID = UUID()
@@ -81,8 +79,6 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
     public var reference_points: [Point3] = []
     public var reference_notes: String = ""
     public var surfaces: [SurfacePatch]?
-    /// The room's image in the storage-bucket, if one was added.
-    public var image_path: String?
     public init(id: UUID = UUID(), project_id: UUID, house_id: UUID, name: String) {
         self.id = id
         self.project_id = project_id
@@ -90,11 +86,10 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
         self.name = name
     }
     private enum CodingKeys: String, CodingKey {
-        case id, project_id, house_id, name, height, length, width, area, status, description, responsible_id
+        case id, project_id, house_id, name, height, length, width, area, status, responsible_id
         case spatial_version, coordinate_id, map_path, scan_guide_jpeg, marker, reference_points, reference_notes
-        case surfaces, image_path
+        case surfaces
     }
-    public static let maximumDescriptionLength = 4000
     /// Rows from older databases lack columns; missing ones keep their defaults.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -107,7 +102,6 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
         width = try c.decodeIfPresent(Double.self, forKey: .width)
         area = try c.decodeIfPresent(Double.self, forKey: .area)
         status = try c.decodeIfPresent(RoomStatus.self, forKey: .status) ?? .planned
-        description = try c.decodeIfPresent(String.self, forKey: .description) ?? ""
         responsible_id = try c.decodeIfPresent(UUID.self, forKey: .responsible_id)
         spatial_version = try c.decodeIfPresent(Int.self, forKey: .spatial_version) ?? 1
         coordinate_id = try c.decodeIfPresent(UUID.self, forKey: .coordinate_id) ?? id
@@ -117,12 +111,10 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
         reference_points = try c.decodeIfPresent([Point3].self, forKey: .reference_points) ?? []
         reference_notes = try c.decodeIfPresent(String.self, forKey: .reference_notes) ?? ""
         surfaces = try c.decodeIfPresent([SurfacePatch].self, forKey: .surfaces)
-        image_path = try c.decodeIfPresent(String.self, forKey: .image_path)
     }
     /// Rejects malformed or oversized records before they are stored or sent. The scan guide must be a
     /// strict base64 JPEG of at most 64 KiB (the 87_384-character cap is that size encoded).
     public func validate() throws {
-        guard description.count <= Self.maximumDescriptionLength else { throw SpatialError.invalidGeometry }
         if let guide = scan_guide_jpeg {
             guard guide.utf8.count <= 87_384,
                 let bytes = Data(base64Encoded: guide), bytes.count >= 4, bytes.count <= 65_536,
@@ -169,8 +161,7 @@ public struct SpatialImage: Codable, Equatable, Sendable {
         else { throw SpatialError.invalidGeometry }
     }
 }
-/// A drawing placed in a room's scan: a freehand line, a marked area or a pinned photo. It has no text of its own;
-/// the room's description holds what to do. `marker`, `text` and `arrow` are no longer created (T-027).
+/// A drawing placed in a room's scan: a freehand line, a marked area or a pinned photo. It has no text of its own. `marker`, `text` and `arrow` are no longer created (T-027).
 public struct Annotation: Codable, Identifiable, Equatable, Sendable {
     public var id: UUID = UUID()
     public var room_id: UUID

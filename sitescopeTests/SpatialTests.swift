@@ -467,17 +467,6 @@ extension SpatialTests {
 }
 
 extension SpatialTests {
-    /// The database keeps descriptions to 4000 characters (T-029); the phone refuses longer ones before queueing.
-    func testRoomDescriptionLengthMatchesDatabaseLimit() throws {
-        var room = Room(project_id: UUID(), house_id: UUID(), name: "Room")
-        room.description = String(repeating: "a", count: Room.maximumDescriptionLength)
-        XCTAssertNoThrow(try room.validate())
-        room.description.append("b")
-        XCTAssertThrowsError(try room.validate())
-    }
-}
-
-extension SpatialTests {
     func testFingerLiftSeparatesStrokesAndDropsSingleTaps() {
         var draft = FreehandDraft()
         draft.begin()
