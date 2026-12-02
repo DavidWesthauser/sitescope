@@ -21,6 +21,8 @@ import SwiftUI
     @Published private(set) var signedIn = false
     @Published private(set) var isOnline = true
     @Published private(set) var isSyncing = false
+    /// Counts changes to who has access or is responsible, so screens that list people load them again.
+    @Published private(set) var accessVersion = 0
     @Published private(set) var lastSync: Date?
     /// Why part of the server could not be read in the last sync, if anything.
     @Published private(set) var syncProblem: String?
@@ -450,10 +452,33 @@ import SwiftUI
         try await requireOnline().grants(on: scope)
     }
     func grant(_ role: AccessRole, on scope: AccessScope, toEmail email: String) async throws {
+        defer { accessVersion += 1 }
         try await requireOnline().grant(role, on: scope, toEmail: email)
     }
     func revoke(_ grant: AccessGrant) async throws {
+        defer { accessVersion += 1 }
         try await requireOnline().revoke(grant)
+    }
+    /// Changes the role of someone who already has access here. `grant_access` adds or replaces a grant by email
+    /// and the app cannot see other people's emails, so the caller confirms the person's email. If it belongs to
+    /// someone else, whatever the call added or changed for that account is undone and nothing changes.
+    func changeRole(
+        of existing: AccessGrant, to role: AccessRole, on scope: AccessScope, confirmingEmail email: String
+    ) async throws {
+        defer { accessVersion += 1 }
+        let remote = try requireOnline()
+        let before = try await remote.grants(on: scope)
+        try await remote.grant(role, on: scope, toEmail: email)
+        let after = try await remote.grants(on: scope)
+        if after.first(where: { $0.user_id == existing.user_id })?.role == role { return }
+        for other in after where other.user_id != existing.user_id {
+            if let old = before.first(where: { $0.user_id == other.user_id }) {
+                if old.role != other.role { try await remote.grant(old.role, on: scope, toEmail: email) }
+            } else {
+                try await remote.revoke(other)
+            }
+        }
+        throw AppError.message("This email belongs to another account. Nothing was changed.")
     }
     /// Who may become responsible for a scope: everyone the project is shared with (any role, any house or room in
     /// it), the responsible people above it, and whoever is responsible now. Nobody outside the project.
@@ -469,6 +494,7 @@ import SwiftUI
         return profiles.filter { people.contains($0.user_id) && $0.is_active }
     }
     func setResponsible(_ person: UUID, of scope: AccessScope) async throws {
+        defer { accessVersion += 1 }
         try await requireOnline().setResponsible(person, of: scope)
         await refresh()
     }

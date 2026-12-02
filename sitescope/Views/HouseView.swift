@@ -53,7 +53,8 @@ struct HouseView: View {
             }
             PeopleSection(
                 scope: .house(project, house), current: house.responsible_id,
-                canChange: store.level(on: .project(project)).canManage, level: level, kind: "house")
+                canChange: store.level(on: .project(project)).canManage, canShare: level.canManage, level: level,
+                kind: "house")
             SyncStatusSection(rooms: Set(rooms.map(\.id)))
             if level.canManage {
                 DeleteSection(

@@ -49,8 +49,8 @@ struct ProjectView: View {
                 if level.canManage && !online { Text("Adding houses and renaming need a connection.") }
             }
             PeopleSection(
-                scope: .project(project), current: project.responsible_id, canChange: store.isAdmin, level: level,
-                kind: "project")
+                scope: .project(project), current: project.responsible_id, canChange: store.isAdmin,
+                canShare: level.canManage, level: level, kind: "project")
             SyncStatusSection(rooms: Set(store.rooms.filter { $0.project_id == project.id }.map(\.id)))
             if level.canManage {
                 DeleteSection(

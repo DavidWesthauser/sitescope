@@ -42,7 +42,8 @@ struct RoomView: View {
             scan(room, editable: level.canContribute)
             PeopleSection(
                 scope: scope, current: room.responsible_id,
-                canChange: store.level(on: .house(project, house)).canManage, level: level, kind: "room")
+                canChange: store.level(on: .house(project, house)).canManage, canShare: level.canManage, level: level,
+                kind: "room")
             SyncStatusSection(rooms: [room.id])
             if level.canManage {
                 DeleteSection(
