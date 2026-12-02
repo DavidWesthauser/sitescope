@@ -456,8 +456,7 @@ import SwiftUI
             do {
                 try await remote.upload(path: path, data: jpeg, type: "image/jpeg", overwrite: true)
             } catch let failure as HTTPFailure where SyncEngine.readable(failure) != failure.message {
-                throw AppError.message(
-                    "Images can’t be stored online yet. Try again once the online storage is set up.")
+                throw AppError.message("Images can’t be stored online yet.")
             }
             try storage?.writeAsset(path: path, data: jpeg)
             freshImages.insert(path)

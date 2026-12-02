@@ -122,6 +122,19 @@ final class StubProtocol: URLProtocol {
         XCTAssertTrue(body["house_id"] is NSNull, "A project comment has no house")
         XCTAssertNil(body["author_id"], "The database sets the author")
     }
+    /// Storage answers 400 with the real status in the body; a policy refusal becomes a plain sentence.
+    func testStorageRefusalKeepsItsRealStatusAndReadsPlainly() async throws {
+        let body =
+            #"{"statusCode":"403","error":"Unauthorized","message":"new row violates row-level security policy"}"#
+        let remote = try await signedIn { _ in (400, Data(body.utf8)) }
+        do {
+            try await remote.upload(path: "p/h/r/image.jpg", data: Data([1]), type: "image/jpeg", overwrite: true)
+            XCTFail("The upload was refused")
+        } catch let failure as HTTPFailure {
+            XCTAssertEqual(failure.status, 403)
+            XCTAssertTrue(failure.message.hasPrefix("You don’t have the rights for this here."))
+        }
+    }
     /// A file that is not in the storage-bucket is "no file", not an error: rooms without content are normal.
     func testMissingFileIsNoFile() async throws {
         let remote = try await signedIn { _ in (400, Data(#"{"message":"Object not found"}"#.utf8)) }
