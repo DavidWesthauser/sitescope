@@ -48,7 +48,6 @@ struct AccessView: View {
             }
         }
         .navigationTitle("Shared With")
-        .syncStatusBar()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -163,14 +162,14 @@ struct AddPersonView: View {
     }
 }
 
-/// Who is responsible, a way to hand it over where allowed (a project by an admin, a house by the project's
-/// responsible person, a room by the house's), and the way to share. Both need the network.
-struct ResponsibleSection: View {
+/// The People section of a project, house or room: who is responsible ("You" when it is the caller) and, where
+/// allowed, the way to hand it over (a project by an admin, a house by the project's responsible person, a room by
+/// the house's). The footer appears only when it explains something: missing rights, or that it needs a connection.
+struct PeopleSection: View {
     @EnvironmentObject var store: Store
     let scope: AccessScope
     let current: UUID?
     let canChange: Bool
-    let canShare: Bool
     let level: AccessLevel
     let kind: String
 
@@ -180,28 +179,63 @@ struct ResponsibleSection: View {
                 NavigationLink {
                     ResponsiblePicker(scope: scope, current: current)
                 } label: {
-                    LabeledContent("Responsible", value: store.name(of: current))
+                    row
                 }
                 .disabled(!store.isOnline)
                 .accessibilityIdentifier("responsible.change")
             } else {
-                LabeledContent("Responsible", value: store.name(of: current))
+                row
             }
-            if canShare {
-                NavigationLink {
-                    AccessView(scope: scope)
-                } label: {
-                    Label("Share", systemImage: "person.crop.circle.badge.plus")
-                }
-                .disabled(!store.isOnline)
-                .accessibilityIdentifier("\(kind).share")
-            }
+        } header: {
+            Text("People")
         } footer: {
-            Text(
-                (canChange || canShare) && !store.isOnline
-                    ? "Sharing and the responsible person can be changed when you’re online."
-                    : AccessLevelText.footer(
-                        level, scope: kind, responsible: store.name(of: current), isMine: current == store.userID))
+            if canChange && !store.isOnline {
+                Text("The responsible person can be changed when you’re online.")
+            } else if let text = AccessLevelText.footer(
+                level, scope: kind, responsible: store.name(of: current), isMine: current == store.userID)
+            {
+                Text(text)
+            }
+        }
+    }
+
+    private var row: some View {
+        LabeledContent {
+            Text(store.shownName(of: current))
+        } label: {
+            Label("Responsible", systemImage: "person.crop.circle")
+        }
+    }
+}
+
+extension View {
+    /// Share as an icon button at the trailing end of the navigation bar: sharing applies to the whole screen's
+    /// item, so it does not sit among its rows. Hidden without the right to share; disabled offline.
+    func shareButton(_ scope: AccessScope, canShare: Bool, kind: String) -> some View {
+        modifier(ShareButton(scope: scope, canShare: canShare, kind: kind))
+    }
+}
+
+private struct ShareButton: ViewModifier {
+    @EnvironmentObject var store: Store
+    let scope: AccessScope
+    let canShare: Bool
+    let kind: String
+
+    func body(content: Content) -> some View {
+        content.toolbar {
+            if canShare {
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink {
+                        AccessView(scope: scope)
+                    } label: {
+                        Label("Share", systemImage: "person.crop.circle.badge.plus")
+                    }
+                    .disabled(!store.isOnline)
+                    .accessibilityHint(store.isOnline ? "Shows who has access" : "Sharing needs a connection.")
+                    .accessibilityIdentifier("\(kind).share")
+                }
+            }
         }
     }
 }
@@ -282,7 +316,8 @@ struct ResponsiblePicker: View {
 /// The footer that tells people why controls are there or missing.
 enum AccessLevelText {
     /// What the caller may do here and, if not everything, who decides the rest.
-    static func footer(_ level: AccessLevel, scope: String, responsible: String, isMine: Bool = true) -> String {
+    /// Nil when the caller may do everything here, so no footer repeats what the People row already says.
+    static func footer(_ level: AccessLevel, scope: String, responsible: String, isMine: Bool) -> String? {
         switch level {
         case .none: return "You see this \(scope) because something inside it is shared with you."
         case .external: return "You can view this \(scope). Only \(responsible) can change it."
@@ -292,9 +327,9 @@ enum AccessLevelText {
                 : "You can add and edit rooms here. Only \(responsible) can rename, share or delete this \(scope)."
         case .responsible:
             return isMine
-                ? "You are responsible for this \(scope)."
+                ? nil
                 : "\(responsible) is responsible for this \(scope). You manage it as the person responsible above it."
-        case .admin: return "You are an administrator."
+        case .admin: return nil
         }
     }
 }

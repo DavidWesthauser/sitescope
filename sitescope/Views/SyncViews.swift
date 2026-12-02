@@ -24,9 +24,8 @@ struct SyncBadge: View {
     }
 }
 
-/// The sync state in the bottom toolbar, only while there is something to say: syncing, or not syncing (offline or
-/// refused changes). Nothing when all is well; there is no "last updated" time.
-struct SyncStatusView: View {
+/// The sync state for the Sync section in Settings, only while there is something to say.
+struct SyncStatusText: View {
     @EnvironmentObject var store: Store
 
     /// Whether the line has anything to show.
@@ -37,41 +36,70 @@ struct SyncStatusView: View {
     var body: some View {
         Group {
             if store.isSyncing {
-                Text("Syncing…").font(.caption)
+                Text("Syncing…")
             } else if !store.isOnline {
-                Text("Can’t sync – offline. Changes are saved on this iPhone.").font(.caption)
-                    .foregroundStyle(Color("Warning"))
+                Text("Offline")
             } else if store.failedChanges > 0 {
-                // The status itself is the way to try again, where people look when something is wrong.
-                Button {
-                    Task { await store.syncNow() }
-                } label: {
-                    Text(
-                        store.failedChanges == 1
-                            ? "1 change couldn’t upload · Retry"
-                            : "\(store.failedChanges) changes couldn’t upload · Retry"
-                    )
-                    .font(.caption)
-                }
-                .tint(Color("Warning"))
-                .accessibilityHint("Tries the changes that couldn’t upload again.")
+                Text(counted(store.failedChanges, "change") + " not uploaded")
             }
         }
         .accessibilityIdentifier("sync.status")
     }
 }
 
-/// Puts `SyncStatusView` in the bottom toolbar while it has something to show, with room under the last row so
-/// the floating bar never covers it.
-private struct SyncStatusBar: ViewModifier {
+/// What can't sync on this screen, as rows in the list instead of a banner over it, and only while there is a
+/// problem. It names what failed and says what happens next (HIG Feedback). Offline, everything waits on the phone;
+/// online, rooms the server refused are listed by name with a Retry button.
+struct SyncStatusSection: View {
     @EnvironmentObject var store: Store
-    func body(content: Content) -> some View {
-        let visible = SyncStatusView.isVisible(store)
-        content
-            .toolbar {
-                if visible { ToolbarItem(placement: .status) { SyncStatusView() } }
+    /// The rooms this screen is about; nil for all of them.
+    var rooms: Set<UUID>?
+
+    private var failed: [(key: RecordKey, name: String, reason: String)] {
+        store.failedItems.filter { rooms?.contains($0.key.id) ?? true }
+    }
+    private var waiting: Int {
+        store.outbox.filter { $0.lastError == nil && (rooms?.contains($0.key.id) ?? true) }.count
+    }
+
+    var body: some View {
+        if !store.isOnline || !failed.isEmpty {
+            Section {
+                if !store.isOnline {
+                    Label {
+                        Text(waiting > 0 ? counted(waiting, "change") + " waiting to upload" : "You’re offline")
+                    } icon: {
+                        Image(systemName: "icloud.slash").foregroundStyle(.secondary)
+                    }
+                }
+                ForEach(failed, id: \.key) { item in
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("“\(item.name)” not uploaded")
+                            Text(item.reason).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "exclamationmark.icloud").foregroundStyle(Color("Warning"))
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                if !failed.isEmpty {
+                    Button("Retry Upload", systemImage: "arrow.clockwise") {
+                        Task { for item in failed { await store.retry(item.key) } }
+                    }
+                    .disabled(!store.isOnline || store.isSyncing)
+                    .accessibilityIdentifier("sync.retry")
+                }
+            } header: {
+                Text("Sync")
+            } footer: {
+                Text(
+                    store.isOnline
+                        ? "Your changes are saved on this iPhone and are not lost."
+                        : "Changes are saved on this iPhone and upload when you’re back online.")
             }
-            .contentMargins(.bottom, visible ? 56 : 0, for: .scrollContent)
+            .accessibilityIdentifier("sync.status")
+        }
     }
 }
 
@@ -106,9 +134,6 @@ struct RetryMenuButton: View {
 }
 
 extension View {
-    /// The sync status in the bottom toolbar, shown only while syncing or when something can't sync.
-    func syncStatusBar() -> some View { modifier(SyncStatusBar()) }
-
     /// Swipe to retry a change the server refused.
     func retrySwipe(_ key: RecordKey, store: Store) -> some View {
         swipeActions(edge: .leading) {

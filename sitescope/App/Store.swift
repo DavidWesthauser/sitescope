@@ -122,6 +122,10 @@ import SwiftUI
         guard let person else { return "Nobody" }
         return profiles.first { $0.user_id == person }?.display_name ?? "Unknown person"
     }
+    /// A person as the signed-in user reads it on screen: "You" for themselves, else their name.
+    func shownName(of person: UUID?) -> String {
+        person != nil && person == userID ? "You" : name(of: person)
+    }
 
     /// Actions waiting for the one that is running.
     private var queuedOperations: [@MainActor () async throws -> Void] = []
