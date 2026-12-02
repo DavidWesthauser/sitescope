@@ -65,6 +65,7 @@ struct ProjectView: View {
             } footer: {
                 if level.canManage && !online { Text("Adding houses needs a connection.") }
             }
+            CommentsSection(scope: .project(project))
             ResponsibleSection(
                 scope: .project(project), current: project.responsible_id, canChange: store.isAdmin,
                 canShare: level.canManage, level: level, kind: "project")

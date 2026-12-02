@@ -68,6 +68,7 @@ struct HouseView: View {
             } footer: {
                 if level.canContribute { Text("Rooms can also be added offline; they upload later.") }
             }
+            CommentsSection(scope: .house(project, house))
             ResponsibleSection(
                 scope: .house(project, house), current: house.responsible_id,
                 canChange: store.level(on: .project(project)).canManage, canShare: level.canManage, level: level,

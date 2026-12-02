@@ -465,6 +465,24 @@ import SwiftUI
         imageVersion += 1
     }
 
+    // MARK: Comments (online only)
+
+    func comments(on scope: AccessScope) async throws -> [Comment] {
+        try await requireOnline().comments(on: scope)
+    }
+    func addComment(_ text: String, on scope: AccessScope, replyingTo parent: Comment? = nil) async throws {
+        guard let body = CommentRules.normalized(text) else {
+            throw AppError.message("Write between 1 and \(CommentRules.maximumLength) characters.")
+        }
+        try await requireOnline().addComment(body, on: scope, replyingTo: parent?.id)
+    }
+    func deleteComment(_ comment: Comment) async throws {
+        try await requireOnline().deleteComment(comment.id)
+    }
+    func setCommentHidden(_ comment: Comment, hidden: Bool) async throws {
+        try await requireOnline().setCommentHidden(comment.id, hidden: hidden)
+    }
+
     // MARK: Sharing and responsibility (online only)
 
     func grants(on scope: AccessScope) async throws -> [AccessGrant] {

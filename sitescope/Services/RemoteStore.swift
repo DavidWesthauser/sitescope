@@ -98,6 +98,38 @@ import Foundation
             query: "&project_id=eq.\(project.uuidString.lowercased())")
     }
 
+    // MARK: Comments (online only)
+
+    /// The comments made exactly at `scope` (not those of houses or rooms inside it), with the author's name.
+    /// `comments` has two foreign keys to `profiles`, so the embed names the constraint.
+    func comments(on scope: AccessScope) async throws -> [Comment] {
+        let house = scope.houseID.map { "eq.\($0)" } ?? "is.null"
+        let room = scope.roomID.map { "eq.\($0)" } ?? "is.null"
+        return try await backend.list(
+            "comments", select: "*,author:profiles!comments_author_id_fkey(display_name)",
+            query: "&project_id=eq.\(scope.project.id)&house_id=\(house)&room_id=\(room)&order=created_at")
+    }
+    /// The database sets the author and the time.
+    func addComment(_ body: String, on scope: AccessScope, replyingTo parent: UUID?) async throws {
+        let fields: [String: String?] = [
+            "project_id": scope.project.id.uuidString, "house_id": scope.houseID?.uuidString,
+            "room_id": scope.roomID?.uuidString, "parent_id": parent?.uuidString, "body": body,
+        ]
+        _ = try await backend.send(
+            "POST", "/rest/v1/comments", body: JSONEncoder().encode(fields), prefer: "return=minimal")
+    }
+    func deleteComment(_ id: UUID) async throws {
+        try await backend.delete("comments", id: id)
+    }
+    /// Admins only (`set_comment_hidden`).
+    func setCommentHidden(_ id: UUID, hidden: Bool) async throws {
+        struct Arguments: Encodable {
+            let comment: UUID
+            let hidden: Bool
+        }
+        try await backend.rpc("set_comment_hidden", body: Arguments(comment: id, hidden: hidden))
+    }
+
     // MARK: Rights
 
     func level(on scope: AccessScope) async throws -> AccessLevel {

@@ -102,6 +102,26 @@ final class StubProtocol: URLProtocol {
         _ = try await remote.updateRoom(UUID(), revision: 0, ["status": .string("built")])
         XCTAssertTrue(query?.contains("or=(changes_count.eq.0,changes_count.is.null)") == true)
     }
+    /// Project comments are only those made on the project itself; a new comment names its place, the author and
+    /// time come from the database.
+    func testProjectCommentsQueryAndNewCommentBody() async throws {
+        var requests: [(query: String?, body: [String: Any]?)] = []
+        let remote = try await signedIn { request in
+            let body = try? JSONSerialization.jsonObject(with: request.bodyStreamData()) as? [String: Any]
+            requests.append((request.url!.query, body))
+            return (200, Data("[]".utf8))
+        }
+        let scope = AccessScope.project(Project(name: "Site"))
+        _ = try await remote.comments(on: scope)
+        try await remote.addComment("Tiles first", on: scope, replyingTo: nil)
+        let query = try XCTUnwrap(requests.first?.query)
+        XCTAssertTrue(query.contains("house_id=is.null") && query.contains("room_id=is.null"))
+        XCTAssertTrue(query.contains("profiles!comments_author_id_fkey"))
+        let body = try XCTUnwrap(requests.last?.body)
+        XCTAssertEqual(body["body"] as? String, "Tiles first")
+        XCTAssertTrue(body["house_id"] is NSNull, "A project comment has no house")
+        XCTAssertNil(body["author_id"], "The database sets the author")
+    }
     /// A file that is not in the storage-bucket is "no file", not an error: rooms without content are normal.
     func testMissingFileIsNoFile() async throws {
         let remote = try await signedIn { _ in (400, Data(#"{"message":"Object not found"}"#.utf8)) }

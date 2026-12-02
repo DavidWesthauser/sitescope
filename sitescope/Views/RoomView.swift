@@ -66,6 +66,7 @@ struct RoomView: View {
             }
             details(room, editable: level.canContribute)
             scan(room, editable: level.canContribute)
+            CommentsSection(scope: scope)
             ResponsibleSection(
                 scope: scope, current: room.responsible_id,
                 canChange: store.level(on: .house(project, house)).canManage, canShare: level.canManage,
