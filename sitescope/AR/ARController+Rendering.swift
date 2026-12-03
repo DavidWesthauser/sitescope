@@ -144,56 +144,14 @@ extension ARController {
         segment.orientation = simd_quatf(from: SIMD3(0, 0, 1), to: (b - a) / length)
         entity.addChild(segment)
     }
-    /// Sweeps an 8-sided tube (3.5 mm radius) along the smoothed path. The side vector is the drawing normal
-    /// crossed with the tangent, so the tube lies flat on its surface; a fallback axis avoids degenerate
-    /// cross products.
+    /// Sweeps a tube along the smoothed path (`TubeMesh.stroke`, shared with the 3D view).
     private func addSmoothStroke(
         _ controls: [Point3], normal: SIMD3<Float>, to entity: Entity, color: UIColor, name: String = ""
     ) {
-        let p = DrawingGeometry.smoothStroke(controls).map(\.vector)
-        guard p.count >= 2 else { return }
-        let sides = 8
-        let radius: Float = 0.0035
-        var vertices: [SIMD3<Float>] = []
-        var indices: [UInt32] = []
-        for i in p.indices {
-            var tangent = p[min(i + 1, p.count - 1)] - p[max(i - 1, 0)]
-            if simd_length(tangent) < 0.00001 { tangent = i > 0 ? p[i] - p[i - 1] : p[1] - p[0] }
-            guard simd_length(tangent) > 0.00001 else { return }
-            tangent = simd_normalize(tangent)
-            var side = simd_cross(normal, tangent)
-            if simd_length(side) < 0.001 {
-                side = simd_cross(abs(tangent.x) < 0.9 ? SIMD3(1, 0, 0) : SIMD3(0, 1, 0), tangent)
-            }
-            side = simd_normalize(side)
-            let up = simd_normalize(simd_cross(tangent, side))
-            for j in 0..<sides {
-                let a = Float(j) * 2 * Float.pi / Float(sides)
-                vertices.append(p[i] + radius * (cos(a) * side + sin(a) * up))
-            }
-        }
-        for i in 0..<(p.count - 1) {
-            for j in 0..<sides {
-                let a = UInt32(i * sides + j)
-                let b = UInt32(i * sides + (j + 1) % sides)
-                let c = a + UInt32(sides)
-                let d = b + UInt32(sides)
-                indices += [a, b, c, b, d, c]
-            }
-        }
-        let start = UInt32(vertices.count)
-        vertices.append(p[0])
-        let end = UInt32(vertices.count)
-        vertices.append(p[p.count - 1])
-        for j in 0..<sides {
-            indices += [
-                start, UInt32((j + 1) % sides), UInt32(j), end, UInt32((p.count - 1) * sides + j),
-                UInt32((p.count - 1) * sides + (j + 1) % sides),
-            ]
-        }
+        guard let tube = TubeMesh.stroke(controls, normal: normal) else { return }
         var descriptor = MeshDescriptor(name: "Smooth independent stroke")
-        descriptor.positions = MeshBuffers.Positions(vertices)
-        descriptor.primitives = .triangles(indices)
+        descriptor.positions = MeshBuffers.Positions(tube.positions)
+        descriptor.primitives = .triangles(tube.indices)
         if let mesh = try? MeshResource.generate(from: [descriptor]) {
             let model = ModelEntity(mesh: mesh, materials: [UnlitMaterial(color: color)])
             model.name = name

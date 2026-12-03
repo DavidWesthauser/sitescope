@@ -1,0 +1,272 @@
+import RealityKit
+import SwiftUI
+import UIKit
+
+/// A scanned room as a 3D model, anywhere and offline, without the camera (T-009). Shows the saved surfaces and the
+/// drawings where AR places them (`RoomModel`). One finger turns, two fingers move, pinching zooms, a double tap
+/// or Reset View goes back to the start.
+struct RoomModelView: View {
+    @EnvironmentObject var store: Store
+    let room: Room
+    /// Set by previews, which have no signed-in store.
+    var drawings: [Annotation]?
+    @State private var scene: RoomModelScene?
+
+    var body: some View {
+        let model = RoomModel(
+            surfaces: room.surfaces ?? [], drawings: drawings ?? store.annotations.filter { $0.room_id == room.id })
+        Group {
+            if model.isEmpty {
+                ContentUnavailableView(
+                    "No Scan Yet", systemImage: "cube.transparent",
+                    description: Text("Scan “\(room.name)” on an iPhone to see it in 3D."))
+            } else {
+                RoomModelContainer(
+                    model: model, repository: drawings == nil ? try? store.requireRepository() : nil, scene: $scene
+                )
+                .ignoresSafeArea(edges: .bottom)
+                .accessibilityElement()
+                .accessibilityLabel("3D model of “\(room.name)”")
+                .accessibilityHint("Drag to turn, pinch to zoom, two fingers to move.")
+                .safeAreaInset(edge: .bottom) {
+                    Text("Drag to turn · Pinch to zoom · Two fingers to move")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(.bottom, 8)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .navigationTitle(room.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !model.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Reset View", systemImage: "arrow.counterclockwise") { scene?.reset() }
+                        .accessibilityIdentifier("model.reset")
+                }
+            }
+        }
+    }
+}
+
+private struct RoomModelContainer: UIViewRepresentable {
+    let model: RoomModel
+    let repository: DataRepository?
+    @Binding var scene: RoomModelScene?
+
+    func makeUIView(context: Context) -> ARView {
+        let built = RoomModelScene(model: model, repository: repository)
+        DispatchQueue.main.async { scene = built }
+        return built.view
+    }
+    func updateUIView(_ view: ARView, context: Context) {
+        scene?.update(model)
+    }
+}
+
+/// The RealityKit side: a camera-less `ARView`, one entity per mesh, and an orbiting camera.
+@MainActor final class RoomModelScene: NSObject, UIGestureRecognizerDelegate {
+    let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
+    private let camera = PerspectiveCamera()
+    private let content = AnchorEntity(world: .zero)
+    private var model: RoomModel
+    private var orbit: OrbitCamera
+    private let repository: DataRepository?
+    private var imageLoading: Task<Void, Never>?
+
+    init(model: RoomModel, repository: DataRepository?) {
+        self.model = model
+        self.repository = repository
+        orbit = OrbitCamera(framing: model.bounds ?? RoomModel.Bounds(lower: .zero, upper: .zero))
+        super.init()
+        let cameraAnchor = AnchorEntity(world: .zero)
+        cameraAnchor.addChild(camera)
+        view.scene.addAnchor(cameraAnchor)
+        view.scene.addAnchor(content)
+        view.renderOptions.insert(.disableMotionBlur)
+        build()
+        moveCamera()
+        addGestures()
+        view.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { [weak self] (_: ARView, _) in
+            self?.build()
+        }
+    }
+
+    func update(_ new: RoomModel) {
+        guard new != model else { return }
+        model = new
+        build()
+    }
+
+    func reset() {
+        orbit = OrbitCamera(framing: model.bounds ?? RoomModel.Bounds(lower: .zero, upper: .zero))
+        moveCamera()
+    }
+
+    // MARK: Content
+
+    private func color(_ color: UIColor) -> UIColor { color.resolvedColor(with: view.traitCollection) }
+
+    private func build() {
+        view.environment.background = .color(color(.systemGroupedBackground))
+        content.children.removeAll()
+        add(model.floors, color: .systemGray3, opacity: 0.75)
+        add(model.walls, color: .systemGray4, opacity: 0.55)
+        add(model.edges, color: .systemGray, opacity: 1)
+        // The same colour as drawings in AR.
+        add(model.drawings, color: .systemCyan, opacity: 1)
+        loadImages()
+    }
+
+    private func add(_ mesh: TriangleMesh, color base: UIColor, opacity: Float) {
+        guard !mesh.isEmpty else { return }
+        var descriptor = MeshDescriptor(name: "Room model")
+        descriptor.positions = MeshBuffers.Positions(mesh.positions)
+        descriptor.primitives = .triangles(mesh.indices)
+        guard let resource = try? MeshResource.generate(from: [descriptor]) else { return }
+        var material = UnlitMaterial(color: color(base))
+        if opacity < 1 { material.blending = .transparent(opacity: .init(floatLiteral: opacity)) }
+        content.addChild(ModelEntity(mesh: resource, materials: [material]))
+    }
+
+    /// Photos are files on the phone (or downloaded once); until one loads, its frame shows where it is.
+    private func loadImages() {
+        imageLoading?.cancel()
+        guard let repository, !model.images.isEmpty else { return }
+        let images = model.images
+        imageLoading = Task { [weak self] in
+            for image in images {
+                guard let data = try? await repository.downloadAsset(path: image.path),
+                    let texture = try? await SpatialImageAsset.loadTexture(data), !Task.isCancelled
+                else { continue }
+                self?.addImage(texture, image)
+            }
+        }
+    }
+
+    /// A double-sided textured quad, like the AR screen draws pinned photos.
+    private func addImage(_ texture: TextureResource, _ image: RoomModel.PlacedImage) {
+        let w = image.width / 2
+        let h = image.height / 2
+        var descriptor = MeshDescriptor(name: "Room model image")
+        descriptor.positions = MeshBuffers.Positions([
+            SIMD3(-w, -h, 0.003), SIMD3(w, -h, 0.003), SIMD3(w, h, 0.003), SIMD3(-w, h, 0.003),
+        ])
+        descriptor.textureCoordinates = MeshBuffers.TextureCoordinates([
+            SIMD2(0, 1), SIMD2(1, 1), SIMD2(1, 0), SIMD2(0, 0),
+        ])
+        descriptor.primitives = .triangles([0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2])
+        var material = UnlitMaterial()
+        material.color = .init(tint: .white, texture: .init(texture))
+        guard let mesh = try? MeshResource.generate(from: [descriptor]) else { return }
+        let entity = ModelEntity(mesh: mesh, materials: [material])
+        entity.transform = Transform(matrix: image.pose.matrix)
+        content.addChild(entity)
+    }
+
+    // MARK: Camera
+
+    private func moveCamera() {
+        camera.look(at: orbit.target, from: orbit.position, relativeTo: nil)
+    }
+
+    private func addGestures() {
+        let turn = UIPanGestureRecognizer(target: self, action: #selector(turn(_:)))
+        turn.maximumNumberOfTouches = 1
+        let move = UIPanGestureRecognizer(target: self, action: #selector(move(_:)))
+        move.minimumNumberOfTouches = 2
+        let zoom = UIPinchGestureRecognizer(target: self, action: #selector(zoom(_:)))
+        let home = UITapGestureRecognizer(target: self, action: #selector(home(_:)))
+        home.numberOfTapsRequired = 2
+        for recognizer in [turn, move, zoom, home] as [UIGestureRecognizer] {
+            recognizer.delegate = self
+            view.addGestureRecognizer(recognizer)
+        }
+    }
+
+    @objc private func turn(_ gesture: UIPanGestureRecognizer) {
+        let delta = gesture.translation(in: view)
+        gesture.setTranslation(.zero, in: view)
+        let size = max(view.bounds.width, 1)
+        orbit.rotate(dx: Float(delta.x / size) * .pi, dy: Float(delta.y / size) * .pi)
+        moveCamera()
+    }
+
+    @objc private func move(_ gesture: UIPanGestureRecognizer) {
+        let delta = gesture.translation(in: view)
+        gesture.setTranslation(.zero, in: view)
+        let size = max(view.bounds.height, 1)
+        orbit.pan(dx: Float(delta.x / size), dy: Float(delta.y / size))
+        moveCamera()
+    }
+
+    @objc private func zoom(_ gesture: UIPinchGestureRecognizer) {
+        orbit.zoom(by: Float(gesture.scale))
+        gesture.scale = 1
+        moveCamera()
+    }
+
+    @objc private func home(_ gesture: UITapGestureRecognizer) { reset() }
+
+    /// Pinching and moving with two fingers work together.
+    func gestureRecognizer(_ first: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith second: UIGestureRecognizer)
+        -> Bool
+    {
+        !(first is UITapGestureRecognizer || second is UITapGestureRecognizer)
+    }
+}
+
+#if DEBUG
+    /// A 4 × 3 m room with floor, three walls, a line and a marked area, for previews and layout checks.
+    enum RoomModelFixture {
+        static let room: Room = {
+            var room = Room(project_id: UUID(), house_id: UUID(), name: "Sample Room")
+            room.surfaces = [
+                patch(at: SIMD3(0, 0, 0), turn: nil, width: 4, depth: 3, vertical: false),
+                patch(at: SIMD3(0, 1.25, -1.5), turn: (.pi / 2, SIMD3(1, 0, 0)), width: 4, depth: 2.5, vertical: true),
+                patch(at: SIMD3(-2, 1.25, 0), turn: (.pi / 2, SIMD3(0, 0, 1)), width: 2.5, depth: 3, vertical: true),
+                patch(at: SIMD3(2, 1.25, 0), turn: (.pi / 2, SIMD3(0, 0, 1)), width: 2.5, depth: 3, vertical: true),
+            ]
+            return room
+        }()
+        static let drawings: [Annotation] = {
+            var wall = matrix_identity_float4x4
+            wall.columns.3 = SIMD4(-0.5, 1, -1.49, 1)
+            let line = Annotation(
+                room: room, kind: .line, pose: try! Pose(wall),
+                points: [Point3(SIMD3(0, 0, 0)), Point3(SIMD3(0.4, 0.3, 0)), Point3(SIMD3(0.9, 0, 0))])
+            var floor = simd_float4x4(simd_quatf(angle: -.pi / 2, axis: SIMD3(1, 0, 0)))
+            floor.columns.3 = SIMD4(0.8, 0.01, 0.5, 1)
+            let area = Annotation(
+                room: room, kind: .area, pose: try! Pose(floor),
+                points: [
+                    Point3(SIMD3(0, 0, 0)), Point3(SIMD3(0.8, 0, 0)), Point3(SIMD3(0.8, 0.6, 0)),
+                    Point3(SIMD3(0, 0.6, 0)),
+                ])
+            return [line, area]
+        }()
+        private static func patch(
+            at origin: SIMD3<Float>, turn: (Float, SIMD3<Float>)?, width: Float, depth: Float, vertical: Bool
+        ) -> SurfacePatch {
+            var matrix = turn.map { simd_float4x4(simd_quatf(angle: $0.0, axis: $0.1)) } ?? matrix_identity_float4x4
+            matrix.columns.3 = SIMD4(origin, 1)
+            let w = width / 2
+            let d = depth / 2
+            return SurfacePatch(
+                id: UUID(), pose: try! Pose(matrix),
+                vertices: [
+                    Point3(SIMD3(-w, 0, -d)), Point3(SIMD3(w, 0, -d)), Point3(SIMD3(w, 0, d)), Point3(SIMD3(-w, 0, d)),
+                ],
+                vertical: vertical)
+        }
+    }
+
+    #Preview {
+        NavigationStack {
+            RoomModelView(room: RoomModelFixture.room, drawings: RoomModelFixture.drawings)
+        }
+        .environmentObject(Store())
+    }
+#endif

@@ -162,6 +162,15 @@ struct RoomView: View {
                         .accessibilityIdentifier("room.draw")
                 }
             }
+            // The 3D model needs no camera, so it also opens on phones without AR and offline.
+            if !(room.surfaces ?? []).isEmpty || store.annotations.contains(where: { $0.room_id == room.id }) {
+                NavigationLink {
+                    RoomModelView(room: room)
+                } label: {
+                    Label("View in 3D", systemImage: "cube")
+                }
+                .accessibilityIdentifier("room.view3D")
+            }
             NavigationLink {
                 TrackingTipsView()
             } label: {
