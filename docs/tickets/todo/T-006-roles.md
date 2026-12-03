@@ -12,7 +12,7 @@ Access levels from DATABASE_API.md decide what someone may do, enforced on the s
 - [x] App: show and grant `member`/`external` at project, house and room scope (`grant_access`, `scope_level`), hand over responsibility (T-003).
 - [x] Swift `AccessLevel` decides the controls on project, house and room screens.
 - [x] People section on project, house and room: Share adds by email; a person opens role, Make Responsible and Remove Access.
-- [ ] Role change without the email: the app calls `change_access_role` by grant id (branch `T-006-change-role-without-email`); a human reviews `supabase/migrations/20261202140000_change_access_role.sql` and runs it on the hosted project.
+- [ ] Role change without the email. Today a role change asks for the person's email, because `grant_access` works by email and the app can't read other people's emails (undo of a wrong email in `Store.changeRole`). Fix: a new RPC `change_access_role(grant_id, new_role)` that changes an existing grant by id, allowed with level ≥ 3 on its scope like `grant_access`; then the role picker applies directly and the email prompt goes. Needs a database change, so only after the team agrees and a human runs it on the hosted project (T-029).
 - [ ] Check the People section with a second account: invite, change role, remove.
 - [ ] Check the administration screens with an admin account.
 
