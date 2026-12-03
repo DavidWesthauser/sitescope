@@ -11,12 +11,12 @@ Snapshot: **2026-12-02**. Requirement IDs refer to [REQUIREMENTS.md](REQUIREMENT
 - Everything is named `sitescope` (T-001).
 - `.gitignore` ignores `**/Secrets.xcconfig` and build artifacts; no secret was ever committed (history checked 2026-11-19, T-002).
 - The hosted project runs the design from DATABASE_API.md (created in the SQL editor on 2026-11-26). The design itself is not in `supabase/migrations/` (only the bucket and grants migrations are) and there are no pgTAP tests yet (T-029).
-- Missing entirely: 3D viewer (M3 part 2), app icon, seed data and examiner accounts, language setting, LiDAR mode, 3D/video export, 2FA.
+- Missing entirely: app icon, seed data and examiner accounts, language setting, LiDAR mode, 3D/video export, 2FA.
 - History was squashed into one `init` commit on 2026-11-05; regular small commits by both members from now on (P2, H-004).
 
 ## Ticket order
 
-T-029 → H-003 → T-010 readout → H-001 → rest of T-010 → T-027 → T-009 → T-011 → T-006 → T-003 → T-008 → T-015 → H-005 → H-006 → H-007. Any time: H-002, H-004, T-012, T-028. T-021 only if time remains.
+T-029 → H-003 → T-010 readout → H-001 → rest of T-010 → T-027 → T-011 → T-006 → T-003 → T-008 → T-015 → H-005 → H-006 → H-007. Any time: H-002, H-004, T-012, T-028. T-021 only if time remains.
 
 ## Requirement status
 
@@ -26,7 +26,7 @@ Legend: ✅ done and verified · 🟡 partial / implemented but unverified · �
 |---|---|---|---|---|
 | M1 | CRUD room notes, local + server | 🟡 | Drawings, description, dimensions and status are created, changed and deleted on the phone and queued; uploading needs the bucket on the hosted project | T-029, T-008 |
 | M2 | Upload later after offline creation | 🟡 | Persistent queue, upload on reconnect/foreground/refresh, conflicts by revision; covered by `SyncTests` with a fake server. Not yet possible against the hosted project (T-029) | T-008 |
-| M3 | AR view on site + 3D view elsewhere | 🟡 | Scanning, drawing and the AR walkthrough save on the phone; uploading scans needs T-029. Debug developer panel exists. Physically unverified. No 3D model viewer | T-029, T-009, T-010, H-001 |
+| M3 | AR view on site + 3D view elsewhere | 🟡 | Scanning, drawing and the AR walkthrough save on the phone; uploading scans needs T-029. Debug developer panel exists. 3D view of the saved surfaces and drawings without the camera (T-009), unit and layout tests, not yet looked at by a human. AR physically unverified | T-029, T-009, T-010, H-001 |
 | M4 | Accounts and their files on backend | 🟡 | Accounts and records on the hosted project; bucket migration written, not run there yet | T-029, H-003 |
 | M5 | Roles with read/write/delete rights | 🟡 | Levels admin / responsible / member / external from DATABASE_API.md, granted per project, house or room; screens show controls by level, checked in the simulator for member, external and a single-room grant (2026-11-27). Admin screens unchecked (no admin), not reviewed by a human, no pgTAP in the repo | T-006, T-029 |
 | M6 | Login with username + password | 🟡 | Email/password sign-in required; sign-in, wrong-password error and sign-out checked in the simulator against the hosted project (2026-11-27). Login name decision open (H-002) | T-003 |
