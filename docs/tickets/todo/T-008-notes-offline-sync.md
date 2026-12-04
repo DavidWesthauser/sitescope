@@ -5,18 +5,18 @@
 
 ## Description
 
-Sign-in stays required, but a signed-in user can work fully offline. Every change is saved on the phone first and uploaded later; screens only read the phone's copy. Until the database has the target of T-029, uploads of projects, houses, rooms and drawings fail and stay queued.
+Sign-in stays required, but a signed-in user can work inside rooms offline. Projects and houses are changed online and only cached for reading; rooms, their description, dimensions, status, scan and drawings are saved on the phone first and uploaded later. A room row is written with its `changes_count`; its scan data and drawings go to the storage-bucket as one JSON file per change (T-029). Until the bucket runs on the hosted project, room uploads fail and stay queued.
 
 ## Tasks
 
-- [ ] Offline use: local data stays readable and writable without network, the session is cached, no blocking error screens.
-- [ ] Local-first storage per account (`sitescope/accounts/<user>/`); existing local data of that account keeps opening after updates. The old on-device file (`sitescope/local.json`, before T-003) is left untouched and not imported.
-- [ ] Persistent queue: changes save on the device first and go into a queue that uploads on reconnect, on foreground and on refresh, in order (parents before children, files before records), retried, without duplicates, surviving app kill.
-- [ ] Conflicts: detected with the server revision (T-029), never device clocks; merged per field. Default rule: last change wins, behind one swappable policy (H-002 is open). An edit beats a delete. A published room map is never overwritten: if the server already has a different scan, the local scan becomes a new room with its drawings. No local change is dropped silently; what was resolved shows as a notice.
-- [ ] UI: offline/sync status in the lists, per-item state (waiting, failed with retry), sync status and notices in Settings.
+- [x] Offline use: cached session, local data readable and room work writable without network, sync status in the bottom bar instead of blocking errors.
+- [x] Local-first storage per account (`sitescope/accounts/<user>/`). The old on-device file (`sitescope/local.json`) is left untouched and not imported.
+- [x] Persistent queue: uploads on reconnect, foreground and refresh, files before records, retried, surviving relaunch (`SyncEngine`, `LocalDataStore`).
+- [x] Conflicts by `changes_count`, never device clocks; per-field merge of the row, three-way merge of drawings (`ScanMerge`); last change wins behind `ConflictPolicy` (H-002 is open). An edit beats a delete. A different scan already on the server turns the phone's scan into a new room with its drawings. Resolved conflicts show as notices.
+- [x] UI: per-item state (waiting, failed with retry), inline Sync section, list of failed changes and notices in Settings.
 
 ## Acceptance criteria
 
-- [ ] Unit tests with a fake server: create, edit, delete for projects, houses, rooms and drawings; queue order, retry, relaunch; each conflict rule; data separated per account.
-- [ ] Simulator: offline changes show as waiting and upload when back online (needs T-029 on the server).
+- [ ] Unit tests with a fake server (`SyncTests`): room create, edit, delete, drawings, retry, relaunch, each conflict rule, one copy per account. Written; run them on the simulator (T-015).
+- [ ] Simulator: offline changes show as waiting and upload when back online (needs the bucket on the hosted project, T-029).
 - [ ] A human confirms on a phone: airplane mode, edits, back online, second phone sees them.

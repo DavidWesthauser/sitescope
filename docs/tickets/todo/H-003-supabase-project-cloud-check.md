@@ -9,10 +9,10 @@ A hosted backend exists, and a room created on phone A can be recognized on phon
 
 ## Tasks
 
-- [ ] Create a Supabase project in the EU region and enable email and password sign-up.
-- [ ] Apply the migrations (BACKEND_SETUP.md).
+- [ ] Supabase project in the EU region with email and password sign-up (the hosted project exists since 2026-11-26; confirm region and settings).
+- [ ] Review and apply the migrations of T-029 (BACKEND_SETUP.md).
 - [ ] Create `sitescope/Resources/Secrets.xcconfig` on both Macs with the URL and publishable key. Never commit it.
-- [ ] Phone A: project, room, scan, instruction, share with B. Phone B: refresh, recognize the room, complete the task. Phone A sees it.
+- [ ] Phone A: project, house, room, scan, drawing, share with B. Phone B: refresh, recognize the room, add a drawing. Phone A sees it.
 - [ ] Sign in with a third account and check it sees nothing.
 
 ## Acceptance criteria
