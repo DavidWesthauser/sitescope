@@ -1,22 +1,23 @@
 # Project status
 
-Snapshot: **2026-12-02**. Requirement IDs refer to [REQUIREMENTS.md](REQUIREMENTS.md); ticket IDs to [tickets/](tickets/).
+Snapshot: **2026-12-08**. Requirement IDs refer to [REQUIREMENTS.md](REQUIREMENTS.md); ticket IDs to [tickets/](tickets/).
 
 ## Summary
 
 - Sign-in is required. Projects and houses are changed online; rooms (description, dimensions, status, scan, drawings) work offline and sync in the background with `changes_count` and per-field merge (T-008). Rights per project, house or room follow DATABASE_API.md (T-003, T-006).
 - A room's scan data and drawings are one JSON file per change in the storage-bucket; there is no drawings table (T-029). Drawings carry no text and there are no tasks (decided 2026-11-28).
 - Comments with replies, photos and voice messages on project, house and room, online only (T-011).
-- The bucket migration is written but not reviewed or run on the hosted project, so rooms, scans and drawings stay on the phone marked "couldn't upload" (T-029).
+- The bucket and its policies exist on the hosted project. On 2026-12-08 the update grants, the removal of the organization leftovers and the comment-file rules were run there (T-029); creating projects, sharing and saving scans failed before. A human review of the migrations is still open.
+- Scanning is guided step by step and the user moves on themselves (T-028); drawing uses one Markup-style toolbar with shapes and upright, rotatable photos (T-010). The 3D view shows a cleaned-up room and exports USDZ or OBJ (T-009). The app is in English and German with an in-app language switch (T-021).
 - Everything is named `sitescope` (T-001).
 - `.gitignore` ignores `**/Secrets.xcconfig` and build artifacts; no secret was ever committed (history checked 2026-11-19, T-002).
-- The hosted project runs the design from DATABASE_API.md (created in the SQL editor on 2026-11-26). The design itself is not in `supabase/migrations/` (only the bucket and grants migrations are) and there are no pgTAP tests yet (T-029).
+- The hosted project runs the design from DATABASE_API.md (created in the SQL editor on 2026-11-26); organizations were dropped since, and DATABASE_API.md still mentions them. The design itself is not in `supabase/migrations/` (only the later migrations are) and there are no pgTAP tests yet (T-029).
 - Missing entirely: app icon, seed data and examiner accounts, video export, 2FA.
 - History was squashed into one `init` commit on 2026-11-05; regular small commits by both members from now on (P2, H-004).
 
 ## Ticket order
 
-T-029 → H-003 → T-010 readout → H-001 → rest of T-010 → T-027 → T-011 → T-006 → T-003 → T-008 → T-015 → H-005 → H-006 → H-007. Any time: H-002, H-004, T-012, T-028. T-021 only if time remains.
+T-029 → H-003 → T-010 readout → H-001 → rest of T-010 → T-027 → T-011 → T-006 → T-003 → T-008 → T-015 → H-005 → H-006 → H-007. Any time: H-002, H-004, T-012. T-021 only if time remains.
 
 ## Requirement status
 
@@ -24,25 +25,25 @@ Legend: ✅ done and verified · 🟡 partial / implemented but unverified · �
 
 | ID | Requirement | State | What exists / what's missing | Tickets |
 |---|---|---|---|---|
-| M1 | CRUD room notes, local + server | 🟡 | Drawings, description, dimensions and status are created, changed and deleted on the phone and queued; uploading needs the bucket on the hosted project | T-029, T-008 |
-| M2 | Upload later after offline creation | 🟡 | Persistent queue, upload on reconnect/foreground/refresh, conflicts by revision; covered by `SyncTests` with a fake server. Not yet possible against the hosted project (T-029) | T-008 |
-| M3 | AR view on site + 3D view elsewhere | 🟡 | Scanning, drawing and the AR walkthrough save on the phone; uploading scans needs T-029. Debug developer panel exists. 3D view of the saved surfaces and drawings without the camera, with USDZ/OBJ export (T-009), unit and layout tests, not yet looked at by a human. Feature points and the LiDAR mesh show while scanning, with a direction compass. AR physically unverified | T-029, T-009, T-010, H-001 |
-| M4 | Accounts and their files on backend | 🟡 | Accounts and records on the hosted project; bucket migration written, not run there yet | T-029, H-003 |
+| M1 | CRUD room notes, local + server | 🟡 | Drawings, description, dimensions and status are created, changed and deleted on the phone and queued; drawings are also deleted from the room screen. Uploading to the hosted project is possible since 2026-12-08, not yet checked on two phones | T-008, H-003 |
+| M2 | Upload later after offline creation | 🟡 | Persistent queue, upload on reconnect/foreground/refresh, conflicts by revision; covered by `SyncTests` with a fake server. Against the hosted project not yet checked on two phones | T-008, H-003 |
+| M3 | AR view on site + 3D view elsewhere | 🟡 | Guided scan in five steps (T-028), drawing with lines, shapes and photos, AR walkthrough. 3D view of the cleaned-up room without the camera, with USDZ/OBJ export (T-009 done). Installed on an iPhone 12 mini and used by the team, but the H-001 measurements and a LiDAR iPhone are still open | T-010, H-001, H-005 |
+| M4 | Accounts and their files on backend | 🟡 | Accounts, records and files on the hosted project (bucket and grants there since 2026-12-08); not yet checked across two phones | T-029, H-003 |
 | M5 | Roles with read/write/delete rights | 🟡 | Levels admin / responsible / member / external from DATABASE_API.md, granted per project, house or room; screens show controls by level, checked in the simulator for member, external and a single-room grant (2026-11-27). Admin screens unchecked (no admin), not reviewed by a human, no pgTAP in the repo | T-006, T-029 |
 | M6 | Login with username + password | 🟡 | Email/password sign-in required; sign-in, wrong-password error and sign-out checked in the simulator against the hosted project (2026-11-27). Login name decision open (H-002) | T-003 |
 | M7 | Dark mode | 🟡 | System colors plus asset-catalog `AccentColor`/`Warning` (light, dark, high contrast, ≥ 4.5:1); Appearance setting System/Light/Dark in Settings (its UI test was removed with on-device mode). Fixed white/black only in AR overlays. Simulator screenshots 2026-11-26 readable in both modes; no app icon, no full audit of AR screens | T-012 |
-| M8 | Comments (image, audio, text) on project/house/room | 🟡 | Comments with text, photo and voice message, replies, delete and admin hide on all three levels, online only. Not yet tried on a phone | T-011 |
+| M8 | Comments (image, audio, text) on project/house/room | 🟡 | YouTube-style comments with text, photo and voice message, replies, delete and admin hide on all three levels, online only. Not yet tried by two people on phones | T-011, H-005 |
 | M9 | Project → House → Room | 🟡 | All three levels; projects and houses on the server, rooms upload once the bucket runs there (T-005 done) | T-029 |
-| N1 | Language setting | ❌ | UI strings are English literals, no String Catalog | T-021 |
-| N2 | LiDAR 3D models | ❌ | Camera-only plane detection; no RoomPlan/scene reconstruction | T-021 |
-| N3 | Export 3D file / video | ❌ | Not implemented (the project transfer file was removed) | T-021 |
+| N1 | Language setting | 🟡 | English and German (String Catalog, permission texts); Settings > Language switches at once. Not yet checked by a human | T-021 |
+| N2 | LiDAR 3D models | 🟡 | On LiDAR iPhones the scene mesh shows while scanning and lines follow it; the mesh is not saved into the 3D view. Not checked on a Pro iPhone | T-021 |
+| N3 | Export 3D file / video | 🟡 | USDZ (photos as textures) and OBJ from the 3D view; video missing | T-009, T-021 |
 | N4 | 2FA | ❌ | Not implemented | T-021 |
 | G1 | Mobile-first UI, HIG, accessibility | 🟡 | Native SwiftUI lists/forms/sheets; HIG pass on Project, House, Room, Settings (renamable inline title, Share in the navigation bar, image header, inline sync problems, destructive actions in own section with named confirmation, footers). New project, house, room, access and administration screens follow the same patterns. No VoiceOver audit; the screenshot tour was removed with on-device mode | T-012 |
 | G2 | Cloud storage | 🟡 | Records on the hosted project; files and AR data need the bucket (T-029) | T-003, T-029 |
 | G3 | Accounts + server-side protection | 🟡 | RLS, guards and column privileges of the design run on the hosted project; checked by hand against the API on a local copy (2026-11-27). No pgTAP in the repo, not reviewed by a human | T-003, T-006, T-029 |
 | G4 | Native device feature | 🟡 | Camera + ARKit in the core workflow; permission request and denial message. Not verified on a phone since the latest changes. PhotosPicker for images | H-001 |
 | G5 | Error handling / lifecycle | 🟡 | Validation, readable server errors, no blocking errors offline (status in the bottom bar, failed badge with retry), sync on foreground, AR interruption handling | T-008, T-012 |
-| G6 | Automated tests | 🟡 | `swift test`: 87 core tests pass (2026-12-02). `SyncTests`, `BackendTests` and the UI tests exist but were not run on the simulator after T-008; the hierarchy UI test needs a test account | T-015 |
+| G6 | Automated tests | 🟡 | `swift test`: 122 core tests pass; simulator `sitescopeTests` (core, backend, sync, AR layout, 3D view, language): 175 pass, 1 skipped (2026-12-08). UI tests need a test account and were not run since the latest changes | T-015 |
 | G7 | Architecture / code quality | 🟡 | Folders App/Core/AR/Services/Views. Code is formatted with `swift-format` (`.swift-format`, see `docs/CONVENTIONS.md`) and lint-clean. Model (Core) → services → view model (`Store`) → views; no deprecated APIs; compiles without warnings (2026-11-28) | T-008, T-027 |
 | — | Reproducible backend + seed data | ❌ | The design exists only on the hosted project; migration, seed and examiner accounts missing | T-029, T-015, H-007 |
 | P2 | Regular commits by both members | 🟡 | History squashed into one `init` commit on 2026-11-05; work since then goes through branches and PRs. Both members still need regular commits | H-004 |

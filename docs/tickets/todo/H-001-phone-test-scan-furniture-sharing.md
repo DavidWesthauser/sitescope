@@ -17,7 +17,7 @@ Sign in with a test account (on-device mode and file export were removed in T-00
 - [ ] **Furniture:** 5 tries after each step: one chair moved; table cleared and several chairs moved; a large piece moved (sofa or cupboard). Record whether wall drawings stay correct, and what happens to a drawing placed on furniture that moved.
 - [ ] **Sharing:** share the project with B's account, let the room upload, refresh on B and recognize, 10 tries. Repeat from B to A. Needs the bucket on the hosted project (T-029).
 - [ ] **Different phones:** include a LiDAR iPhone in both directions if one can be borrowed, and two iOS versions if available.
-- [ ] **Point cloud (T-028):** the feature points shown while scanning are readable and do not slow the scan.
+- [ ] **Guided scan (T-028):** the five steps are clear and Next / Next Anyway work; the arrow and the orange markers lead to what is missing; filled surfaces and feature points are readable and do not slow the scan; a room with a bed works through the ceiling.
 - [ ] **Rooms:** one room with many details, one with mostly blank walls, one large room.
 - [ ] **Robustness:** scan for 2, 5 and 10 minutes (an earlier long-scan crash was reported; collect the `.ips` file), deny camera access, background and return.
 

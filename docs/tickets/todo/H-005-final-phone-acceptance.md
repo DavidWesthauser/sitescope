@@ -13,9 +13,10 @@ Check every must-have on real phones with real accounts, including what the simu
 - [ ] Register, sign in, relaunch, sign out; wrong password and no network show clear messages.
 - [ ] Roles: admin, responsible, member and external can do exactly what DATABASE_API.md says; a removed member loses access.
 - [ ] Offline: in airplane mode create a room, add a drawing, change its status and image, relaunch, reconnect. Everything appears once on the second phone.
-- [ ] Comments: text and a reply on project, house and room, seen by the second member.
+- [ ] Comments: text, a photo, a voice message and a reply on project, house and room, seen and played by the second member (T-011).
 - [ ] Deny camera access: explanation and Settings link appear.
-- [ ] 3D view of a real scanned room matches the AR positions.
+- [ ] 3D view of a real scanned room matches the AR positions, is readable in light and dark mode, and the USDZ export opens in Quick Look with the photos upright (T-009).
+- [ ] Shapes (rectangle, circle, triangle) are level on a wall; photos are upright and rotate (T-010).
 - [ ] VoiceOver, largest text size and dark mode on the main and AR screens.
 
 ## Acceptance criteria

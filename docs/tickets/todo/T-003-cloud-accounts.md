@@ -12,6 +12,7 @@ Users register, sign in and stay signed in against Supabase, and the app is only
 - [x] Login required: the app shows only the sign-in screen until someone is signed in. On-device mode and `.sitescope` file export/import are removed (decided 2026-11-27).
 - [x] App talks to the design in DATABASE_API.md: `RemoteStore`, `Backend`, `scope_level` per screen, `Core/Access.swift` for the permission table; rooms use `changes_count` and `description` like the hosted database.
 - [x] Settings: own display name, email, sign out; administration for admins (activate/deactivate people).
+- [x] Organizations removed from the app (model, calls, administration) and from the hosted database functions (T-029).
 - [x] Register, sign in, sign out and password reset with email; readable errors for wrong password, existing account and unconfirmed email.
 - [ ] Login name: a separate username only if H-002 decides so; today it is the email.
 - [x] Session refresh and Keychain cleared on sign-out (`Backend`).

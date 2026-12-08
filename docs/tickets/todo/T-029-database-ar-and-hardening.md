@@ -7,14 +7,16 @@
 
 The hosted project runs the design in DATABASE_API.md (created in the SQL editor on 2026-11-26), with `description` on projects, houses and rooms and the room counter `changes_count`. The app (T-003, T-008) needs no other table or column: a room's scan data and its drawings are one JSON file per room change in the storage-bucket (`RoomScan`, `StoragePaths.scanData`, `<project>/<house>/<room>/scan-<n>.json`), next to the scan, photo and image files. There is no `drawings` table and no scan columns on `rooms`.
 
-What is missing is the bucket on the hosted project and a reproducible copy of the database in Git. Nothing runs on the hosted project before a human reviewed the SQL. No existing function, policy or grant is replaced.
+The bucket and its policies exist on the hosted project. On 2026-12-08, at the team's request, three migrations were run there: the update grants (now also for profiles), removing the organization leftovers from `set_creator`, `is_active_user` and `guard_profile` (creating records and sharing failed after the organizations table was dropped), and comment files for everyone who may comment. What is missing is a reproducible copy of the database in Git and a human review.
 
 ## Tasks
 
 - [x] Storage: private bucket `storage-bucket` with policies by path (`supabase/migrations/20261202120000_storage_bucket.sql`).
-- [x] Column update grants on projects, houses and rooms (`supabase/migrations/20261202130000_update_grants.sql`).
+- [x] Column update grants on projects, houses, rooms and profiles (`supabase/migrations/20261202130000_update_grants.sql`); run on the hosted project 2026-12-08 (saving a scan failed with `permission denied for table rooms`).
+- [x] Organization leftovers removed (`supabase/migrations/20261208120000_drop_organization_leftovers.sql`); run on the hosted project 2026-12-08.
+- [x] Comment photos and voice messages (`supabase/migrations/20261208130000_comment_attachments.sql`, T-011); run on the hosted project 2026-12-08.
 - [ ] Put the hosted design into Git as the first migration (ordered before the two above), marked as applied on the hosted project.
-- [ ] A human reviews the bucket and grants SQL, then runs it on the hosted project. Until then, room uploads fail and stay "couldn't upload".
+- [ ] A human reviews the four migrations against the hosted project.
 - [ ] Creating a project accepts any `responsible_id`; add a guard so only an admin may set someone else.
 - [ ] pgTAP in `supabase/tests/`: outsiders read nothing; a profile changes only by its owner; houses invisible to outsiders and delete cascades; allowed and denied actions per level (T-006); a removed member reads nothing; comment rules (any level ≥ 1 posts, own delete, responsible deletes any, hidden only for admins); storage paths by level.
 
