@@ -42,33 +42,33 @@ import SwiftUI
     private(set) var authNotice: String?
 
     // The services. Readable by the `AppViewModel+…` extensions; views only call the view model's methods.
-    @ObservationIgnored private(set) var backend: Backend?
+    @ObservationIgnored private(set) var backend: SupabaseClient?
     @ObservationIgnored private(set) var remote: (any RemoteService)?
     @ObservationIgnored private(set) var local: LocalRepository?
     @ObservationIgnored private(set) var storage: LocalDataStore?
-    @ObservationIgnored private(set) var engine: SyncEngine?
+    @ObservationIgnored private(set) var engine: SyncService?
     @ObservationIgnored private(set) var images: ImageStoring?
-    private let connectivity: Connectivity
+    private let connectivity: ConnectivityMonitor
     /// Where account folders live; tests pass their own.
     private let dataRoot: URL?
 
     /// The server the view model talks to.
     @MainActor struct Server {
         /// Sign-in; nil means nobody can sign in.
-        var backend: Backend?
+        var backend: SupabaseClient?
         var remote: (any RemoteService)?
 
         /// The project from `Secrets.xcconfig`; throws with the reason when it is missing.
         static func configured() throws -> Server {
-            let backend = Backend(config: try .load())
-            return Server(backend: backend, remote: RemoteStore(backend: backend))
+            let backend = SupabaseClient(config: try .load())
+            return Server(backend: backend, remote: SupabaseService(backend: backend))
         }
     }
 
     /// `server` defaults to the configured project, `connectivity` to the phone's network state.
-    init(dataRoot: URL? = nil, server: Server? = nil, connectivity: Connectivity? = nil) {
+    init(dataRoot: URL? = nil, server: Server? = nil, connectivity: ConnectivityMonitor? = nil) {
         self.dataRoot = dataRoot
-        self.connectivity = connectivity ?? Connectivity()
+        self.connectivity = connectivity ?? ConnectivityMonitor()
         do {
             let server = try server ?? .configured()
             backend = server.backend
@@ -87,7 +87,7 @@ import SwiftUI
     /// the file syncs with it.
     init(offlineFileURL: URL, remote: (any RemoteService)? = nil) {
         dataRoot = nil
-        connectivity = Connectivity()
+        connectivity = ConnectivityMonitor()
         self.remote = remote
         do {
             open(try LocalDataStore(fileURL: offlineFileURL))
@@ -120,7 +120,7 @@ import SwiftUI
     }
     private func startSync() {
         if let storage, let remote {
-            let engine = SyncEngine(storage: storage, remote: remote)
+            let engine = SyncService(storage: storage, remote: remote)
             engine.onStateChange = { [weak self] in self?.showSyncState() }
             self.engine = engine
             local?.fetchAsset = { [weak remote] path in
@@ -216,7 +216,7 @@ import SwiftUI
                 email: email.trimmingCharacters(in: .whitespacesAndNewlines), password: password, register: register)
         } catch let failure as HTTPFailure {
             throw AppError.message(Self.signInMessage(failure))
-        } catch  where SyncEngine.isOffline(error) {
+        } catch  where SyncService.isOffline(error) {
             throw AppError.message("You’re offline. Connect to the internet to sign in.")
         }
         if active, let user = backend.user { openAccount(user.id) }
@@ -232,7 +232,7 @@ import SwiftUI
         }
         return failure.message
     }
-    private func requireBackend() throws -> Backend {
+    private func requireBackend() throws -> SupabaseClient {
         guard let backend else { throw AppError.message("Sign-in isn’t available in this build.") }
         return backend
     }

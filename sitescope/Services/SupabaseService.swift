@@ -18,7 +18,7 @@ import Foundation
 
 /// Everything the view model (`AppViewModel`) asks the server: sync, files, comments, rights and the online-only changes.
 /// Tests can pass a fake.
-@MainActor protocol RemoteService: RemoteSyncing, AccessManagement, CommentRemote {
+@MainActor protocol RemoteService: RemoteSyncing, AccessManaging, CommentBackend {
     func insert(_ entity: SyncEntity, _ fields: JSONObject) async throws -> JSONObject
     func rename(_ key: RecordKey, to name: String) async throws
     func describe(_ key: RecordKey, as text: String?) async throws
@@ -32,9 +32,9 @@ import Foundation
 
 /// Supabase: sync, the online-only changes of projects, houses and rooms, and rights. Knows table, RPC and bucket
 /// names; every right is enforced by RLS.
-@MainActor final class RemoteStore: RemoteService {
-    private let backend: Backend
-    init(backend: Backend) { self.backend = backend }
+@MainActor final class SupabaseService: RemoteService {
+    private let backend: SupabaseClient
+    init(backend: SupabaseClient) { self.backend = backend }
 
     private func rows(_ data: Data) throws -> [JSONObject] { try JSONDecoder().decode([JSONObject].self, from: data) }
     private func body(_ value: some Encodable) throws -> Data { try JSONEncoder().encode(value) }

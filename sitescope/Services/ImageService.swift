@@ -1,7 +1,7 @@
 import Foundation
 
 /// The files the image and comment services move to and from the storage-bucket.
-@MainActor protocol RemoteFiles: AnyObject {
+@MainActor protocol RemoteFileStorage: AnyObject {
     func upload(path: String, data: Data, type: String, overwrite: Bool) async throws
     /// The file, or nil when there is none at that path.
     func download(path: String) async throws -> Data?
@@ -26,12 +26,12 @@ import Foundation
 /// phone and not uploaded yet is always the phone's copy.
 @MainActor final class ImageService: ImageStoring {
     private let storage: LocalDataStore
-    private let files: RemoteFiles?
+    private let files: RemoteFileStorage?
     /// Images downloaded fresh in this session.
     private var fresh = Set<String>()
 
     /// `files` is nil without a server (previews, tests): then only the phone's copy is used.
-    init(storage: LocalDataStore, files: RemoteFiles?) {
+    init(storage: LocalDataStore, files: RemoteFileStorage?) {
         self.storage = storage
         self.files = files
     }
@@ -56,7 +56,7 @@ import Foundation
         let files = try requireFiles()
         do {
             try await files.upload(path: path, data: jpeg, type: "image/jpeg", overwrite: true)
-        } catch let failure as HTTPFailure where SyncEngine.readable(failure) != failure.message {
+        } catch let failure as HTTPFailure where SyncService.readable(failure) != failure.message {
             throw AppError.message("Images can’t be stored online yet.")
         }
         try storage.writeAsset(path: path, data: jpeg)
@@ -72,7 +72,7 @@ import Foundation
 
     func downloadAgain() { fresh.removeAll() }
 
-    private func requireFiles() throws -> RemoteFiles {
+    private func requireFiles() throws -> RemoteFileStorage {
         guard let files else { throw AppError.message("Sign-in isn’t available in this build.") }
         return files
     }

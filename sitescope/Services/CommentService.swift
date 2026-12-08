@@ -1,7 +1,7 @@
 import Foundation
 
 /// The server side of comments: rows in `comments` and their files in the storage-bucket.
-@MainActor protocol CommentRemote: RemoteFiles {
+@MainActor protocol CommentBackend: RemoteFileStorage {
     /// The database sets the author and the time. Attachments are uploaded before, under `id`.
     func addComment(
         id: UUID, body: String?, imagePath: String?, audioPath: String?, on scope: AccessScope,
@@ -12,9 +12,9 @@ import Foundation
 
 /// Posts and deletes comments together with their photo and voice files, so no file is left without its comment.
 @MainActor final class CommentService {
-    private let remote: CommentRemote
+    private let remote: CommentBackend
 
-    init(remote: CommentRemote) { self.remote = remote }
+    init(remote: CommentBackend) { self.remote = remote }
 
     /// The files go to the bucket first, named after the comment; if the comment can't be saved, they are removed
     /// again. `body` is already normalized.

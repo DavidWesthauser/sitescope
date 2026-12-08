@@ -3,7 +3,7 @@ import Foundation
 /// What works offline (T-008): creating rooms and everything inside a room — description, dimensions, status,
 /// image, scan and drawings. `LocalRepository` writes it to the phone and queues the room for sync; the room screens
 /// and the AR screen only talk to this protocol. Creating, renaming and deleting projects and houses, renaming and
-/// deleting rooms, sharing and comments need the network and go through `RemoteStore`.
+/// deleting rooms, sharing and comments need the network and go through `SupabaseService`.
 @MainActor protocol DataRepository: AnyObject {
     func createRoom(_ room: Room) async throws
     /// Dimensions and status (level ≥ 2 on the room).
@@ -24,7 +24,7 @@ import Foundation
 }
 
 /// Accounts and rights (docs/DATABASE_API.md, "Permissions"). These need the network; the server decides.
-@MainActor protocol AccessManagement: AnyObject {
+@MainActor protocol AccessManaging: AnyObject {
     func level(on scope: AccessScope) async throws -> AccessLevel
     func isAdmin() async throws -> Bool
 

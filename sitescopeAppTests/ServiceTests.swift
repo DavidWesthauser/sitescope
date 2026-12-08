@@ -7,7 +7,7 @@ import XCTest
 #endif
 
 /// A storage-bucket and comments table in memory.
-@MainActor final class FakeFiles: CommentRemote {
+@MainActor final class FakeFiles: CommentBackend {
     var files: [String: Data] = [:]
     var comments: [UUID] = []
     var downloads = 0

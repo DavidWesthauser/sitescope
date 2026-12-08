@@ -9,7 +9,7 @@ import Foundation
 ///
 /// Never throws to the caller and never blocks a screen: being offline leaves the queue for the next pass; a change
 /// the server refuses is marked failed with its reason, so the user can retry it.
-@MainActor final class SyncEngine {
+@MainActor final class SyncService {
     private let storage: LocalDataStore
     private let remote: RemoteSyncing
     private let policy: ConflictPolicy

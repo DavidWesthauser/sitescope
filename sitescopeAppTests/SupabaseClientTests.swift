@@ -23,12 +23,12 @@ final class StubProtocol: URLProtocol {
     }
     override func stopLoading() {}
 }
-@MainActor final class BackendTests: XCTestCase {
-    func backend(_ handler: @escaping (URLRequest) throws -> (Int, Data)) -> Backend {
+@MainActor final class SupabaseClientTests: XCTestCase {
+    func backend(_ handler: @escaping (URLRequest) throws -> (Int, Data)) -> SupabaseClient {
         StubProtocol.handler = handler
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubProtocol.self]
-        return Backend(
+        return SupabaseClient(
             config: Configuration(url: URL(string: "https://fixture.invalid")!, key: "public-fixture"),
             urlSession: URLSession(configuration: config), persistSession: false)
     }
@@ -39,13 +39,13 @@ final class StubProtocol: URLProtocol {
                 expires_at: Date().timeIntervalSince1970 + 3600, user: User(id: UUID(), email: "fixture@example.test")))
     }
     /// Signs in through the stub and returns a remote store on the same backend.
-    func signedIn(_ handler: @escaping (URLRequest) throws -> (Int, Data)) async throws -> RemoteStore {
+    func signedIn(_ handler: @escaping (URLRequest) throws -> (Int, Data)) async throws -> SupabaseService {
         let auth = try authData()
         let backend = backend { request in
             request.url!.path.contains("/auth/") ? (200, auth) : try handler(request)
         }
         _ = try await backend.authenticate(email: "fixture@example.test", password: "password", register: false)
-        return RemoteStore(backend: backend)
+        return SupabaseService(backend: backend)
     }
 
     func testSignedInReadsSendKeyAndTokenAndReturnRows() async throws {
