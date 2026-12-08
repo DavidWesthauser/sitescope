@@ -21,41 +21,86 @@ public struct SurfacePatch: Codable, Equatable, Identifiable, Sendable {
     public var worldVertices: [SIMD3<Float>] { vertices.map { (pose.matrix * SIMD4($0.vector, 1)).xyz } }
 }
 
-/// What the scan has found of the room itself: a floor and enough walls. Checked strictly before a scan may be
-/// saved, because recognition and the 3D model are only as good as these.
+/// What the scan has found of the room itself: the floor, and walls all around. Rooms have any number of walls, so
+/// walls are checked by how much of the view around the room they close: twelve 30-degree sectors seen from where
+/// the scan started, each closed by a wall that was swept high enough. Doors, windows and furniture leave gaps,
+/// so three quarters is enough. What is missing becomes the `target` the guide points at.
 public struct ScanChecklist: Equatable, Sendable {
-    public static let requiredWalls = 3
-    /// A wall counts once this much of it was seen: a metre wide and swept from the floor well up (m).
-    public static let wallWidth: Float = 1
-    public static let wallHeight: Float = 1.5
+    public static let sectors = 12
+    /// Share of the sectors that must be closed by walls.
+    public static let requiredWallCoverage = 0.75
+    /// A wall closes its sectors once seen this high (swept from low to high) and wide (m).
+    public static let wallHeight: Float = 1.2
+    public static let wallWidth: Float = 0.4
     /// Floor at floor height that must be seen (m²).
     public static let floorArea: Float = 2
+
     /// How much of the floor is captured, 0 to 1.
     public var floorProgress: Double = 0
-    /// Walls seen well enough.
-    public var walls = 0
-    /// How far the best wall that doesn't count yet is, 0 to 1 (0 when there is none).
-    public var wallProgress: Double = 0
-    public var floor: Bool { floorProgress >= 1 }
-    public init() {}
-    public init(surfaces: [SurfacePatch]) {
-        floorProgress = min(1, Double(RoomShell.floorArea(surfaces) / Self.floorArea))
-        var counted = 0
-        var best: Double = 0
-        for wall in RoomShell.wallExtents(surfaces) {
-            let progress = min(Double(wall.width / Self.wallWidth), Double(wall.height / Self.wallHeight))
-            if progress >= 1 { counted += 1 } else { best = max(best, progress) }
-        }
-        walls = counted
-        wallProgress = max(0, best)
+    /// Share of the twelve sectors closed by walls, 0 to 1.
+    public var wallCoverage: Double = 0
+    /// Where to look next for the walls: a wall seen but not swept high enough, else the middle of the largest
+    /// gap, 2 m out. Nil once the walls are complete.
+    public var target: Target?
+
+    public struct Target: Equatable, Sendable {
+        public enum Kind: Equatable, Sendable { case sweepUp, findWall }
+        public var kind: Kind
+        public var point: SIMD3<Float>
     }
-    public var complete: Bool { floor && walls >= Self.requiredWalls }
+
+    public var floor: Bool { floorProgress >= 1 }
+    public var wallsComplete: Bool { wallCoverage >= Self.requiredWallCoverage }
+    public var complete: Bool { floor && wallsComplete }
+
+    public init() {}
+    /// `center` is where the scan started (x, y, z); the sectors are counted around it.
+    public init(surfaces: [SurfacePatch], center: SIMD3<Float>) {
+        floorProgress = min(1, Double(RoomShell.floorArea(surfaces) / Self.floorArea))
+        let segments = RoomShell.wallSegments(surfaces)
+        let plan = SIMD2(center.x, center.z)
+        var closed = Array(repeating: false, count: Self.sectors)
+        var partial: [(segment: RoomShell.WallSegment, sector: Int)] = []
+        for segment in segments where segment.width >= Self.wallWidth {
+            let swept = segment.height >= Self.wallHeight
+            let steps = max(1, Int(segment.width / 0.05))
+            for step in 0...steps {
+                let point = segment.start + (segment.end - segment.start) * Float(step) / Float(steps)
+                let sector = Self.sector(of: point - plan)
+                if swept { closed[sector] = true } else { partial.append((segment, sector)) }
+            }
+        }
+        wallCoverage = Double(closed.filter { $0 }.count) / Double(Self.sectors)
+        guard !wallsComplete else { return }
+        // A wall already found but not swept high enough is the quickest fix.
+        if let open = partial.first(where: { !closed[$0.sector] }) {
+            target = Target(kind: .sweepUp, point: open.segment.middle)
+            return
+        }
+        // Otherwise the middle of the largest run of open sectors (they wrap around).
+        var best: (start: Int, length: Int)?
+        for start in 0..<Self.sectors where !closed[start] && closed[(start + Self.sectors - 1) % Self.sectors] {
+            var length = 0
+            while length < Self.sectors && !closed[(start + length) % Self.sectors] { length += 1 }
+            if best.map({ length > $0.length }) ?? true { best = (start, length) }
+        }
+        let run = best ?? (0, Self.sectors)
+        let middle = (Float(run.start) + Float(run.length) / 2) * 2 * .pi / Float(Self.sectors) - .pi
+        target = Target(
+            kind: .findWall, point: SIMD3(center.x + 2 * sin(middle), center.y, center.z + 2 * cos(middle)))
+    }
+
+    /// The sector of a horizontal direction, with yaw = atan2(x, z) as everywhere in scanning.
+    static func sector(of direction: SIMD2<Float>) -> Int {
+        let yaw = atan2(direction.x, direction.y)
+        return min(Self.sectors - 1, max(0, Int((yaw + .pi) / (2 * .pi) * Float(Self.sectors))))
+    }
 }
 
 /// The one thing to do next while scanning, in the order a good scan needs them.
 public enum ScanStep: Equatable, Sendable {
     case startMoving, findDetail, floor
-    case walls(found: Int)
+    case walls
     case positions(visited: Int)
     case directions, holdStill, mapping
     case ready
@@ -76,6 +121,8 @@ public struct ScanProgress: Equatable, Sendable {
     public var renderingReduced = false
     /// Floor and walls found among all surfaces detected so far (not only the ones drawn).
     public var checklist = ScanChecklist()
+    /// The turn from where the camera looks to the checklist's target (radians, positive = left), rounded to 5°.
+    public var targetTurn: Float?
     /// ARKit's best mapping state (`.mapped`), which recognition needs; `mapReady` also accepts `.extending`.
     public var mapComplete = false
     public init() {}
@@ -99,7 +146,7 @@ public struct ScanProgress: Equatable, Sendable {
     public var stepProgress: Double? {
         switch nextStep {
         case .floor: return checklist.floorProgress
-        case .walls: return checklist.wallProgress
+        case .walls: return min(1, checklist.wallCoverage / ScanChecklist.requiredWallCoverage)
         case .directions:
             return coverage.directionProgress.enumerated().filter { !coverage.headings.contains($0.offset) }
                 .map(\.element).max()
@@ -112,7 +159,7 @@ public struct ScanProgress: Equatable, Sendable {
         // Flat walls and floors have few feature points, yet they are what the scan captures; ARKit reports real
         // tracking trouble itself. Detail matters for the saved map, so it is asked for last, before finishing.
         if !checklist.floor { return .floor }
-        if checklist.walls < ScanChecklist.requiredWalls { return .walls(found: checklist.walls) }
+        if !checklist.wallsComplete { return .walls }
         if coverage.positions.count < 3 { return .positions(visited: coverage.positions.count) }
         if coverage.headings.count < 4 { return .directions }
         if !mapReady || !mapComplete { return .mapping }

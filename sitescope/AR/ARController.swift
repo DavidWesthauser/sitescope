@@ -76,7 +76,7 @@ struct FrozenDrawingFrame {
     /// Where the scan started (camera position at the first normal tracking), the centre of the direction markers.
     var scanOrigin: SIMD3<Float>?
     var scanGuides: AnchorEntity?
-    var scanGuideHeadings: Set<Int>?
+    var scanGuideKey: [Int]?
     var surfaceEntities: [UUID: AnchorEntity] = [:]
     var surfaceStability: [UUID: SurfaceStability] = [:]
     var placementStability: [UUID: SurfaceStability] = [:]
@@ -373,12 +373,22 @@ struct FrozenDrawingFrame {
             progress.featureCount = min(features, ScanProgress.minimumFeatureCount)
             progress.detailLevel = ScanProgress.detailLevel(featureCount: features)
             progress.mapComplete = frame.worldMappingStatus == .mapped
+            let cameraPosition = frame.camera.transform.columns.3.xyz
+            if mode == .mapping, normal, scanOrigin == nil { scanOrigin = cameraPosition }
             if mode == .mapping && frame.timestamp - lastChecklistUpdate >= 1 {
-                checklist = ScanChecklist(surfaces: Array(detectedSurfaces.values))
+                checklist = ScanChecklist(
+                    surfaces: Array(detectedSurfaces.values), center: scanOrigin ?? cameraPosition)
                 lastChecklistUpdate = frame.timestamp
             }
             progress.checklist = checklist
-            if mode == .mapping, normal, scanOrigin == nil { scanOrigin = frame.camera.transform.columns.3.xyz }
+            if let target = checklist.target {
+                // Rounded to 5° so the arrow doesn't republish the screen for every small wobble.
+                let want = atan2(target.point.x - cameraPosition.x, target.point.z - cameraPosition.z)
+                let have = atan2(-frame.camera.transform.columns.2.x, -frame.camera.transform.columns.2.z)
+                var turn = (want - have).truncatingRemainder(dividingBy: 2 * .pi)
+                if turn > .pi { turn -= 2 * .pi } else if turn < -.pi { turn += 2 * .pi }
+                progress.targetTurn = (turn / (.pi / 36)).rounded() * (.pi / 36)
+            }
             let visible = ScanRenderingBudget.visiblePatches(
                 Array(detectedSurfaces.values), camera: frame.camera.transform.columns.3.xyz,
                 maximum: renderingReduced ? 12 : 24)

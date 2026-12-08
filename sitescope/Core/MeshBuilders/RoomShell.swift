@@ -73,9 +73,23 @@ public enum RoomShell {
         return result
     }
 
-    /// The walls the surfaces show, fragments of one wall merged: how wide and how high each has been seen.
-    public static func wallExtents(_ surfaces: [SurfacePatch]) -> [(width: Float, height: Float)] {
-        mergeWalls(surfaces.filter(\.vertical).compactMap(wall)).map { ($0.width, $0.height) }
+    /// A wall on the floor plan, fragments merged: its ends (x, z), and how low and high it has been seen.
+    public struct WallSegment: Equatable, Sendable {
+        public var start: SIMD2<Float>
+        public var end: SIMD2<Float>
+        public var bottom: Float
+        public var top: Float
+        public var width: Float { simd_distance(start, end) }
+        public var height: Float { top - bottom }
+        public var middle: SIMD3<Float> { SIMD3((start.x + end.x) / 2, (bottom + top) / 2, (start.y + end.y) / 2) }
+    }
+    public static func wallSegments(_ surfaces: [SurfacePatch]) -> [WallSegment] {
+        mergeWalls(surfaces.filter(\.vertical).compactMap(wall)).map { wall in
+            let base = wall.normal * wall.offset
+            let a = base + wall.along * wall.lower
+            let b = base + wall.along * wall.upper
+            return WallSegment(start: SIMD2(a.x, a.z), end: SIMD2(b.x, b.z), bottom: wall.bottom, top: wall.top)
+        }
     }
     /// The area of horizontal surfaces at floor height (within 15 cm of `floorHeight`), in m².
     public static func floorArea(_ surfaces: [SurfacePatch]) -> Float {

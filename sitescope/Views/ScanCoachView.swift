@@ -12,7 +12,8 @@ struct ScanCoachView: View {
     var body: some View {
         VStack(spacing: 16) {
             Spacer(minLength: 0)
-            ScanGuideArrow(step: step, coverage: progress.coverage, yaw: progress.cameraYaw)
+            ScanGuideArrow(
+                step: step, coverage: progress.coverage, yaw: progress.cameraYaw, targetTurn: progress.targetTurn)
             Spacer(minLength: 0)
             card
         }
@@ -75,7 +76,7 @@ struct ScanCoachView: View {
     private func progressLabel(_ next: ScanStep) -> LocalizedStringKey? {
         switch next {
         case .floor: return "Floor – stay until full"
-        case .walls: return "This wall – stay until full"
+        case .walls: return "Walls around the room"
         case .directions: return "This direction – hold until full"
         default: return nil
         }
@@ -91,7 +92,8 @@ struct ScanCoachView: View {
             case .startMoving: return "Move to begin"
             case .findDetail: return "Point at a detailed corner"
             case .floor: return "Scan the floor"
-            case .walls(let found): return "Scan the walls · \(found) of \(ScanChecklist.requiredWalls)"
+            case .walls:
+                return progress.checklist.target?.kind == .sweepUp ? "Sweep this wall up" : "Find the next wall"
             case .positions(let visited): return "Change your spot · \(visited) of 3"
             case .directions: return "Look all around · \(progress.coverage.headings.count) of 4"
             case .mapping: return "Connect the room"
@@ -116,8 +118,9 @@ struct ScanCoachView: View {
                 return
                     "Tilt the iPhone down at the floor about a metre ahead and sweep slowly left and right until it is coloured blue."
             case .walls:
-                return
-                    "Stand 1–2 m from a wall and sweep slowly along where it meets the floor, then up to the ceiling and into the corner. A plain wall alone is hard to see; its edges, sockets and pictures make it findable. Found walls turn green."
+                return progress.checklist.target?.kind == .sweepUp
+                    ? "Turn to the orange marker. This wall was only seen low down: sweep slowly from the floor up to the ceiling until it turns green."
+                    : "Turn to the orange marker: there is no wall there yet. Sweep slowly along where it meets the floor, then up to the ceiling and into the corners. Edges, sockets and pictures make a plain wall findable."
             case .positions:
                 return
                     "Walk at least half a metre, for example to another corner of the room, and stop there for a moment."
@@ -139,6 +142,8 @@ private struct ScanGuideArrow: View {
     let step: ScanCoachView.Step
     let coverage: ScanCoverage
     let yaw: Float
+    /// The turn toward what the walls still lack (`ScanChecklist.target`).
+    let targetTurn: Float?
     @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 76
 
     var body: some View {
@@ -155,23 +160,27 @@ private struct ScanGuideArrow: View {
     }
 
     private var turn: Float? {
-        guard case .scan(.directions) = step else { return nil }
-        return coverage.turnToMissingDirection(fromYaw: yaw)
+        switch step {
+        case .scan(.directions): return coverage.turnToMissingDirection(fromYaw: yaw)
+        case .scan(.walls): return targetTurn
+        default: return nil
+        }
     }
 
     @ViewBuilder private var symbol: some View {
         switch step {
-        case .scan(.directions):
+        case .scan(.directions), .scan(.walls):
             if let turn, abs(turn) > ScanGuideArrow.holdAngle {
                 // Up is straight ahead; a left turn (positive) tilts the arrow left.
                 Image(systemName: "arrow.up.circle.fill")
                     .rotationEffect(.radians(Double(-turn)))
                     .animation(.easeOut(duration: 0.2), value: turn)
+            } else if case .scan(.walls) = step {
+                Image(systemName: "arrow.up.and.down.circle.fill").symbolEffect(.pulse)
             } else {
                 Image(systemName: "checkmark.circle.fill").symbolEffect(.pulse)
             }
         case .scan(.floor): Image(systemName: "arrow.down.circle.fill").symbolEffect(.bounce, options: .repeating)
-        case .scan(.walls): Image(systemName: "arrow.up.and.down.circle.fill").symbolEffect(.pulse)
         case .scan(.positions): Image(systemName: "figure.walk.circle.fill").symbolEffect(.pulse)
         case .scan(.findDetail): Image(systemName: "viewfinder.circle.fill").symbolEffect(.pulse)
         case .scan(.mapping): Image(systemName: "arrow.uturn.backward.circle.fill").symbolEffect(.pulse)
@@ -184,14 +193,16 @@ private struct ScanGuideArrow: View {
 
     private var caption: LocalizedStringKey? {
         switch step {
-        case .scan(.directions):
+        case .scan(.directions), .scan(.walls):
             guard let turn else { return nil }
             let degrees = Int((abs(turn) * 180 / .pi / 5).rounded() * 5)
-            if abs(turn) <= ScanGuideArrow.holdAngle { return "Hold still here" }
+            if abs(turn) <= ScanGuideArrow.holdAngle {
+                if case .scan(.walls) = step { return "Floor to ceiling" }
+                return "Hold still here"
+            }
             if degrees > 135 { return "Turn around" }
             return turn > 0 ? "Turn left · \(degrees)°" : "Turn right · \(degrees)°"
         case .scan(.floor): return "Down to the floor"
-        case .scan(.walls): return "Floor to ceiling"
         default: return nil
         }
     }
@@ -225,8 +236,8 @@ private struct ScanStepsBar: View {
         return [
             Item(title: "Floor", symbol: "square.bottomthird.inset.filled", done: list.floor),
             Item(
-                title: "Walls \(min(list.walls, ScanChecklist.requiredWalls))/\(ScanChecklist.requiredWalls)",
-                symbol: "rectangle.portrait", done: list.walls >= ScanChecklist.requiredWalls),
+                title: "Walls \(Int(min(1, list.wallCoverage / ScanChecklist.requiredWallCoverage) * 100))%",
+                symbol: "rectangle.portrait", done: list.wallsComplete),
             Item(
                 title: "Spots \(min(coverage.positions.count, 3))/3", symbol: "figure.walk",
                 done: coverage.positions.count >= 3),

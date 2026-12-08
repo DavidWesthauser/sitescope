@@ -315,9 +315,7 @@ struct ARScreen: View {
                             LabeledContent("Floor", value: (ar.scan.checklist.floor ? "Found" : "Missing").localized)
                             LabeledContent(
                                 "Walls",
-                                value: String(
-                                    format: "%lld of %lld".localized, ar.scan.checklist.walls,
-                                    ScanChecklist.requiredWalls))
+                                value: ar.scan.checklist.wallCoverage.formatted(.percent.precision(.fractionLength(0))))
                             LabeledContent("Room map", value: (ar.scan.mapComplete ? "Ready" : "Building").localized)
                             LabeledContent(
                                 "Directions",

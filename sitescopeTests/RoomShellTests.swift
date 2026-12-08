@@ -91,50 +91,72 @@ final class RoomShellTests: XCTestCase {
 }
 
 final class ScanChecklistTests: XCTestCase {
-    func testFloorAndWallsAreCountedStrictly() throws {
-        func patch(_ pose: simd_float4x4, w: Float, d: Float, vertical: Bool) throws -> SurfacePatch {
-            SurfacePatch(
-                id: UUID(), pose: try Pose(pose),
-                vertices: [Point3(.zero), Point3(SIMD3(w, 0, 0)), Point3(SIMD3(w, 0, d)), Point3(SIMD3(0, 0, d))],
-                vertical: vertical)
-        }
-        // Walls facing +z, +x and -z (plane-local y is the normal).
-        func wall(normal: SIMD3<Float>, at origin: SIMD3<Float>, width: Float) throws -> SurfacePatch {
-            let along = SIMD3<Float>(-normal.z, 0, normal.x)
-            let m = simd_float4x4(
-                columns: (
-                    SIMD4(along, 0), SIMD4(normal, 0), SIMD4(simd_cross(along, normal), 0), SIMD4(origin, 1)
-                ))
-            return try patch(m, w: width, d: 2, vertical: true)
-        }
-        let smallFloor = try patch(matrix_identity_float4x4, w: 1, d: 1, vertical: false)
-        let partial = ScanChecklist(surfaces: [smallFloor])
-        XCTAssertFalse(partial.floor, "1 m² of floor is not enough yet")
-        XCTAssertEqual(partial.floorProgress, 0.5, accuracy: 0.001)
-        let floor = try patch(matrix_identity_float4x4, w: 1.5, d: 1.5, vertical: false)
-        let walls = [
-            try wall(normal: SIMD3(0, 0, 1), at: .zero, width: 2),
-            // A second fragment of the same wall counts once.
-            // (Along a +z wall is -x: the first spans x 0…-2, this one -1.8…-2.8.)
-            try wall(normal: SIMD3(0, 0, 1), at: SIMD3(-1.8, 0, 0.03), width: 1),
-            try wall(normal: SIMD3(1, 0, 0), at: SIMD3(0, 0, 3), width: 2),
-            // A door frame is not a wall.
-            try wall(normal: SIMD3(0, 0, -1), at: SIMD3(2, 0, 3), width: 0.3),
+    private func patch(_ pose: simd_float4x4, w: Float, d: Float, vertical: Bool) throws -> SurfacePatch {
+        SurfacePatch(
+            id: UUID(), pose: try Pose(pose),
+            vertices: [Point3(.zero), Point3(SIMD3(w, 0, 0)), Point3(SIMD3(w, 0, d)), Point3(SIMD3(0, 0, d))],
+            vertical: vertical)
+    }
+    /// A wall `height` high from y = 0, starting at `origin` and running `width` along the plane-local x.
+    private func wall(normal: SIMD3<Float>, at origin: SIMD3<Float>, width: Float, height: Float = 2) throws
+        -> SurfacePatch
+    {
+        let along = SIMD3<Float>(-normal.z, 0, normal.x)
+        let m = simd_float4x4(
+            columns: (SIMD4(along, 0), SIMD4(normal, 0), SIMD4(simd_cross(along, normal), 0), SIMD4(origin, 1)))
+        return try patch(m, w: width, d: height, vertical: true)
+    }
+    /// The four walls of a 4 × 4 m room around the origin, each facing inward.
+    private func room() throws -> [SurfacePatch] {
+        [
+            try wall(normal: SIMD3(0, 0, -1), at: SIMD3(-2, 0, 2), width: 4),  // North, z = 2.
+            try wall(normal: SIMD3(0, 0, 1), at: SIMD3(2, 0, -2), width: 4),  // South, z = -2.
+            try wall(normal: SIMD3(-1, 0, 0), at: SIMD3(2, 0, 2), width: 4),  // East, x = 2.
+            try wall(normal: SIMD3(1, 0, 0), at: SIMD3(-2, 0, -2), width: 4),  // West, x = -2.
         ]
-        var list = ScanChecklist(surfaces: [floor] + walls)
-        XCTAssertTrue(list.floor)
-        XCTAssertEqual(list.walls, 2)
-        XCTAssertEqual(list.wallProgress, 0.3, accuracy: 0.001, "The door frame is the best unfinished wall")
-        XCTAssertFalse(list.complete)
-        // A wide wall seen only 1 m high doesn't count yet: sweep up first.
-        let low = try patch(
-            simd_float4x4(
-                columns: (SIMD4(-1, 0, 0, 0), SIMD4(0, 0, -1, 0), SIMD4(0, -1, 0, 0), SIMD4(2, 1, 5, 1))),
-            w: 2, d: 1, vertical: true)
-        XCTAssertEqual(ScanChecklist(surfaces: [floor] + walls + [low]).walls, 2)
-        list = ScanChecklist(
-            surfaces: [floor] + walls + [try wall(normal: SIMD3(0, 0, -1), at: SIMD3(2, 0, 3), width: 1.5)])
-        XCTAssertEqual(list.walls, 3)
-        XCTAssertTrue(list.complete)
+    }
+
+    func testFloorNeedsTwoSquareMetres() throws {
+        let small = ScanChecklist(
+            surfaces: [try patch(matrix_identity_float4x4, w: 1, d: 1, vertical: false)], center: .zero)
+        XCTAssertFalse(small.floor)
+        XCTAssertEqual(small.floorProgress, 0.5, accuracy: 0.001)
+        XCTAssertTrue(
+            ScanChecklist(
+                surfaces: [try patch(matrix_identity_float4x4, w: 1.5, d: 1.5, vertical: false)], center: .zero
+            )
+            .floor)
+    }
+
+    func testWallsAllAroundCloseTheRoomWhateverTheirNumber() throws {
+        let floor = try patch(matrix_identity_float4x4, w: 1.5, d: 1.5, vertical: false)
+        let full = ScanChecklist(surfaces: [floor] + (try room()), center: SIMD3(0, 1.4, 0))
+        XCTAssertEqual(full.wallCoverage, 1, accuracy: 0.001)
+        XCTAssertTrue(full.complete)
+        XCTAssertNil(full.target)
+        // Three of four walls still close most of the view (a missing wall is like a wide opening).
+        let three = ScanChecklist(surfaces: [floor] + Array(try room().prefix(3)), center: SIMD3(0, 1.4, 0))
+        XCTAssertTrue(three.wallsComplete)
+    }
+
+    func testTheGuidePointsAtTheLargestGap() throws {
+        // Only north and east: the gap is south-west, so the target lies there, 2 m out at eye height.
+        let walls = [try room()[0], try room()[2]]
+        let list = ScanChecklist(surfaces: walls, center: SIMD3(0, 1.4, 0))
+        XCTAssertFalse(list.wallsComplete)
+        let target = try XCTUnwrap(list.target)
+        XCTAssertEqual(target.kind, .findWall)
+        XCTAssertLessThan(target.point.x, 0)
+        XCTAssertLessThan(target.point.z, 0)
+        XCTAssertEqual(target.point.y, 1.4, accuracy: 0.001)
+    }
+
+    func testAWallSeenOnlyLowIsTheNextTarget() throws {
+        // North and east done; the south wall seen only 60 cm high: sweep it up first.
+        let low = try wall(normal: SIMD3(0, 0, 1), at: SIMD3(2, 0, -2), width: 4, height: 0.6)
+        let list = ScanChecklist(surfaces: [try room()[0], try room()[2], low], center: .zero)
+        let target = try XCTUnwrap(list.target)
+        XCTAssertEqual(target.kind, .sweepUp)
+        XCTAssertEqual(target.point.z, -2, accuracy: 0.01)
     }
 }

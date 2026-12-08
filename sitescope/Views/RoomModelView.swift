@@ -65,12 +65,17 @@ struct RoomModelView: View {
                             Label("Cleaned Up", systemImage: "cube").tag(false)
                             Label("As Scanned", systemImage: "square.3.layers.3d").tag(true)
                         }
-                        Section("Export") {
-                            Button("3D Model with Photos (USDZ)", systemImage: "cube") { export(model, as: .usdz) }
-                            Button("Mesh Only (OBJ)", systemImage: "square.grid.3x3") { export(model, as: .obj) }
-                        }
                     } label: {
-                        if exporting { ProgressView() } else { Label("More", systemImage: "ellipsis.circle") }
+                        Label("Model", systemImage: asScanned ? "square.3.layers.3d" : "cube")
+                    }
+                    .accessibilityIdentifier("model.mode")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("3D Model with Photos (USDZ)", systemImage: "cube") { export(model, as: .usdz) }
+                        Button("Mesh Only (OBJ)", systemImage: "square.grid.3x3") { export(model, as: .obj) }
+                    } label: {
+                        if exporting { ProgressView() } else { Label("Export", systemImage: "square.and.arrow.up") }
                     }
                     .disabled(exporting)
                     .accessibilityIdentifier("model.export")
