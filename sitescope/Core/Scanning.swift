@@ -25,15 +25,29 @@ public struct SurfacePatch: Codable, Equatable, Identifiable, Sendable {
 /// saved, because recognition and the 3D model are only as good as these.
 public struct ScanChecklist: Equatable, Sendable {
     public static let requiredWalls = 3
-    /// Narrower vertical surfaces are door frames, cupboards or noise, not walls (m).
-    public static let minimumWallWidth: Float = 0.5
-    public static let minimumFloorArea: Float = 0.5
-    public var floor = false
+    /// A wall counts once this much of it was seen: a metre wide and swept from the floor well up (m).
+    public static let wallWidth: Float = 1
+    public static let wallHeight: Float = 1.5
+    /// Floor at floor height that must be seen (m²).
+    public static let floorArea: Float = 2
+    /// How much of the floor is captured, 0 to 1.
+    public var floorProgress: Double = 0
+    /// Walls seen well enough.
     public var walls = 0
+    /// How far the best wall that doesn't count yet is, 0 to 1 (0 when there is none).
+    public var wallProgress: Double = 0
+    public var floor: Bool { floorProgress >= 1 }
     public init() {}
     public init(surfaces: [SurfacePatch]) {
-        floor = surfaces.contains { !$0.vertical && RoomShell.area($0) >= Self.minimumFloorArea }
-        walls = RoomShell.wallCount(surfaces, minimumWidth: Self.minimumWallWidth)
+        floorProgress = min(1, Double(RoomShell.floorArea(surfaces) / Self.floorArea))
+        var counted = 0
+        var best: Double = 0
+        for wall in RoomShell.wallExtents(surfaces) {
+            let progress = min(Double(wall.width / Self.wallWidth), Double(wall.height / Self.wallHeight))
+            if progress >= 1 { counted += 1 } else { best = max(best, progress) }
+        }
+        walls = counted
+        wallProgress = max(0, best)
     }
     public var complete: Bool { floor && walls >= Self.requiredWalls }
 }
@@ -80,6 +94,18 @@ public struct ScanProgress: Equatable, Sendable {
         normalTracking && mapReady && mapComplete && hasUsefulFeatures && stableSeconds >= 2 && !surfaces.isEmpty
             && coverage.ready && checklist.complete
     }
+    /// How far the current step's subject is, 0 to 1, or nil when the step has no measure. The guide stays on a
+    /// subject until this is full.
+    public var stepProgress: Double? {
+        switch nextStep {
+        case .floor: return checklist.floorProgress
+        case .walls: return checklist.wallProgress
+        case .directions:
+            return coverage.directionProgress.enumerated().filter { !coverage.headings.contains($0.offset) }
+                .map(\.element).max()
+        default: return nil
+        }
+    }
     /// The next thing to do, always one: the first unmet requirement in scanning order.
     public var nextStep: ScanStep {
         if !normalTracking { return .startMoving }
@@ -114,10 +140,11 @@ public struct ScanCoverage: Equatable, Sendable {
     private var pendingStart: TimeInterval?
     private var pendingElapsed: TimeInterval = 0
     private var pendingRecorded = false
-    /// How long the camera must hold still facing one direction before that view counts.
-    private static let dwell: TimeInterval = 0.75
+    /// How long the camera must hold still facing one direction before that view counts. Long enough that ARKit
+    /// collects the details of that view, not just a glance.
+    public let dwell: TimeInterval
 
-    public init() {}
+    public init(dwell: TimeInterval = 1.5) { self.dwell = dwell }
     /// Four headings and three well-separated positions are the minimum for a multi-view scan.
     public var ready: Bool { headings.count >= 4 && positions.count >= 3 }
     /// Per-direction progress (0 to 1) for the four 90-degree headings, used to fill the four direction bars.
@@ -125,7 +152,7 @@ public struct ScanCoverage: Equatable, Sendable {
         (0..<4).map { heading in
             if headings.contains(heading) { return 1 }
             guard pendingHeading == heading else { return 0 }
-            return min(1, max(0, pendingElapsed / Self.dwell))
+            return min(1, max(0, pendingElapsed / dwell))
         }
     }
 
@@ -175,8 +202,8 @@ public struct ScanCoverage: Equatable, Sendable {
             pendingRecorded = false
             return
         }
-        pendingElapsed = min(Self.dwell, max(0, time - start))
-        guard pendingElapsed >= Self.dwell, !pendingRecorded else { return }
+        pendingElapsed = min(dwell, max(0, time - start))
+        guard pendingElapsed >= dwell, !pendingRecorded else { return }
         headings.insert(heading)
         let horizontal = SIMD2(position.x, position.z)
         if positions.count < 32

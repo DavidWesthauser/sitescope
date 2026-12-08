@@ -82,7 +82,7 @@ final class SpatialTests: XCTestCase {
         XCTAssertEqual(p.z, 1, accuracy: 0.0001)
     }
     func testCoverageNeedsTranslationAndDifferentDirections() {
-        var coverage = ScanCoverage()
+        var coverage = ScanCoverage(dwell: 0.75)
         for i in 0..<4 {
             let angle = Float(i) * Float.pi / 2 + 0.2
             for offset in [0.0, 0.75] {
@@ -106,7 +106,7 @@ final class SpatialTests: XCTestCase {
             }
         }
         XCTAssertTrue(coverage.ready)
-        var oneDirection = ScanCoverage()
+        var oneDirection = ScanCoverage(dwell: 0.75)
         for (i, x) in [Float(0), 0.6, 1.2].enumerated() {
             for offset in [0.0, 0.75] {
                 oneDirection.observe(
@@ -353,6 +353,7 @@ extension SpatialTests {
     }
     func testScanReadinessRequiresRealSurfacesAndStableTracking() throws {
         var progress = ScanProgress()
+        progress.coverage = ScanCoverage(dwell: 0.75)
         progress.normalTracking = true
         progress.mapReady = true
         progress.stableSeconds = 3
@@ -374,7 +375,7 @@ extension SpatialTests {
         // Strict: a floor, three walls and ARKit's full mapping state, not just any surface.
         XCTAssertFalse(progress.canFinish)
         XCTAssertEqual(progress.nextStep, .floor)
-        progress.checklist.floor = true
+        progress.checklist.floorProgress = 1
         progress.checklist.walls = 2
         XCTAssertEqual(progress.nextStep, .walls(found: 2))
         progress.checklist.walls = 3

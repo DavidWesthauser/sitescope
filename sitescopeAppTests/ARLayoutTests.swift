@@ -35,6 +35,7 @@
                 vertices: [Point3(.zero), Point3(SIMD3(2.4, 0, 0)), Point3(SIMD3(2.4, 0, 2)), Point3(SIMD3(0, 0, 2))],
                 vertical: true)
             var ready = ScanProgress()
+            ready.coverage = ScanCoverage(dwell: 0.75)
             ready.normalTracking = true
             ready.mapReady = true
             ready.stableSeconds = 3
@@ -60,7 +61,7 @@
                 let ar = ARController(room: room, mode: mode)
                 if name == "scan-partial" {
                     var partial = ready
-                    partial.coverage = ScanCoverage()
+                    partial.coverage = ScanCoverage(dwell: 0.75)
                     partial.coverage.observe(position: .zero, forward: SIMD3(0, 0, 1), reliable: true, at: 0)
                     partial.coverage.observe(position: .zero, forward: SIMD3(0, 0, 1), reliable: true, at: 0.375)
                     ar.ready = true

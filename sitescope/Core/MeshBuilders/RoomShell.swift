@@ -20,7 +20,9 @@ public enum RoomShell {
         var lower: Float
         var upper: Float
         var top: Float
+        var bottom: Float
         var width: Float { upper - lower }
+        var height: Float { top - bottom }
         var along: SIMD3<Float> { SIMD3(-normal.z, 0, normal.x) }
     }
 
@@ -71,10 +73,15 @@ public enum RoomShell {
         return result
     }
 
-    /// How many walls the surfaces show: fragments of one wall count once, and walls narrower than
-    /// `minimumWidth` don't count.
-    public static func wallCount(_ surfaces: [SurfacePatch], minimumWidth: Float) -> Int {
-        mergeWalls(surfaces.filter(\.vertical).compactMap(wall)).filter { $0.width >= minimumWidth }.count
+    /// The walls the surfaces show, fragments of one wall merged: how wide and how high each has been seen.
+    public static func wallExtents(_ surfaces: [SurfacePatch]) -> [(width: Float, height: Float)] {
+        mergeWalls(surfaces.filter(\.vertical).compactMap(wall)).map { ($0.width, $0.height) }
+    }
+    /// The area of horizontal surfaces at floor height (within 15 cm of `floorHeight`), in m².
+    public static func floorArea(_ surfaces: [SurfacePatch]) -> Float {
+        let horizontal = surfaces.filter { !$0.vertical }
+        guard let floorY = floorHeight(horizontal) else { return 0 }
+        return horizontal.filter { abs(level(of: $0) - floorY) < 0.15 }.map(area).reduce(0, +)
     }
 
     /// The lowest horizontal surface with enough area; the lowest of all when none is large enough.
@@ -115,14 +122,17 @@ public enum RoomShell {
         var upper = lower
         var offset: Float = 0
         var top = first.y
+        var bottom = first.y
         for point in points {
             let t = simd_dot(point, along)
             lower = min(lower, t)
             upper = max(upper, t)
             offset += simd_dot(point, normal)
             top = max(top, point.y)
+            bottom = min(bottom, point.y)
         }
-        return Wall(normal: normal, offset: offset / Float(points.count), lower: lower, upper: upper, top: top)
+        return Wall(
+            normal: normal, offset: offset / Float(points.count), lower: lower, upper: upper, top: top, bottom: bottom)
     }
 
     /// Joins fragments of one wall: about the same direction (within 12°) and plane (within 15 cm), touching or
@@ -145,7 +155,8 @@ public enum RoomShell {
                     let total = max(a.width + b.width, 0.0001)
                     walls[i] = Wall(
                         normal: a.normal, offset: (a.offset * a.width + b.offset * b.width) / total,
-                        lower: min(a.lower, bLower), upper: max(a.upper, bUpper), top: max(a.top, b.top))
+                        lower: min(a.lower, bLower), upper: max(a.upper, bUpper), top: max(a.top, b.top),
+                        bottom: min(a.bottom, b.bottom))
                     walls.remove(at: j)
                     merged = true
                     break search

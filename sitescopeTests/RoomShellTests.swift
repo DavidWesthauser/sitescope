@@ -107,9 +107,11 @@ final class ScanChecklistTests: XCTestCase {
                 ))
             return try patch(m, w: width, d: 2, vertical: true)
         }
-        let smallFloor = try patch(matrix_identity_float4x4, w: 0.5, d: 0.5, vertical: false)
-        XCTAssertFalse(ScanChecklist(surfaces: [smallFloor]).floor, "0.25 m² is not a floor yet")
-        let floor = try patch(matrix_identity_float4x4, w: 1, d: 1, vertical: false)
+        let smallFloor = try patch(matrix_identity_float4x4, w: 1, d: 1, vertical: false)
+        let partial = ScanChecklist(surfaces: [smallFloor])
+        XCTAssertFalse(partial.floor, "1 m² of floor is not enough yet")
+        XCTAssertEqual(partial.floorProgress, 0.5, accuracy: 0.001)
+        let floor = try patch(matrix_identity_float4x4, w: 1.5, d: 1.5, vertical: false)
         let walls = [
             try wall(normal: SIMD3(0, 0, 1), at: .zero, width: 2),
             // A second fragment of the same wall counts once.
@@ -122,7 +124,14 @@ final class ScanChecklistTests: XCTestCase {
         var list = ScanChecklist(surfaces: [floor] + walls)
         XCTAssertTrue(list.floor)
         XCTAssertEqual(list.walls, 2)
+        XCTAssertEqual(list.wallProgress, 0.3, accuracy: 0.001, "The door frame is the best unfinished wall")
         XCTAssertFalse(list.complete)
+        // A wide wall seen only 1 m high doesn't count yet: sweep up first.
+        let low = try patch(
+            simd_float4x4(
+                columns: (SIMD4(-1, 0, 0, 0), SIMD4(0, 0, -1, 0), SIMD4(0, -1, 0, 0), SIMD4(2, 1, 5, 1))),
+            w: 2, d: 1, vertical: true)
+        XCTAssertEqual(ScanChecklist(surfaces: [floor] + walls + [low]).walls, 2)
         list = ScanChecklist(
             surfaces: [floor] + walls + [try wall(normal: SIMD3(0, 0, -1), at: SIMD3(2, 0, 3), width: 1.5)])
         XCTAssertEqual(list.walls, 3)

@@ -49,6 +49,20 @@ struct ScanCoachView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Scan options and progress")
             }
+            if case .scan(let next) = step, let value = progress.stepProgress, let label = progressLabel(next) {
+                // The guide stays on one subject; the bar shows when it is captured well enough to move on.
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(label)
+                        Spacer()
+                        Text(value, format: .percent.precision(.fractionLength(0))).monospacedDigit()
+                    }
+                    .font(.caption.weight(.semibold))
+                    ProgressView(value: value).tint(.mint)
+                        .animation(.easeOut(duration: 0.3), value: value)
+                }
+                .accessibilityElement(children: .combine)
+            }
             ScanStepsBar(progress: progress)
         }
         .padding(16)
@@ -56,6 +70,15 @@ struct ScanCoachView: View {
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .environment(\.colorScheme, .dark)
         .animation(.easeInOut(duration: 0.25), value: step)
+    }
+
+    private func progressLabel(_ next: ScanStep) -> LocalizedStringKey? {
+        switch next {
+        case .floor: return "Floor – stay until full"
+        case .walls: return "This wall – stay until full"
+        case .directions: return "This direction – hold until full"
+        default: return nil
+        }
     }
 
     private var title: LocalizedStringKey {
