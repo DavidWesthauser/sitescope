@@ -232,7 +232,7 @@ struct ARScreen: View {
     }
     private var drawingTitle: String {
         switch ar.selected?.kind {
-        case .area: return "Marked Area"
+        case .area: return "Shape"
         case .image: return "Photo"
         default: return "Drawing"
         }
@@ -411,7 +411,7 @@ struct ARScreen: View {
                     ar.showSurfaceGuides = scanMore
                 }
                 if ar.tool != .line {
-                    Button(ar.tool == .area ? "Add Corner at Crosshair" : "Place at Crosshair", systemImage: "scope") {
+                    Button("Place at Crosshair", systemImage: "scope") {
                         ar.capture(distance: manualDistance ? Float(distance) : nil)
                     }
                     .disabled(
@@ -512,6 +512,7 @@ struct ARScreen: View {
                             }.padding(.horizontal, 14).frame(minHeight: 44).background(.regularMaterial, in: Capsule())
                         }
                         if ar.tool == .image, ar.draftImage != nil { imageWidthRow }
+                        if ar.tool == .area { shapePicker }
                         hint
                         drawingToolbar
                     }
@@ -547,7 +548,7 @@ struct ARScreen: View {
         if ar.imageLoading { return "Loading photo…" }
         if !ar.trackingNormal { return ar.surfaceTarget }
         switch ar.tool {
-        case .area: return ar.draft.isEmpty ? "Tap the corners of the area" : "Tap the next corner, then save"
+        case .area: return ar.draft.isEmpty ? "Drag on a surface to draw the shape" : "Drag again to redraw it, or save"
         case .image:
             return ar.draftImage == nil ? "Choose a photo" : "Tap a surface to place the photo"
         default:
@@ -555,6 +556,41 @@ struct ARScreen: View {
         }
     }
 
+    /// Rectangle, circle or triangle; the drawn shape changes with it.
+    private var shapePicker: some View {
+        HStack(spacing: 4) {
+            ForEach(DrawingShape.allCases) { shape in
+                let selected = ar.shape == shape
+                Button {
+                    ar.shape = shape
+                } label: {
+                    Image(systemName: Self.symbol(of: shape)).symbolVariant(selected ? .fill : .none)
+                        .font(.title3).frame(width: 52, height: 44)
+                        .background(
+                            selected ? AnyShapeStyle(.tint.opacity(0.25)) : AnyShapeStyle(.clear), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Self.name(of: shape))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("drawing.shape.\(shape.rawValue)")
+            }
+        }
+        .padding(.horizontal, 6).background(.regularMaterial, in: Capsule())
+    }
+    private static func symbol(of shape: DrawingShape) -> String {
+        switch shape {
+        case .rectangle: "rectangle"
+        case .circle: "circle"
+        case .triangle: "triangle"
+        }
+    }
+    private static func name(of shape: DrawingShape) -> LocalizedStringKey {
+        switch shape {
+        case .rectangle: "Rectangle"
+        case .circle: "Circle"
+        case .triangle: "Triangle"
+        }
+    }
     private var imageWidthRow: some View {
         HStack(spacing: 10) {
             if let image = ar.draftImage {
@@ -581,7 +617,7 @@ struct ARScreen: View {
     private var drawingToolbar: some View {
         HStack(spacing: 4) {
             toolButton(.line, title: "Draw", symbol: "scribble")
-            toolButton(.area, title: "Area", symbol: "square.dashed")
+            toolButton(.area, title: "Shape", symbol: "square.on.circle")
             toolButton(.image, title: "Photo", symbol: "photo")
             Divider().frame(height: 28).padding(.horizontal, 4)
             Button {

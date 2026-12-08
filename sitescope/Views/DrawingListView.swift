@@ -41,7 +41,7 @@ struct DrawingListView: View {
     static func name(of kind: AnnotationKind) -> LocalizedStringKey {
         switch kind {
         case .line: "Line"
-        case .area: "Area"
+        case .area: "Shape"
         case .image: "Photo"
         case .arrow: "Arrow"
         case .marker: "Marker"
@@ -51,7 +51,7 @@ struct DrawingListView: View {
     static func symbol(of kind: AnnotationKind) -> String {
         switch kind {
         case .line: "scribble"
-        case .area: "square.dashed"
+        case .area: "square.on.circle"
         case .image: "photo"
         case .arrow: "arrow.up.right"
         case .marker: "mappin"

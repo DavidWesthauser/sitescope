@@ -583,6 +583,7 @@
       }
     },
     "Add Corner at Crosshair" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1161,6 +1162,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle ein Foto"
+          }
+        }
+      }
+    },
+    "Circle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreis"
           }
         }
       }
@@ -2124,6 +2135,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hier ruhig halten"
+          }
+        }
+      }
+    },
+    "Hold the iPhone steady on a scanned area until tracking is normal, then try again." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte das iPhone ruhig auf einen gescannten Bereich, bis das Tracking normal ist, und versuche es erneut."
           }
         }
       }
@@ -3599,6 +3621,16 @@
         }
       }
     },
+    "Rectangle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechteck"
+          }
+        }
+      }
+    },
     "Reduced scan detail" : {
       "localizations" : {
         "de" : {
@@ -4441,6 +4473,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einstellungen"
+          }
+        }
+      }
+    },
+    "Shape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Form"
           }
         }
       }
@@ -5549,6 +5591,16 @@
         }
       }
     },
+    "Triangle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreieck"
+          }
+        }
+      }
+    },
     "Turn around" : {
       "localizations" : {
         "de" : {
@@ -6469,12 +6521,32 @@
         }
       }
     },
-    "Hold the iPhone steady on a scanned area until tracking is normal, then try again." : {
+    "Drag on a surface to draw the shape" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Halte das iPhone ruhig auf einen gescannten Bereich, bis das Tracking normal ist, und versuche es erneut."
+            "value" : "Zum Zeichnen der Form über eine Fläche ziehen"
+          }
+        }
+      }
+    },
+    "Drag again to redraw it, or save" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut ziehen zum Neuzeichnen, oder sichern"
+          }
+        }
+      }
+    },
+    "Drag on a detected surface to draw the shape." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zieh über eine erkannte Fläche, um die Form zu zeichnen."
           }
         }
       }

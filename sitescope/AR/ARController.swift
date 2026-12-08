@@ -68,6 +68,12 @@ struct FrozenDrawingFrame {
     @Published var surfaceTarget = "Find a surface"
     var targetedSurface: UUID? { didSet { if oldValue != targetedSurface { refreshSurfaceColors() } } }
     @Published var tool: AnnotationKind = .line { didSet { renderDraft() } }
+    /// The shape the area tool draws; changing it reshapes the drawn one.
+    @Published var shape: DrawingShape = .rectangle { didSet { reshape() } }
+    /// The drag of the shape being drawn, on the drawing plane (plane-local x, y); `shapeDragging` while a finger
+    /// is down, so a tap places a small shape instead.
+    var shapeDrag: (start: SIMD2<Float>, end: SIMD2<Float>)?
+    var shapeDragging = false
     @Published var showSurfaceGuides = true { didSet { refreshSurfaceVisuals() } }
     var detectedSurfaces: [UUID: SurfacePatch] = [:]
     /// The scan step the user is on; they move on themselves (`ScanStage`).

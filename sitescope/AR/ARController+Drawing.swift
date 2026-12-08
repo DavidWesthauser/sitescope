@@ -83,18 +83,54 @@ extension ARController {
         }
     }
     @objc func dragged(_ recognizer: UIPanGestureRecognizer) {
-        guard mode == .editing, [.line, .arrow].contains(tool) else { return }
+        guard mode == .editing, [.line, .arrow, .area].contains(tool) else { return }
         switch recognizer.state {
         case .began:
             beginStroke()
+            if tool == .area { beginShapeDrag() }
             captureScreenPoint(recognizer.location(in: view), reportMiss: false)
         case .changed: captureScreenPoint(recognizer.location(in: view), reportMiss: false)
         case .ended:
             captureScreenPoint(recognizer.location(in: view), reportMiss: false)
             endStroke()
-        case .cancelled, .failed: endStroke()
+            endShapeDrag()
+        case .cancelled, .failed:
+            endStroke()
+            endShapeDrag()
         default: break
         }
+    }
+    /// A new drag draws a new shape (replacing the one drawn before).
+    func beginShapeDrag() {
+        shapeDragging = true
+        shapeDrag = nil
+    }
+    func endShapeDrag() {
+        guard shapeDragging else { return }
+        shapeDragging = false
+        // The throttled drag may have skipped the last position.
+        renderDraft()
+    }
+    /// Draws the shape for a point on the drawing plane: while dragging, from where the drag started; for a tap,
+    /// a small shape around the point.
+    private func shapePoint(_ point: Point3) {
+        guard let plane = drawingPlane else { return }
+        let local = simd_inverse(plane.matrix) * SIMD4(point.vector, 1)
+        let flat = SIMD2(local.x, local.y)
+        if shapeDragging {
+            shapeDrag = (shapeDrag?.start ?? flat, flat)
+        } else {
+            let half = SIMD2<Float>(repeating: 0.15)
+            shapeDrag = shape == .circle ? (flat, flat + SIMD2(0.15, 0)) : (flat - half, flat + half)
+        }
+        reshape()
+    }
+    /// The draft outline from the current drag and shape, in room coordinates on the drawing plane.
+    func reshape() {
+        guard tool == .area, let plane = drawingPlane, let drag = shapeDrag else { return }
+        guard let outline = shape.outline(from: drag.start, to: drag.end) else { return }
+        draft = outline.map { Point3((plane.matrix * SIMD4($0.x, $0.y, 0, 1)).xyz) }
+        renderDraft(throttled: shapeDragging)
     }
     func beginStroke() { if !lockingView && tool == .line && !lineDraft.isDrawing { lineDraft.begin() } }
     func endStroke() {
@@ -190,9 +226,8 @@ extension ARController {
             lineDraft.append(point)
             draft = lineDraft.points
         case .area:
-            if let previous = draft.last, simd_distance(previous.vector, point.vector) < 0.015 { return }
-            guard draft.count < 128 else { return }
-            draft.append(point)
+            shapePoint(point)
+            return
         }
         renderDraft(throttled: tool == .line && lineDraft.isDrawing)
     }
@@ -323,6 +358,10 @@ extension ARController {
         if tool == .line {
             lineDraft.undo()
             draft = lineDraft.points
+        } else if tool == .area {
+            // A shape is one piece: undo removes it.
+            draft = []
+            shapeDrag = nil
         } else {
             draft.removeLast()
         }
@@ -332,6 +371,7 @@ extension ARController {
     func clearDraft() {
         lineDraft.clear()
         draft = []
+        shapeDrag = nil
         if frozenFrame == nil { drawingPlane = nil }
         if let preview { view.scene.removeAnchor(preview) }
         preview = nil
@@ -361,7 +401,7 @@ extension ARController {
         do { try result.validate(room: room) } catch {
             throw AppError.message(
                 kind == .area
-                    ? "Tap at least three corners on the same surface; the first three must not be on one straight line."
+                    ? "Drag on a detected surface to draw the shape."
                     : (kind == .image
                         ? "Check the image, its size and position on the surface."
                         : "Draw at least one stroke, then lift your finger."))
