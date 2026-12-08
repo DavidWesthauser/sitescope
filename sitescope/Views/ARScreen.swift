@@ -157,7 +157,7 @@ struct ARScreen: View {
             ar.isUnsupported ? "AR Not Available" : "AR guidance",
             isPresented: Binding(get: { ar.error != nil }, set: { if !$0 { ar.error = nil } }),
             actions: { Button("OK") { ar.error = nil } },
-            message: { Text(ar.error ?? "") }
+            message: { Text((ar.error ?? "").localized) }
         )
         .confirmationDialog(
             mode == .mapping
@@ -286,14 +286,15 @@ struct ARScreen: View {
                 }.font(.body).buttonStyle(.plain).shadow(color: .black.opacity(0.5), radius: 3, y: 1)
                 if !ar.scan.canFinish || (ar.ready && ar.trackingIssue != .none) {
                     Label(
-                        scanCoachTitle, systemImage: ar.trackingIssue == .excessiveMotion ? "hand.raised" : "viewfinder"
+                        scanCoachTitle.localized,
+                        systemImage: ar.trackingIssue == .excessiveMotion ? "hand.raised" : "viewfinder"
                     )
                     .font(.subheadline.weight(.medium)).multilineTextAlignment(.center).lineLimit(2).fixedSize(
                         horizontal: false, vertical: true
                     )
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     .background(.ultraThinMaterial, in: Capsule()).frame(maxWidth: 320)
-                    .accessibilityLabel(ar.guidance)
+                    .accessibilityLabel(ar.guidance.localized)
                     .animation(.easeInOut(duration: 0.2), value: scanCoachTitle)
                     ScanDirectionCompass(coverage: ar.scan.coverage, yaw: ar.scan.cameraYaw)
                     if ar.scan.normalTracking && ar.scan.hasUsefulFeatures {
@@ -342,9 +343,9 @@ struct ARScreen: View {
                                 ).font(.footnote)
                             }
                             Text(
-                                ar.trackingIssue == .none
+                                (ar.trackingIssue == .none
                                     ? "Tracking is stable. Continue scanning from overlapping viewpoints."
-                                    : ar.trackingIssue.instruction)
+                                    : ar.trackingIssue.instruction).localized)
                             Button("Restart scan", role: .destructive) { restartingScan = true }
                         }
                         Section("Room recognition") {
@@ -433,10 +434,13 @@ struct ARScreen: View {
 
     private var statusCard: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Label(statusTitle, systemImage: ar.localization.state == .aligned ? "checkmark.circle.fill" : "viewfinder")
-                .font(.subheadline.weight(.semibold))
+            Label(
+                statusTitle.localized,
+                systemImage: ar.localization.state == .aligned ? "checkmark.circle.fill" : "viewfinder"
+            )
+            .font(.subheadline.weight(.semibold))
             if ar.localization.state != .aligned {
-                Text(ar.guidance).font(.caption).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                Text(ar.guidance.localized).font(.caption).lineLimit(3).fixedSize(horizontal: false, vertical: true)
             }
             // Like Apple's relocalization sample, show the saved view right away instead of behind a button.
             if ar.localization.state != .aligned, room.scan_guide_jpeg != nil {
@@ -530,7 +534,7 @@ struct ARScreen: View {
 
     /// One line that says what to do with the chosen tool.
     private var hint: some View {
-        Label(hintText, systemImage: ar.drawingPlane == nil ? "hand.point.up.left" : "lock.fill")
+        Label(hintText.localized, systemImage: ar.drawingPlane == nil ? "hand.point.up.left" : "lock.fill")
             .font(.caption.weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
             .padding(.horizontal, 12).padding(.vertical, 6)
             .background(.regularMaterial, in: Capsule())

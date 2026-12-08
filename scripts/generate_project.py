@@ -37,6 +37,13 @@ for name, folders, product_type in [('sitescope',['sitescope'],'application'),('
         ref = obj('file:'+assets,f'isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = {q(assets)}; sourceTree = SOURCE_ROOT;')
         refs.append(ref)
         resources.append(obj('build:'+assets,f'isa = PBXBuildFile; fileRef = {ref};'))
+        # String Catalog: English source texts with their German translations.
+        # InfoPlist.xcstrings: the permission texts iOS shows (camera, microphone).
+        for strings in ['sitescope/Resources/Localizable.xcstrings', 'sitescope/Resources/InfoPlist.xcstrings']:
+            if not (root/strings).exists(): continue
+            ref = obj('file:'+strings,f'isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = {q(strings)}; sourceTree = SOURCE_ROOT;')
+            refs.append(ref)
+            resources.append(obj('build:'+strings,f'isa = PBXBuildFile; fileRef = {ref};'))
     resource = obj('resources:'+name,'isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ('+','.join(resources)+'); runOnlyForDeploymentPostprocessing = 0;')
     configs=[]
     for config in ['Debug','Release']:
@@ -65,7 +72,7 @@ configs=[]
 for config in ['Debug','Release']:
     configs.append(obj('project:'+config,f'isa = XCBuildConfiguration; name = {config}; buildSettings = {{ SDKROOT = iphoneos; CLANG_ENABLE_MODULES = YES; }};'))
 configlist=obj('projectconfigs','isa = XCConfigurationList; buildConfigurations = ('+','.join(configs)+'); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;')
-obj('project',f'isa = PBXProject; attributes = {{ BuildIndependentTargetsInParallel = YES; LastUpgradeCheck = 2700; }}; buildConfigurationList = {configlist}; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en,Base); mainGroup = {group}; productRefGroup = {productgroup}; projectDirPath = ""; projectRoot = ""; targets = ('+','.join(targets)+');')
+obj('project',f'isa = PBXProject; attributes = {{ BuildIndependentTargetsInParallel = YES; LastUpgradeCheck = 2700; }}; buildConfigurationList = {configlist}; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en,de,Base); mainGroup = {group}; productRefGroup = {productgroup}; projectDirPath = ""; projectRoot = ""; targets = ('+','.join(targets)+');')
 project=root/'sitescope.xcodeproj'; project.mkdir(exist_ok=True)
 (project/'project.pbxproj').write_text('// !$*UTF8*$!\n{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {\n'+'\n'.join(objects)+f'\n}}; rootObject = {uid("project")}; }}\n')
 schemes=project/'xcshareddata/xcschemes'; schemes.mkdir(parents=True,exist_ok=True)

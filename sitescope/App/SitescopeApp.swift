@@ -33,7 +33,7 @@ import UIKit
             ) {
                 Button("OK") { store.error = nil }
             } message: {
-                Text(store.error ?? "")
+                Text((store.error ?? "").localized)
             }
             // Coming back to the app uploads what waited and fetches what others changed (T-008).
             .onChange(of: scenePhase) { _, phase in

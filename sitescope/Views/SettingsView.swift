@@ -51,7 +51,8 @@ struct SettingsView: View {
                 Text("Sync")
             } footer: {
                 Text(
-                    store.syncProblem ?? "Changes are saved on this iPhone first and upload when you’re online.")
+                    (store.syncProblem ?? "Changes are saved on this iPhone first and upload when you’re online.")
+                        .localized)
             }
             if !store.failedItems.isEmpty {
                 Section {
@@ -75,8 +76,18 @@ struct SettingsView: View {
             }
             SyncNoticesSection()
             Section("General") {
+                NavigationLink {
+                    LanguageSettingsView()
+                } label: {
+                    LabeledContent {
+                        Text(verbatim: LanguageSettingsModel().current?.nativeName ?? "")
+                    } label: {
+                        Label("Language", systemImage: "globe")
+                    }
+                }
+                .accessibilityIdentifier("settings.language")
                 Picker(selection: $appearance) {
-                    ForEach(AppearancePreference.allCases) { Text($0.label).tag($0) }
+                    ForEach(AppearancePreference.allCases) { Text($0.label.localized).tag($0) }
                 } label: {
                     Label("Appearance", systemImage: "circle.lefthalf.filled")
                 }.accessibilityIdentifier("settings.appearance")

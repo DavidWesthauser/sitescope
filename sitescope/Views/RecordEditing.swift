@@ -67,7 +67,7 @@ struct NameEditSection: View {
     var body: some View {
         if editMode?.wrappedValue == .active {
             Section {
-                TextField(placeholder, text: $draft)
+                TextField(placeholder.localized, text: $draft)
                     .font(.title3.weight(.semibold))
                     .textInputAutocapitalization(.words)
                     .submitLabel(.done)
@@ -106,5 +106,6 @@ extension View {
 
 /// "1 room", "3 rooms": counts in summaries and row subtitles.
 func counted(_ count: Int, _ noun: String) -> String {
-    count == 1 ? "1 \(noun)" : "\(count) \(noun)s"
+    // The catalog has "1 room" and "%lld rooms" for every noun used, so other languages can inflect it.
+    count == 1 ? "1 \(noun)".localized : String(format: "%lld \(noun)s".localized, count)
 }

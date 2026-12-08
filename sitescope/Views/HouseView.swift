@@ -119,6 +119,6 @@ struct HouseView: View {
         let scan =
             room.map_path == nil
             ? "Not scanned" : counted(store.annotations.filter { $0.room_id == room.id }.count, "drawing")
-        return "\(room.status.label) · \(scan)"
+        return "\(room.status.label.localized) · \(scan)"
     }
 }

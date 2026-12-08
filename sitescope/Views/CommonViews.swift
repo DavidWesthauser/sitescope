@@ -18,8 +18,8 @@ struct NamePrompt: ViewModifier {
     @State private var text = ""
 
     func body(content: Content) -> some View {
-        content.alert(title, isPresented: $isPresented) {
-            TextField(placeholder, text: $text).textInputAutocapitalization(.words)
+        content.alert(title.localized, isPresented: $isPresented) {
+            TextField(placeholder.localized, text: $text).textInputAutocapitalization(.words)
             Button("Create") { save(text) }.disabled(DisplayName.normalized(text) == nil)
             Button("Cancel", role: .cancel) {}
         }
@@ -53,17 +53,18 @@ struct DeleteSection: View {
         // HIG (Buttons, Action sheets): keep the destructive action apart from safe ones and confirm it, because
         // it can't be undone.
         Section {
-            Button(title, role: .destructive) { confirming = true }
+            Button(title.localized, role: .destructive) { confirming = true }
                 .disabled(!enabled)
                 .accessibilityIdentifier(identifier)
                 .confirmationDialog("Delete “\(name)”?", isPresented: $confirming, titleVisibility: .visible) {
-                    Button(title, role: .destructive, action: delete).accessibilityIdentifier("\(identifier).confirm")
+                    Button(title.localized, role: .destructive, action: delete).accessibilityIdentifier(
+                        "\(identifier).confirm")
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text(message + " This can’t be undone.")
+                    Text(message.localized + " " + "This can’t be undone.".localized)
                 }
         } footer: {
-            Text(footer)
+            Text(footer.localized)
         }
     }
 }
@@ -232,7 +233,7 @@ struct DescriptionSection: View {
     var body: some View {
         Section {
             if editable {
-                TextField(placeholder, text: $draft, axis: .vertical)
+                TextField(placeholder.localized, text: $draft, axis: .vertical)
                     .lineLimit(3...12)
                     .focused($editing)
                     .accessibilityIdentifier(identifier)
@@ -254,7 +255,7 @@ struct DescriptionSection: View {
         } header: {
             Text("Description")
         } footer: {
-            if let footer { Text(footer) }
+            if let footer { Text(footer.localized) }
         }
     }
 
@@ -308,7 +309,7 @@ struct RecordRow: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                    Text(subtitle.localized).font(.subheadline).foregroundStyle(.secondary)
                 }
             } icon: {
                 if let data = scope.flatMap(store.image(of:)), let image = UIImage(data: data) {

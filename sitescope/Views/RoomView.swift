@@ -113,13 +113,13 @@ struct RoomView: View {
                 DimensionField(title: "Width", text: $width, focus: $editingDimension)
                 DimensionField(title: "Height", text: $height, focus: $editingDimension)
                 Picker("Status", selection: $status) {
-                    ForEach(RoomStatus.allCases) { Text($0.label).tag($0) }
+                    ForEach(RoomStatus.allCases) { Text($0.label.localized).tag($0) }
                 }.accessibilityIdentifier("room.status")
             } else {
                 LabeledContent("Length", value: Self.metres(room.length))
                 LabeledContent("Width", value: Self.metres(room.width))
                 LabeledContent("Height", value: Self.metres(room.height))
-                LabeledContent("Status", value: room.status.label)
+                LabeledContent("Status", value: room.status.label.localized)
             }
             LabeledContent("Area", value: area(room).map { "\(Self.number($0)) m²" } ?? "–")
         } header: {
