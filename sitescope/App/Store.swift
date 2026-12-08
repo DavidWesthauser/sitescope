@@ -511,14 +511,47 @@ import SwiftUI
     func comments(on scope: AccessScope) async throws -> [Comment] {
         try await requireOnline().comments(on: scope)
     }
-    func addComment(_ text: String, on scope: AccessScope, replyingTo parent: Comment? = nil) async throws {
-        guard let body = CommentRules.normalized(text) else {
+    /// Posts text, a photo (JPEG) and/or a voice message (M4A). The files go to the bucket first, named after the
+    /// comment; if the comment can't be saved, they are removed again.
+    func addComment(
+        _ text: String, photo: Data? = nil, voice: Data? = nil, on scope: AccessScope,
+        replyingTo parent: Comment? = nil
+    ) async throws {
+        let hasAttachment = photo != nil || voice != nil
+        guard CommentRules.canPost(text, hasAttachment: hasAttachment) else {
             throw AppError.message("Write between 1 and \(CommentRules.maximumLength) characters.")
         }
-        try await requireOnline().addComment(body, on: scope, replyingTo: parent?.id)
+        let remote = try requireOnline()
+        let id = UUID()
+        var uploaded: [String] = []
+        do {
+            var paths: [CommentAttachment: String] = [:]
+            for (kind, data) in [(CommentAttachment.photo, photo), (.voice, voice)] {
+                guard let data else { continue }
+                let path = StoragePaths.commentFile(scope, comment: id, kind: kind)
+                try await remote.upload(path: path, data: data, type: kind.contentType, overwrite: false)
+                uploaded.append(path)
+                paths[kind] = path
+            }
+            try await remote.addComment(
+                id: id, body: CommentRules.normalized(text), imagePath: paths[.photo], audioPath: paths[.voice],
+                on: scope, replyingTo: parent?.id)
+        } catch {
+            for path in uploaded { try? await remote.deleteFile(path: path) }
+            throw error
+        }
     }
+    /// Removes the comment's files first: once the row is gone, only the responsible person could delete them.
     func deleteComment(_ comment: Comment) async throws {
-        try await requireOnline().deleteComment(comment.id)
+        let remote = try requireOnline()
+        for path in [comment.image_path, comment.audio_path].compactMap({ $0 }) {
+            try? await remote.deleteFile(path: path)
+        }
+        try await remote.deleteComment(comment.id)
+    }
+    /// A comment's photo or voice message, or nil if it is gone.
+    func commentFile(_ path: String) async throws -> Data? {
+        try await requireOnline().download(path: path)
     }
     func setCommentHidden(_ comment: Comment, hidden: Bool) async throws {
         try await requireOnline().setCommentHidden(comment.id, hidden: hidden)

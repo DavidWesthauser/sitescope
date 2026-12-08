@@ -1,9 +1,10 @@
+import PhotosUI
 import SwiftUI
 
 /// The comments of one project, house or room, as the `comments` table defines them: anyone who can see the place
-/// writes and replies; authors delete their own, the responsible person any; admins hide and show them again.
-/// Online only, like everything that isn't inside a room. Images and voice messages are listed but can't be added
-/// yet (they need the storage-bucket).
+/// writes and replies, with a photo and/or a voice message if they like; authors delete their own, the responsible
+/// person any; admins hide and show them again. Online only, like everything that isn't inside a room. Photos and
+/// voice messages are files in the storage-bucket (`image_path`, `audio_path`).
 struct CommentsView: View {
     @EnvironmentObject var store: Store
     let scope: AccessScope
@@ -14,6 +15,14 @@ struct CommentsView: View {
     @State private var replyingTo: Comment?
     @State private var deleting: Comment?
     @FocusState private var writing: Bool
+    @State private var photo: Data?
+    @State private var voice: Data?
+    @State private var photoSelection: PhotosPickerItem?
+    @State private var pickingPhoto = false
+    @State private var takingPhoto = false
+    @StateObject private var recorder = VoiceRecorder()
+    @StateObject private var player = VoicePlayer()
+    private static var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     var body: some View {
         let level = store.level(on: scope)
@@ -30,6 +39,29 @@ struct CommentsView: View {
         .task(id: store.isOnline) { await load() }
         .safeAreaInset(edge: .bottom) {
             if store.isOnline && CommentRules.canWrite(level: level) { composer }
+        }
+        .photosPicker(isPresented: $pickingPhoto, selection: $photoSelection, matching: .images)
+        .onChange(of: photoSelection) { _, item in
+            guard let item else { return }
+            photoSelection = nil
+            Task {
+                guard let data = try? await item.loadTransferable(type: Data.self),
+                    let jpeg = ImageHeader.jpeg(from: data)
+                else {
+                    store.error = "This photo can’t be used."
+                    return
+                }
+                photo = jpeg
+            }
+        }
+        .fullScreenCover(isPresented: $takingPhoto) {
+            CameraPicker { taken in
+                photo = taken.jpegData(compressionQuality: 1).flatMap(ImageHeader.jpeg(from:))
+            }.ignoresSafeArea()
+        }
+        .onDisappear {
+            recorder.cancel()
+            player.stop()
         }
         .confirmationDialog(
             "Delete this comment?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -55,19 +87,15 @@ struct CommentsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             if let body = comment.body { Text(body) }
-            if comment.image_path != nil {
-                Label("Photo", systemImage: "photo").font(.caption).foregroundStyle(.secondary)
-            }
-            if comment.audio_path != nil {
-                Label("Voice Message", systemImage: "waveform").font(.caption).foregroundStyle(.secondary)
-            }
+            if let path = comment.image_path { CommentPhoto(path: path) }
+            if let path = comment.audio_path { CommentVoice(player: player, path: path) }
             if comment.is_hidden {
                 Label("Hidden from everyone but admins", systemImage: "eye.slash")
                     .font(.caption).foregroundStyle(Color("Warning"))
             }
         }
         .padding(.leading, isReply ? 20 : 0)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: (comment.image_path ?? comment.audio_path) == nil ? .combine : .contain)
         .swipeActions(edge: .trailing) {
             if store.isOnline && CommentRules.canDelete(comment, by: store.userID, level: level) {
                 Button("Delete", systemImage: "trash", role: .destructive) { deleting = comment }
@@ -131,7 +159,28 @@ struct CommentsView: View {
                         .labelStyle(.iconOnly).foregroundStyle(.secondary)
                 }
             }
+            if photo != nil || voice != nil || recorder.isRecording { attachments }
             HStack(alignment: .bottom, spacing: 8) {
+                Menu {
+                    Button("Photo Library", systemImage: "photo.on.rectangle") { pickingPhoto = true }
+                    if Self.hasCamera {
+                        Button("Take Photo", systemImage: "camera") { takingPhoto = true }
+                    }
+                } label: {
+                    Image(systemName: "plus.circle.fill").font(.title2)
+                }
+                .disabled(recorder.isRecording)
+                .accessibilityLabel("Add Photo")
+                .accessibilityIdentifier("comments.addPhoto")
+                Button {
+                    toggleRecording()
+                } label: {
+                    Image(systemName: recorder.isRecording ? "stop.circle.fill" : "mic.circle.fill").font(.title2)
+                        .foregroundStyle(recorder.isRecording ? AnyShapeStyle(.red) : AnyShapeStyle(.tint))
+                }
+                .disabled(voice != nil && !recorder.isRecording)
+                .accessibilityLabel(recorder.isRecording ? "Stop Recording" : "Record Voice Message")
+                .accessibilityIdentifier("comments.record")
                 TextField(replyingTo == nil ? "Add a Comment" : "Reply", text: $draft, axis: .vertical)
                     .lineLimit(1...6)
                     .textFieldStyle(.roundedBorder)
@@ -139,7 +188,10 @@ struct CommentsView: View {
                     .accessibilityIdentifier("comments.field")
                 Button("Post", systemImage: "arrow.up.circle.fill", action: post)
                     .labelStyle(.iconOnly).font(.title2)
-                    .disabled(CommentRules.normalized(draft) == nil || store.busy)
+                    .disabled(
+                        !CommentRules.canPost(draft, hasAttachment: photo != nil || voice != nil) || store.busy
+                            || recorder.isRecording
+                    )
                     .accessibilityIdentifier("comments.post")
             }
             if draft.count > CommentRules.maximumLength {
@@ -152,6 +204,55 @@ struct CommentsView: View {
         .background(.bar)
     }
 
+    /// What will be posted with the text: the photo, the voice message or the running recording.
+    private var attachments: some View {
+        HStack(spacing: 10) {
+            if let photo, let image = UIImage(data: photo) {
+                Image(uiImage: image).resizable().scaledToFill().frame(width: 52, height: 52)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(alignment: .topTrailing) {
+                        Button("Remove Photo", systemImage: "xmark.circle.fill") { self.photo = nil }
+                            .labelStyle(.iconOnly).foregroundStyle(.white, .black.opacity(0.6))
+                            .offset(x: 6, y: -6)
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Attached photo")
+            }
+            if recorder.isRecording {
+                Label {
+                    Text(Duration.seconds(recorder.elapsed), format: .time(pattern: .minuteSecond)).monospacedDigit()
+                } icon: {
+                    Image(systemName: "record.circle").foregroundStyle(.red)
+                        .symbolEffect(.pulse, isActive: true)
+                }
+                .font(.subheadline)
+                .accessibilityLabel("Recording")
+            } else if let voice {
+                HStack(spacing: 6) {
+                    CommentDraftVoice(player: player, data: voice)
+                    Button("Remove Voice Message", systemImage: "xmark.circle.fill") {
+                        player.stop()
+                        self.voice = nil
+                    }
+                    .labelStyle(.iconOnly).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+        }
+    }
+
+    private func toggleRecording() {
+        if recorder.isRecording {
+            voice = recorder.stop()
+            if voice == nil { store.error = "The recording was too short." }
+        } else {
+            player.stop()
+            Task {
+                do { try await recorder.start() } catch { store.error = error.localizedDescription }
+            }
+        }
+    }
+
     private func reply(to comment: Comment) {
         replyingTo = comment
         writing = true
@@ -159,10 +260,15 @@ struct CommentsView: View {
     private func post() {
         let text = draft
         let parent = replyingTo
+        let photo = photo
+        let voice = voice
+        player.stop()
         change {
-            try await store.addComment(text, on: scope, replyingTo: parent)
+            try await store.addComment(text, photo: photo, voice: voice, on: scope, replyingTo: parent)
             draft = ""
             replyingTo = nil
+            self.photo = nil
+            self.voice = nil
         }
     }
 
@@ -214,5 +320,29 @@ struct CommentsSection: View {
             return
         }
         count = try? await store.commentCount(on: scope)
+    }
+}
+
+/// The voice message about to be posted: play it back before sending.
+private struct CommentDraftVoice: View {
+    @ObservedObject var player: VoicePlayer
+    let data: Data
+    var body: some View {
+        let playing = player.playing == "draft"
+        Button {
+            player.toggle("draft", data: data)
+        } label: {
+            Label {
+                Text(Duration.seconds(VoicePlayer.duration(of: data) ?? 0), format: .time(pattern: .minuteSecond))
+                    .monospacedDigit()
+            } icon: {
+                Image(systemName: playing ? "stop.circle.fill" : "play.circle.fill")
+            }
+            .font(.subheadline)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(.tint.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(playing ? "Stop voice message" : "Play voice message")
     }
 }

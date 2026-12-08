@@ -166,7 +166,7 @@ struct ImageHeader: View {
         }
     }
     /// At most 1600 px on the long side, so images stay small on the phone and in the storage-bucket.
-    private static func jpeg(from data: Data) -> Data? {
+    static func jpeg(from data: Data) -> Data? {
         guard let source = UIImage(data: data) else { return nil }
         let scale = min(1, 1600 / max(source.size.width, source.size.height, 1))
         let size = CGSize(width: source.size.width * scale, height: source.size.height * scale)
@@ -187,7 +187,7 @@ extension View {
 }
 
 /// The system camera for Take Photo; hands back the photo and closes.
-private struct CameraPicker: UIViewControllerRepresentable {
+struct CameraPicker: UIViewControllerRepresentable {
     let taken: (UIImage) -> Void
     @Environment(\.dismiss) private var dismiss
 

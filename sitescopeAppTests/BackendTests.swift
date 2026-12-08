@@ -102,8 +102,8 @@ final class StubProtocol: URLProtocol {
         _ = try await remote.updateRoom(UUID(), revision: 0, ["status": .string("built")])
         XCTAssertTrue(query?.contains("or=(changes_count.eq.0,changes_count.is.null)") == true)
     }
-    /// Project comments are only those made on the project itself; a new comment names its place, the author and
-    /// time come from the database.
+    /// Project comments are only those made on the project itself; a new comment names its place, its id and its
+    /// files; the author and time come from the database.
     func testProjectCommentsQueryAndNewCommentBody() async throws {
         var requests: [(query: String?, body: [String: Any]?)] = []
         let remote = try await signedIn { request in
@@ -113,7 +113,9 @@ final class StubProtocol: URLProtocol {
         }
         let scope = AccessScope.project(Project(name: "Site"))
         _ = try await remote.comments(on: scope)
-        try await remote.addComment("Tiles first", on: scope, replyingTo: nil)
+        let id = UUID()
+        try await remote.addComment(
+            id: id, body: "Tiles first", imagePath: "p/comment-x.jpg", audioPath: nil, on: scope, replyingTo: nil)
         let query = try XCTUnwrap(requests.first?.query)
         XCTAssertTrue(query.contains("house_id=is.null") && query.contains("room_id=is.null"))
         XCTAssertTrue(query.contains("profiles!comments_author_id_fkey"))
@@ -121,6 +123,9 @@ final class StubProtocol: URLProtocol {
         XCTAssertEqual(body["body"] as? String, "Tiles first")
         XCTAssertTrue(body["house_id"] is NSNull, "A project comment has no house")
         XCTAssertNil(body["author_id"], "The database sets the author")
+        XCTAssertEqual(body["id"] as? String, id.uuidString.lowercased(), "Files are named after the comment id")
+        XCTAssertEqual(body["image_path"] as? String, "p/comment-x.jpg")
+        XCTAssertTrue(body["audio_path"] is NSNull)
     }
     /// Storage answers 400 with the real status in the body; a policy refusal becomes a plain sentence.
     func testStorageRefusalKeepsItsRealStatusAndReadsPlainly() async throws {

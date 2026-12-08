@@ -24,6 +24,8 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>sitescope records voice messages that you add to comments.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>sitescope uses the camera to scan rooms and align your work instructions with real-world surfaces.</string>
 	<key>SUPABASE_ANON_KEY</key>
