@@ -207,23 +207,6 @@
         }
       }
     },
-    "%lld of 4 directions recorded. %@." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld von 4 Richtungen erfasst. %@."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld of 4 directions recorded. %2$@."
-          }
-        }
-      }
-    },
     "%lld replies" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -582,17 +565,6 @@
         }
       }
     },
-    "Add Corner at Crosshair" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ecke am Fadenkreuz setzen"
-          }
-        }
-      }
-    },
     "Add House" : {
       "localizations" : {
         "de" : {
@@ -653,17 +625,6 @@
         }
       }
     },
-    "Add a Comment" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kommentar schreiben"
-          }
-        }
-      }
-    },
     "Add a comment…" : {
       "localizations" : {
         "de" : {
@@ -685,6 +646,7 @@
       }
     },
     "Add the Supabase URL and publishable key to Secrets.xcconfig and build again." : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -746,39 +708,6 @@
         }
       }
     },
-    "All directions recorded" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle Richtungen erfasst"
-          }
-        }
-      }
-    },
-    "All done – tap Finish" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alles erfasst – tippe auf „Fertig“"
-          }
-        }
-      }
-    },
-    "All four directions recorded" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle vier Richtungen erfasst"
-          }
-        }
-      }
-    },
     "Allow the microphone for sitescope in Settings to record voice messages." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -801,22 +730,12 @@
       }
     },
     "Anchor origins" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anker-Ursprünge"
-          }
-        }
-      }
-    },
-    "App Language" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App-Sprache"
           }
         }
       }
@@ -1020,17 +939,6 @@
         }
       }
     },
-    "Change in Settings" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In den Einstellungen ändern"
-          }
-        }
-      }
-    },
     "Change to “%@”?" : {
       "localizations" : {
         "de" : {
@@ -1207,7 +1115,7 @@
       }
     },
     "Close" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1310,6 +1218,7 @@
       }
     },
     "Copy readout" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1527,6 +1436,7 @@
       }
     },
     "Developer options" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1626,13 +1536,24 @@
         }
       }
     },
-    "Down to the floor" : {
-      "extractionState" : "stale",
+    "Drag again to redraw it, or save" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runter zum Boden"
+            "value" : "Erneut ziehen zum Neuzeichnen, oder sichern"
+          }
+        }
+      }
+    },
+    "Drag on a detected surface to draw the shape." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zieh über eine erkannte Fläche, um die Form zu zeichnen."
           }
         }
       }
@@ -1644,6 +1565,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zum Zeichnen über eine Fläche ziehen"
+          }
+        }
+      }
+    },
+    "Drag on a surface to draw the shape" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Zeichnen der Form über eine Fläche ziehen"
           }
         }
       }
@@ -1716,28 +1648,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeichnungen"
-          }
-        }
-      }
-    },
-    "Drawings added in AR appear here." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In AR hinzugefügte Zeichnungen erscheinen hier."
-          }
-        }
-      }
-    },
-    "Drawings appear in place once the iPhone recognizes the room." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeichnungen erscheinen an ihrem Ort, sobald das iPhone den Raum erkennt."
           }
         }
       }
@@ -1825,17 +1735,6 @@
         }
       }
     },
-    "Everything needed is captured. Tap Finish to save the scan." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alles Nötige ist erfasst. Tippe auf „Fertig“, um den Scan zu sichern."
-          }
-        }
-      }
-    },
     "Export" : {
       "localizations" : {
         "de" : {
@@ -1889,28 +1788,6 @@
         }
       }
     },
-    "Find some detail" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Details suchen"
-          }
-        }
-      }
-    },
-    "Find the next wall" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nächste Wand finden"
-          }
-        }
-      }
-    },
     "Find this view in the room, then look around the same details. The photo is a visual guide; ARKit still needs to recognize the room before drawings appear." : {
       "localizations" : {
         "de" : {
@@ -1932,7 +1809,7 @@
       }
     },
     "Floor" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1948,39 +1825,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Boden oder Decke"
-          }
-        }
-      }
-    },
-    "Floor or ceiling – stay until full" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boden oder Decke – bleib dran, bis voll"
-          }
-        }
-      }
-    },
-    "Floor to ceiling" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vom Boden bis zur Decke"
-          }
-        }
-      }
-    },
-    "Floor – stay until full" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boden – bleib dran, bis voll"
           }
         }
       }
@@ -2096,35 +1940,13 @@
         }
       }
     },
-    "Hold here" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hier halten"
-          }
-        }
-      }
-    },
     "Hold still" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ruhig halten"
-          }
-        }
-      }
-    },
-    "Hold still for a moment" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kurz ruhig halten"
           }
         }
       }
@@ -2140,23 +1962,12 @@
       }
     },
     "Hold the iPhone steady on a scanned area until tracking is normal, then try again." : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halte das iPhone ruhig auf einen gescannten Bereich, bis das Tracking normal ist, und versuche es erneut."
-          }
-        }
-      }
-    },
-    "Hold the iPhone upright and move it slowly sideways for a moment." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Halte das iPhone aufrecht und bewege es kurz langsam zur Seite."
           }
         }
       }
@@ -2402,17 +2213,6 @@
         }
       }
     },
-    "Keep the iPhone still for two seconds." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Halte das iPhone zwei Sekunden ruhig."
-          }
-        }
-      }
-    },
     "Language" : {
       "localizations" : {
         "de" : {
@@ -2494,6 +2294,7 @@
       }
     },
     "Live readout" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2603,17 +2404,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schau auf strukturierte Gegenstände, Türrahmen oder Ecken. Sorge für besseres Licht; meide leere Wände, Spiegel und Blendung."
-          }
-        }
-      }
-    },
-    "Look back at a corner you already scanned" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schau zurück auf eine bereits gescannte Ecke"
           }
         }
       }
@@ -2732,17 +2522,6 @@
         }
       }
     },
-    "Metres, saved when you tap Done. Leave empty if unknown." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meter, gesichert beim Tippen auf „Fertig“. Leer lassen, wenn unbekannt."
-          }
-        }
-      }
-    },
     "Missing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2850,17 +2629,6 @@
         }
       }
     },
-    "Move the iPhone slowly to begin" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bewege das iPhone langsam, um zu beginnen"
-          }
-        }
-      }
-    },
     "Move the phone gently sideways while looking at a corner or textured surface." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2868,17 +2636,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bewege das iPhone sanft seitwärts und schau dabei auf eine Ecke oder strukturierte Fläche."
-          }
-        }
-      }
-    },
-    "Move to begin" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bewegen zum Start"
           }
         }
       }
@@ -3235,17 +2992,6 @@
         }
       }
     },
-    "Others see your name on projects you share. You sign in with your email." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andere sehen deinen Namen bei geteilten Projekten. Du meldest dich mit deiner E-Mail-Adresse an."
-          }
-        }
-      }
-    },
     "Over the whole height" : {
       "localizations" : {
         "de" : {
@@ -3277,17 +3023,6 @@
         }
       }
     },
-    "Pause briefly at each view · %lld/3 positions" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bei jeder Ansicht kurz halten · %lld/3 Positionen"
-          }
-        }
-      }
-    },
     "Pause for about a second at each textured view. Each bar records a viewing direction, not a completed wall. Visit three positions at least 0.5 m apart. The miniature shows detected patches, not proof of complete room coverage." : {
       "localizations" : {
         "de" : {
@@ -3309,6 +3044,7 @@
       }
     },
     "Performance" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3399,6 +3135,7 @@
       }
     },
     "Plane geometry" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3447,39 +3184,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf eine Ecke mit Details richten"
-          }
-        }
-      }
-    },
-    "Point at a textured corner or a door frame" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Richte es auf eine strukturierte Ecke oder einen Türrahmen"
-          }
-        }
-      }
-    },
-    "Point at things with edges or a pattern: furniture, a door frame, a light switch, a picture. Plain white walls and dark rooms don’t work – turn on the light." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Richte das iPhone auf Dinge mit Kanten oder Muster: Möbel, Türrahmen, Lichtschalter, Bilder. Glatte weiße Wände und dunkle Räume funktionieren nicht – mach das Licht an."
-          }
-        }
-      }
-    },
-    "Point down at the floor and sweep across it slowly" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Richte es auf den Boden und schwenke langsam darüber"
           }
         }
       }
@@ -3755,6 +3459,7 @@
       }
     },
     "Render statistics" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3968,17 +3673,6 @@
         }
       }
     },
-    "Room captured" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raum erfasst"
-          }
-        }
-      }
-    },
     "Room file exceeds the 100 MB safety limit." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4093,17 +3787,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Räume"
-          }
-        }
-      }
-    },
-    "Rooms can also be added offline; they upload later." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Räume kannst du auch offline hinzufügen; sie werden später hochgeladen."
           }
         }
       }
@@ -4293,28 +3976,6 @@
         }
       }
     },
-    "Scan the floor" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boden scannen"
-          }
-        }
-      }
-    },
-    "Scan the floor or the ceiling" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boden oder Decke scannen"
-          }
-        }
-      }
-    },
     "Scan the room before drawing in it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4322,34 +3983,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scanne den Raum, bevor du darin zeichnest."
-          }
-        }
-      }
-    },
-    "Scan the room once; drawings are placed on its walls and surfaces. Works offline." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scanne den Raum einmal; Zeichnungen werden auf seinen Wänden und Flächen platziert. Funktioniert offline."
-          }
-        }
-      }
-    },
-    "Scan the walls · %lld of %lld" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wände scannen · %lld von %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Scan the walls · %1$lld of %2$lld"
           }
         }
       }
@@ -4415,6 +4048,7 @@
       }
     },
     "Scene" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4622,7 +4256,7 @@
       }
     },
     "Slowly look back at a corner you scanned at the start. The iPhone joins all views into one map." : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4639,17 +4273,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schau langsam erneut auf erfasste Details, damit ARKit die Raumkarte verbinden kann."
-          }
-        }
-      }
-    },
-    "Some detail – look at textured spots" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wenig Details – auf strukturierte Stellen schauen"
           }
         }
       }
@@ -4703,17 +4326,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stell dich 1–2 m vor eine Wand und schwenke langsam an der Kante zum Boden entlang, dann hoch zur Decke und in die Ecke. Eine glatte Wand allein ist schwer zu erkennen; ihre Kanten, Steckdosen und Bilder machen sie auffindbar. Erkannte Wände werden grün."
-          }
-        }
-      }
-    },
-    "Stand 1–2 m from a wall. Start at the floor and sweep slowly up to the ceiling, then a step sideways. Edges, sockets and pictures help; walls turn green when found." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stell dich 1–2 m vor eine Wand. Beginne am Boden und schwenke langsam bis zur Decke, dann einen Schritt zur Seite. Kanten, Steckdosen und Bilder helfen; erkannte Wände werden grün."
           }
         }
       }
@@ -4800,23 +4412,6 @@
         }
       }
     },
-    "Sweep along a wall from floor to ceiling · %lld of %lld walls" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schwenke an einer Wand vom Boden bis zur Decke · %lld von %lld Wänden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Sweep along a wall from floor to ceiling · %1$lld of %2$lld walls"
-          }
-        }
-      }
-    },
     "Sweep this wall over its height" : {
       "localizations" : {
         "de" : {
@@ -4827,34 +4422,12 @@
         }
       }
     },
-    "Sweep this wall up" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Wand hochschwenken"
-          }
-        }
-      }
-    },
     "Swipe a note to dismiss it, or clear them all." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wische einen Hinweis weg oder lösche alle."
-          }
-        }
-      }
-    },
-    "Swipe left on a drawing to delete it. To move one, open the room in AR." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wische eine Zeichnung nach links, um sie zu löschen. Zum Verschieben öffne den Raum in AR."
           }
         }
       }
@@ -4970,17 +4543,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das liegt außerhalb der Fläche. Platziere es auf der erkannten Wand oder dem Boden."
-          }
-        }
-      }
-    },
-    "The app switches right away. Dates and system texts follow the next time sitescope opens." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die App wechselt sofort. Datumsangaben und Systemtexte folgen beim nächsten Öffnen von sitescope."
           }
         }
       }
@@ -5211,17 +4773,6 @@
         }
       }
     },
-    "They can be added again later." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Person kann später wieder hinzugefügt werden."
-          }
-        }
-      }
-    },
     "They lose access to “%@” unless it is shared with them another way." : {
       "localizations" : {
         "de" : {
@@ -5286,17 +4837,6 @@
         }
       }
     },
-    "This direction – hold until full" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Richtung – halten, bis voll"
-          }
-        }
-      }
-    },
     "This email belongs to another account. Nothing was changed." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5326,17 +4866,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieses iPhone kann Räume nicht scannen oder in AR zeigen. Nutze ein iPhone mit AR-fähiger Kamera."
-          }
-        }
-      }
-    },
-    "This iPhone can’t scan right now. Close and reopen the room." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses iPhone kann gerade nicht scannen. Schließe den Raum und öffne ihn erneut."
           }
         }
       }
@@ -5460,28 +4989,6 @@
         }
       }
     },
-    "This wall – stay until full" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Wand – bleib dran, bis voll"
-          }
-        }
-      }
-    },
-    "Tilt the iPhone down at the floor about a metre ahead and sweep slowly left and right until it is coloured blue." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neige das iPhone auf den Boden etwa einen Meter vor dir und schwenke langsam nach links und rechts, bis er blau gefärbt ist."
-          }
-        }
-      }
-    },
     "To finish, point at a corner with things in it – furniture, a door frame, a picture. Recognizing the room later starts from views like this." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5494,7 +5001,7 @@
       }
     },
     "Too little detail" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5612,7 +5119,7 @@
       }
     },
     "Turn left" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5633,7 +5140,7 @@
       }
     },
     "Turn right" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5663,17 +5170,6 @@
         }
       }
     },
-    "Turn to the orange marker and hold still" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dreh dich zur orangen Markierung und halte still"
-          }
-        }
-      }
-    },
     "Turn to the orange marker. Only a strip of this wall was seen: sweep slowly over its whole height, from the floor up or from the ceiling down, until it turns green." : {
       "localizations" : {
         "de" : {
@@ -5684,19 +5180,8 @@
         }
       }
     },
-    "Turn to the orange marker. This wall was only seen low down: sweep slowly from the floor up to the ceiling until it turns green." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dreh dich zur orangen Markierung. Diese Wand wurde nur unten erfasst: schwenke langsam vom Boden bis zur Decke, bis sie grün wird."
-          }
-        }
-      }
-    },
     "Turn to the orange marker: there is no wall there yet. Sweep slowly along where it meets the floor, then up to the ceiling and into the corners. Edges, sockets and pictures make a plain wall findable." : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5707,7 +5192,7 @@
       }
     },
     "Turn to the orange marker: there is no wall there yet. Sweep slowly over its height, up into the edge with the ceiling – that edge also gives the ceiling height – and into the corners. Edges, sockets and pictures make a plain wall findable." : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6020,17 +5505,6 @@
         }
       }
     },
-    "Walk at least half a metre to another spot · %lld of 3 spots" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geh mindestens einen halben Meter weiter · %lld von 3 Stellen"
-          }
-        }
-      }
-    },
     "Walk at least half a metre, for example to another corner of the room, and stop there for a moment." : {
       "localizations" : {
         "de" : {
@@ -6082,34 +5556,6 @@
         }
       }
     },
-    "Walls %lld/%lld" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wände %lld/%lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Walls %1$lld/%2$lld"
-          }
-        }
-      }
-    },
-    "Walls around the room" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wände rund um den Raum"
-          }
-        }
-      }
-    },
     "What is this house about?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6143,45 +5589,12 @@
         }
       }
     },
-    "Where the floor is free, tilt down a metre ahead and sweep slowly left and right until it turns blue. If a bed or furniture is in the way, point up at the ceiling instead until it turns purple." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wo der Boden frei ist, neige das iPhone einen Meter vor dir nach unten und schwenke langsam nach links und rechts, bis er blau wird. Steht ein Bett oder Möbel im Weg, richte es stattdessen auf die Decke, bis sie lila wird."
-          }
-        }
-      }
-    },
     "Where the floor is free, tilt down and sweep slowly left and right until it turns blue. If a bed or furniture is in the way, point up at the ceiling until it turns purple. One of them is enough." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wo der Boden frei ist, neige das iPhone nach unten und schwenke langsam nach links und rechts, bis er blau wird. Steht ein Bett oder Möbel im Weg, richte es auf die Decke, bis sie lila wird. Eins von beiden reicht."
-          }
-        }
-      }
-    },
-    "While scanning, feature points show what the iPhone recognizes and the mesh shows the scanned shape; few points mean a thin scan. With the mesh, lines follow the real surface. Changes apply the next time AR opens." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beim Scannen zeigen Feature-Punkte, was das iPhone erkennt, und das Mesh die gescannte Form; wenige Punkte bedeuten einen dünnen Scan. Mit dem Mesh folgen Linien der echten Oberfläche. Änderungen gelten beim nächsten Öffnen von AR."
-          }
-        }
-      }
-    },
-    "While scanning, feature points show what the iPhone recognizes; few points mean a thin scan." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beim Scannen zeigen Feature-Punkte, was das iPhone erkennt; wenige Punkte bedeuten einen dünnen Scan."
           }
         }
       }
@@ -6196,18 +5609,8 @@
         }
       }
     },
-    "Width %@ m" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Breite %@ m"
-          }
-        }
-      }
-    },
     "World origin" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6497,17 +5900,6 @@
         }
       }
     },
-    "sitescope uses the language set for it in Settings, or your iPhone’s language. Changing it restarts the app; nothing is lost." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sitescope verwendet die dafür in den Einstellungen gewählte Sprache oder die Sprache deines iPhone. Ein Wechsel startet die App neu; nichts geht verloren."
-          }
-        }
-      }
-    },
     "–" : {
       "shouldTranslate" : false
     },
@@ -6517,36 +5909,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ nicht hochgeladen"
-          }
-        }
-      }
-    },
-    "Drag on a surface to draw the shape" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zum Zeichnen der Form über eine Fläche ziehen"
-          }
-        }
-      }
-    },
-    "Drag again to redraw it, or save" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erneut ziehen zum Neuzeichnen, oder sichern"
-          }
-        }
-      }
-    },
-    "Drag on a detected surface to draw the shape." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zieh über eine erkannte Fläche, um die Form zu zeichnen."
           }
         }
       }
