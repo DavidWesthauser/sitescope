@@ -7,8 +7,8 @@
 
     /// The 3D view of the fixture room builds and moves its camera in the simulator, without AR (T-009).
     @MainActor final class Room3DViewTests: XCTestCase {
-        private var fixture: RoomModel {
-            RoomModel(surfaces: Room3DFixture.room.surfaces ?? [], drawings: Room3DFixture.drawings)
+        private var fixture: RoomGeometry {
+            RoomGeometry(surfaces: Room3DFixture.room.surfaces ?? [], drawings: Room3DFixture.drawings)
         }
 
         func testFixtureRoomBuildsFloorWallsEdgesAndDrawings() throws {
@@ -27,7 +27,7 @@
             let scene = Room3DScene(model: fixture)
             let camera = try XCTUnwrap(scene.view.scene.anchors.first?.children.first)
             let start = camera.position(relativeTo: nil)
-            scene.update(RoomModel(surfaces: Room3DFixture.room.surfaces ?? [], drawings: []))
+            scene.update(RoomGeometry(surfaces: Room3DFixture.room.surfaces ?? [], drawings: []))
             scene.reset()
             XCTAssertEqual(simd_distance(camera.position(relativeTo: nil), start), 0, accuracy: 0.0001)
             XCTAssertEqual(Array(scene.view.scene.anchors).last?.children.count, 3, "No drawings left to draw")

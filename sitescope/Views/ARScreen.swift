@@ -47,7 +47,7 @@ struct ARScreen: View {
     let startSession: Bool
     var room: Room { ar.room }
     var mode: ARMode { ar.mode }
-    @State var replacing: Annotation?
+    @State var replacing: Drawing?
     @State var distance: Double = 1
     @State var manualDistance = false
     @State var importing = false
@@ -222,7 +222,7 @@ struct ARScreen: View {
         }
     }
     /// Starts placing the drawing again; saving replaces it under the same id.
-    func reposition(_ item: Annotation) {
+    func reposition(_ item: Drawing) {
         guard ar.draft.isEmpty else {
             ar.report("Save or clear your current drawing before repositioning another one.")
             return

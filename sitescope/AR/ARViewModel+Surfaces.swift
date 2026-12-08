@@ -165,7 +165,7 @@ extension ARViewModel {
     /// A translucent, double-sided fill of the patch outline in the patch's own frame.
     private func fill(_ patch: SurfacePatch, boundary: [Point3], in root: Entity) {
         let flat = boundary.map { SIMD2($0.x, $0.z) }
-        let indices = RoomModel.triangulate(flat)
+        let indices = RoomGeometry.triangulate(flat)
         guard !indices.isEmpty else {
             root.findEntity(named: "fill")?.removeFromParent()
             return

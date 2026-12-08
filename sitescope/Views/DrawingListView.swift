@@ -7,7 +7,7 @@ struct DrawingListView: View {
     let roomID: UUID
     let editable: Bool
 
-    private var drawings: [Annotation] { appModel.annotations.filter { $0.room_id == roomID } }
+    private var drawings: [Drawing] { appModel.annotations.filter { $0.room_id == roomID } }
 
     var body: some View {
         List {
@@ -38,7 +38,7 @@ struct DrawingListView: View {
         appModel.run { for drawing in removed { try await appModel.deleteDrawing(drawing) } }
     }
 
-    static func name(of kind: AnnotationKind) -> LocalizedStringKey {
+    static func name(of kind: DrawingKind) -> LocalizedStringKey {
         switch kind {
         case .line: "Line"
         case .area: "Shape"
@@ -48,7 +48,7 @@ struct DrawingListView: View {
         case .text: "Text"
         }
     }
-    static func symbol(of kind: AnnotationKind) -> String {
+    static func symbol(of kind: DrawingKind) -> String {
         switch kind {
         case .line: "scribble"
         case .area: "square.on.circle"

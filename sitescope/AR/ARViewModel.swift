@@ -54,7 +54,7 @@ struct FrozenDrawingFrame {
     private(set) var draftText = "" { didSet { renderDraft() } }
     var frozenFrame: FrozenDrawingFrame?
     var drawingPlane: Pose?  // roomFromDrawingPlane; immutable for this stroke.
-    var selected: Annotation?
+    var selected: Drawing?
     /// The message shown in the AR screen's alert; set through `report`, cleared through `dismissError`.
     private(set) var error: String?
     var ready = false
@@ -68,7 +68,7 @@ struct FrozenDrawingFrame {
     var scan = ScanProgress()
     var surfaceTarget = "Find a surface"
     var targetedSurface: UUID? { didSet { if oldValue != targetedSurface { refreshSurfaceColors() } } }
-    var tool: AnnotationKind = .line { didSet { renderDraft() } }
+    var tool: DrawingKind = .line { didSet { renderDraft() } }
     /// The shape the area tool draws; changing it reshapes the drawn one.
     var shape: DrawingShape = .rectangle { didSet { reshape() } }
     /// The drag of the shape being drawn, on the drawing plane (plane-local x, y); `shapeDragging` while a finger
@@ -99,7 +99,7 @@ struct FrozenDrawingFrame {
     @ObservationIgnored var lastProgressUpdate: TimeInterval = 0
     @ObservationIgnored var lastMiniatureUpdate: TimeInterval = 0
     @ObservationIgnored var coverage = ScanCoverage()
-    @ObservationIgnored var annotations: [Annotation] = []
+    @ObservationIgnored var annotations: [Drawing] = []
     @ObservationIgnored var savedMap: ARWorldMap?
     @ObservationIgnored var normalSince: TimeInterval?
     @ObservationIgnored var startedAt = Date()
@@ -107,7 +107,7 @@ struct FrozenDrawingFrame {
     @ObservationIgnored var preview: AnchorEntity?
     struct RenderedContent {
         struct Key: Equatable {
-            let annotations: [Annotation]
+            let annotations: [Drawing]
             let textures: Set<String>
             let alignment: Pose
         }

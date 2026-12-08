@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// A scanned room as a 3D model, anywhere and offline, without the camera (T-009). Shows the saved surfaces and the
-/// drawings where AR places them (`RoomModel`). One finger turns, two fingers move, pinching zooms, a double tap
+/// drawings where AR places them (`RoomGeometry`). One finger turns, two fingers move, pinching zooms, a double tap
 /// or Reset View goes back to the start. Pinned photos are loaded first, so the model appears complete at once.
 /// By default walls and floor are cleaned up (`RoomShell`); the menu also shows the surfaces as scanned, and the
 /// export takes what is shown.
@@ -11,7 +11,7 @@ struct Room3DView: View {
     @Environment(AppViewModel.self) var appModel
     let room: Room
     /// Set by previews, which have no signed-in view model.
-    var drawings: [Annotation]?
+    var drawings: [Drawing]?
     @State private var viewModel = Room3DViewModel()
     /// Shows the surfaces exactly as scanned instead of the cleaned-up room (`RoomShell`).
     @State private var asScanned = false
@@ -21,7 +21,7 @@ struct Room3DView: View {
 
     var body: some View {
         let surfaces = room.surfaces ?? []
-        let model = RoomModel(
+        let model = RoomGeometry(
             surfaces: asScanned ? surfaces : RoomShell.clean(surfaces),
             drawings: drawings ?? appModel.annotations.filter { $0.room_id == room.id })
         Group {
@@ -88,7 +88,7 @@ struct Room3DView: View {
         .sheet(item: $viewModel.shared) { ShareSheet(items: $0.urls) }
     }
 
-    private func export(_ model: RoomModel, as format: Room3DViewModel.ExportFormat) {
+    private func export(_ model: RoomGeometry, as format: Room3DViewModel.ExportFormat) {
         Task {
             do {
                 try await viewModel.export(model, named: room.name, as: format, from: repository)
@@ -111,7 +111,7 @@ private struct ShareSheet: UIViewControllerRepresentable {
 /// Hosts the view model's scene. The scene is kept by the view model, so the reset button reaches it without
 /// setting state while SwiftUI builds the view.
 private struct Room3DContainer: UIViewRepresentable {
-    let model: RoomModel
+    let model: RoomGeometry
     let textures: [String: TextureResource]
     let viewModel: Room3DViewModel
 
@@ -136,17 +136,17 @@ private struct Room3DContainer: UIViewRepresentable {
             ]
             return room
         }()
-        static let drawings: [Annotation] = {
+        static let drawings: [Drawing] = {
             var wall = matrix_identity_float4x4
             wall.columns.3 = SIMD4(-0.5, 1, -1.49, 1)
             // A translation matrix is a valid pose, so `try!` cannot fail here.
-            let line = Annotation(
+            let line = Drawing(
                 room: room, kind: .line, pose: try! Pose(wall),
                 points: [Point3(SIMD3(0, 0, 0)), Point3(SIMD3(0.4, 0.3, 0)), Point3(SIMD3(0.9, 0, 0))])
             var floor = simd_float4x4(simd_quatf(angle: -.pi / 2, axis: SIMD3(1, 0, 0)))
             floor.columns.3 = SIMD4(0.8, 0.01, 0.5, 1)
             // A rotation and translation is a valid pose, so `try!` cannot fail here.
-            let area = Annotation(
+            let area = Drawing(
                 room: room, kind: .area, pose: try! Pose(floor),
                 points: [
                     Point3(SIMD3(0, 0, 0)), Point3(SIMD3(0.8, 0, 0)), Point3(SIMD3(0.8, 0.6, 0)),

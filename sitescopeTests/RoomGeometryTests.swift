@@ -7,7 +7,7 @@ import simd
     @testable import sitescope
 #endif
 
-final class RoomModelTests: XCTestCase {
+final class RoomGeometryTests: XCTestCase {
     private let room = Room(project_id: UUID(), house_id: UUID(), name: "Kitchen")
 
     /// A floor patch of `width` × `depth` metres in the plane's x/z coordinates, at `origin`.
@@ -46,20 +46,20 @@ final class RoomModelTests: XCTestCase {
         // An L shape: a 3 × 1 bar with a 1 × 1 block on its left end, area 4.
         let shape: [SIMD2<Float>] = [SIMD2(0, 0), SIMD2(3, 0), SIMD2(3, 1), SIMD2(1, 1), SIMD2(1, 2), SIMD2(0, 2)]
         for polygon in [shape, Array(shape.reversed())] {
-            let indices = RoomModel.triangulate(polygon)
+            let indices = RoomGeometry.triangulate(polygon)
             XCTAssertEqual(indices.count, (polygon.count - 2) * 3)
             XCTAssertEqual(triangleArea(polygon, indices), 4, accuracy: 0.0001)
         }
     }
 
     func testDegeneratePolygonsGiveNoTriangles() {
-        XCTAssertEqual(RoomModel.triangulate([SIMD2(0, 0), SIMD2(1, 0)]), [])
-        XCTAssertEqual(RoomModel.triangulate([SIMD2(0, 0), SIMD2(1, 0), SIMD2(2, 0)]), [])
+        XCTAssertEqual(RoomGeometry.triangulate([SIMD2(0, 0), SIMD2(1, 0)]), [])
+        XCTAssertEqual(RoomGeometry.triangulate([SIMD2(0, 0), SIMD2(1, 0), SIMD2(2, 0)]), [])
     }
 
     func testSurfacesAreFilledOnBothSidesAtTheirScannedPosition() throws {
         let patch = try floor(origin: SIMD3(1, 0, 2))
-        let model = RoomModel(surfaces: [patch, try wall()], drawings: [])
+        let model = RoomGeometry(surfaces: [patch, try wall()], drawings: [])
         // Floor: two triangles, each twice (front and back).
         XCTAssertEqual(model.floors.indices.count, 12)
         XCTAssertEqual(model.floors.positions, patch.worldVertices)
@@ -74,41 +74,41 @@ final class RoomModelTests: XCTestCase {
     func testDrawingRunsWhereARShowsIt() throws {
         var matrix = matrix_identity_float4x4
         matrix.columns.3 = SIMD4(0.5, 1, -1.5, 1)
-        let line = Annotation(
+        let line = Drawing(
             room: room, kind: .line, pose: try Pose(matrix),
             points: [Point3(SIMD3(0, 0, 0)), Point3(SIMD3(0.4, 0, 0)), Point3(SIMD3(0.4, 0.3, 0))])
-        let path = try XCTUnwrap(RoomModel.paths(of: line).first)
+        let path = try XCTUnwrap(RoomGeometry.paths(of: line).first)
         // Endpoints stay fixed when smoothing, moved by the drawing's pose.
         XCTAssertEqual(path.first, SIMD3(0.5, 1, -1.5))
         let end = try XCTUnwrap(path.last)
         XCTAssertEqual(simd_distance(end, SIMD3(0.9, 1.3, -1.5)), 0, accuracy: 0.0001)
-        let model = RoomModel(surfaces: [], drawings: [line])
+        let model = RoomGeometry(surfaces: [], drawings: [line])
         XCTAssertFalse(model.drawings.isEmpty)
         XCTAssertEqual(model.bounds?.lower, SIMD3(0.5, 1, -1.5))
     }
 
     func testAreasCloseAndImagesKeepTheirPlaceAndSize() throws {
         let points = [Point3(SIMD3(0, 0, 0)), Point3(SIMD3(1, 0, 0)), Point3(SIMD3(1, 1, 0))]
-        let area = Annotation(room: room, kind: .area, pose: .identity, points: points)
-        XCTAssertEqual(RoomModel.paths(of: area).first?.count, 4)
-        XCTAssertEqual(RoomModel.paths(of: area).first?.last, SIMD3(0, 0, 0))
+        let area = Drawing(room: room, kind: .area, pose: .identity, points: points)
+        XCTAssertEqual(RoomGeometry.paths(of: area).first?.count, 4)
+        XCTAssertEqual(RoomGeometry.paths(of: area).first?.last, SIMD3(0, 0, 0))
 
-        var photo = Annotation(room: room, kind: .image, pose: .identity, points: [Point3(.zero)])
+        var photo = Drawing(room: room, kind: .image, pose: .identity, points: [Point3(.zero)])
         photo.image = SpatialImage(path: "a/b/c/photo-1.png", width: 0.4, height: 0.3)
-        let model = RoomModel(surfaces: [], drawings: [photo])
+        let model = RoomGeometry(surfaces: [], drawings: [photo])
         XCTAssertEqual(model.images.map(\.path), ["a/b/c/photo-1.png"])
         XCTAssertEqual(model.images.first?.width, 0.4)
         XCTAssertEqual(model.bounds?.upper.x ?? 0, 0.2, accuracy: 0.0001)
     }
 
     func testRoomWithoutScanOrDrawingsIsEmpty() {
-        let model = RoomModel(surfaces: [], drawings: [])
+        let model = RoomGeometry(surfaces: [], drawings: [])
         XCTAssertTrue(model.isEmpty)
         XCTAssertTrue(model.walls.isEmpty && model.floors.isEmpty && model.drawings.isEmpty)
     }
 
     func testCameraFramesTheRoomAndStaysWithinLimits() throws {
-        let bounds = try XCTUnwrap(RoomModel(surfaces: [try floor()], drawings: []).bounds)
+        let bounds = try XCTUnwrap(RoomGeometry(surfaces: [try floor()], drawings: []).bounds)
         var camera = OrbitCamera(framing: bounds)
         XCTAssertEqual(camera.target, bounds.center)
         XCTAssertGreaterThan(camera.position.y, bounds.center.y, "Starts looking down at the room")
@@ -125,7 +125,7 @@ final class RoomModelTests: XCTestCase {
     }
 
     func testPanMovesTheTargetInTheViewPlaneOnly() throws {
-        let bounds = try XCTUnwrap(RoomModel(surfaces: [try floor()], drawings: []).bounds)
+        let bounds = try XCTUnwrap(RoomGeometry(surfaces: [try floor()], drawings: []).bounds)
         var camera = OrbitCamera(framing: bounds)
         let forward = simd_normalize(camera.target - camera.position)
         let before = camera.target

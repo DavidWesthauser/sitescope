@@ -126,7 +126,7 @@
                 size: CGSize(width: 375, height: 667))
             // A project with a house and a scanned room with one drawing, as the phone would have stored it.
             let house = House(id: room.house_id, project_id: project.id, name: "Haus A")
-            let drawing = Annotation(
+            let drawing = Drawing(
                 room: room, kind: .line, pose: .identity, points: [Point3(.zero), Point3(SIMD3(1, 0, 0))])
             var data = LocalData()
             data.projects = [project]
@@ -166,7 +166,7 @@
         func testTrackingLossEndsAnActiveStrokeWithoutDiscardingRoomData() {
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Tracking fixture")
             let ar = ARViewModel(room: room, mode: .editing)
-            let item = Annotation(
+            let item = Drawing(
                 room: room, kind: .line, pose: .identity, points: [Point3(.zero), Point3(SIMD3(1, 0, 0))])
             ar.annotations = [item]
             ar.updateTracking(.none)
@@ -189,7 +189,7 @@
             let data = try XCTUnwrap(sampleImage().pngData())
             try await ar.setImage(data)
             XCTAssertNotNil(ar.imageData)
-            var missing = Annotation(room: room, kind: .image, pose: .identity)
+            var missing = Drawing(room: room, kind: .image, pose: .identity)
             missing.image = SpatialImage(path: "missing/fixture.png", width: 0.4, height: 0.25)
             let restore = ar.beginImageRequest(clearExisting: true)
             do {
@@ -218,11 +218,11 @@
             let appModel = AppViewModel(offlineFileURL: Self.temporaryFile())
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Texture fixture")
             let data = try XCTUnwrap(sampleImage().pngData())
-            var items: [Annotation] = []
+            var items: [Drawing] = []
             for index in 0..<2 {
                 let path = "fixture/room/\(index).png"
                 try await appModel.uploadAsset(path: path, data: data, type: "image/png")
-                var item = Annotation(room: room, kind: .image, pose: .identity)
+                var item = Drawing(room: room, kind: .image, pose: .identity)
                 item.image = SpatialImage(path: path, width: 0.4, height: 0.25)
                 items.append(item)
             }
@@ -260,7 +260,7 @@
             XCTAssertEqual(ar.view.scene.anchors.count, 24)
             // Outline, halo and the scanning fill per patch.
             XCTAssertEqual(ar.view.scene.anchors.reduce(0, { $0 + $1.children.count }), 72)
-            let instruction = Annotation(
+            let instruction = Drawing(
                 room: room, kind: .line, pose: .identity, points: [Point3(.zero), Point3(SIMD3(1, 0, 0))])
             ar.annotations = [instruction]
             var distantPose = matrix_identity_float4x4
@@ -338,7 +338,7 @@
             let ar = ARViewModel(room: room, mode: .walkthrough)
             ar.updateTracking(.none)
             ar.annotations = [
-                Annotation(room: room, kind: .text, pose: .identity)
+                Drawing(room: room, kind: .text, pose: .identity)
             ]
             ar.localization.propose(.identity, method: .map)
             ar.confirm()
@@ -389,11 +389,11 @@
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Texture budget fixture")
             let data = try XCTUnwrap(sampleImage().pngData())
             let total = ARViewModel.maximumImageTextures + 3
-            var items: [Annotation] = []
+            var items: [Drawing] = []
             for index in 0..<total {
                 let path = "fixture/room/\(String(format:"%03d",index)).png"
                 try await appModel.uploadAsset(path: path, data: data, type: "image/png")
-                var item = Annotation(room: room, kind: .image, pose: .identity)
+                var item = Drawing(room: room, kind: .image, pose: .identity)
                 item.image = SpatialImage(path: path, width: 0.4, height: 0.25)
                 items.append(item)
             }
@@ -417,7 +417,7 @@
             let ar = ARViewModel(room: room, mode: .walkthrough)
             ar.updateTracking(.none)
             ar.annotations = [
-                Annotation(room: room, kind: .text, pose: .identity)
+                Drawing(room: room, kind: .text, pose: .identity)
             ]
             ar.localization.propose(.identity, method: .map)
             ar.confirm()
@@ -430,7 +430,7 @@
             ar.confirm()
             XCTAssertTrue(ar.view.scene.anchors.first === built)  // Recovery re-attaches; no mesh regeneration.
             ar.annotations.append(
-                Annotation(room: room, kind: .text, pose: .identity))
+                Drawing(room: room, kind: .text, pose: .identity))
             ar.render()
             XCTAssertEqual(ar.view.scene.anchors.count, 1)
             XCTAssertFalse(ar.view.scene.anchors.first === built)
@@ -489,14 +489,14 @@
             ar.trackingNormal = true
             let a = [Point3(SIMD3<Float>(0, 0, 0)), Point3(SIMD3(0.3, 0, 0)), Point3(SIMD3(0.4, 0.3, 0))]
             let b = [Point3(SIMD3<Float>(2, 2, 0)), Point3(SIMD3(2.5, 2, 0))]
-            var drawing = Annotation(
+            var drawing = Drawing(
                 room: room, kind: .line, pose: .identity, points: a)
             drawing.strokes = [a, b]
             try await ar.setImage(sampleImage().pngData()!)
             let path = "\(project.id.uuidString.lowercased())/\(room.id.uuidString.lowercased())/fixture.png"
             let bytes = try XCTUnwrap(ar.imageData)
             try await appModel.uploadAsset(path: path, data: bytes, type: "image/png")
-            var image = Annotation(
+            var image = Drawing(
                 room: room, kind: .image, pose: .identity, points: [Point3(.zero)])
             image.image = SpatialImage(path: path, width: 0.4, height: 0.25)
             try await appModel.saveDrawing(image, room: room)

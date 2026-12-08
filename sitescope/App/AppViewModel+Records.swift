@@ -123,10 +123,10 @@ extension AppViewModel {
     func loadAnnotations(_ room: Room) async throws {
         // The phone's copy is always current; nothing to load.
     }
-    func saveDrawing(_ item: Annotation, room: Room) async throws {
+    func saveDrawing(_ item: Drawing, room: Room) async throws {
         try await requireLocal().saveDrawing(item, in: room)
     }
-    func deleteDrawing(_ item: Annotation) async throws {
+    func deleteDrawing(_ item: Drawing) async throws {
         try await requireLocal().deleteDrawing(item)
     }
     func uploadAsset(path: String, data: Data, type: String) async throws {

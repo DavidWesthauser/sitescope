@@ -14,7 +14,7 @@ import SwiftUI
     private(set) var houses: [House] = []
     private(set) var rooms: [Room] = []
     /// The drawings of every room on the phone; screens filter by room.
-    private(set) var annotations: [Annotation] = []
+    private(set) var annotations: [Drawing] = []
     private(set) var profiles: [Profile] = []
     private(set) var isAdmin = false
     private(set) var signedIn = false

@@ -100,8 +100,8 @@ import simd
         let storage = try LocalDataStore(fileURL: file)
         return (storage, LocalRepository(storage: storage), SyncService(storage: storage, remote: server))
     }
-    private func line(in room: Room, at x: Float) -> Annotation {
-        Annotation(
+    private func line(in room: Room, at x: Float) -> Drawing {
+        Drawing(
             room: room, kind: .line, pose: .identity, points: [Point3(SIMD3(x, 0, 0)), Point3(SIMD3(x + 1, 0, 0))])
     }
     /// A room that is on the server, scanned, with the phone in step.

@@ -21,7 +21,7 @@ struct SharedFiles: Identifiable {
     @ObservationIgnored private(set) var scene: Room3DScene?
 
     /// The scene for the container: made on first use, updated afterwards.
-    func scene(for model: RoomModel, textures: [String: TextureResource]) -> Room3DScene {
+    func scene(for model: RoomGeometry, textures: [String: TextureResource]) -> Room3DScene {
         if let scene {
             scene.update(model, textures: textures)
             return scene
@@ -34,7 +34,7 @@ struct SharedFiles: Identifiable {
 
     /// Loads every pinned photo before the model is shown; one that can't be loaded is left out. Photos already
     /// loaded stay, so a new drawing doesn't reload them. Without a repository (previews) there are no photos.
-    func loadTextures(for model: RoomModel, from repository: DataRepository?) async {
+    func loadTextures(for model: RoomGeometry, from repository: DataRepository?) async {
         var loaded = textures ?? [:]
         if let repository {
             for path in Set(model.images.map(\.path)) where loaded[path] == nil {
@@ -51,7 +51,7 @@ struct SharedFiles: Identifiable {
 
     /// Writes the files to a temporary folder and opens the share sheet. USDZ includes the pinned photos as
     /// textures (from the phone's copy, downloaded if needed); a photo that can't be loaded is left out.
-    func export(_ model: RoomModel, named name: String, as format: ExportFormat, from repository: DataRepository?)
+    func export(_ model: RoomGeometry, named name: String, as format: ExportFormat, from repository: DataRepository?)
         async throws
     {
         exporting = true

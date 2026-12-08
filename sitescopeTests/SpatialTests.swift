@@ -224,11 +224,11 @@ final class SpatialTests: XCTestCase {
     }
     func testAnnotationSerializationAndRoomIsolation() throws {
         let room = Room(project_id: UUID(), house_id: UUID(), name: "Kitchen")
-        var item = Annotation(
+        var item = Drawing(
             room: room, kind: .line, pose: try transform(SIMD3(1, 2, 3)),
             points: [Point3(.zero), Point3(SIMD3(1, 0, 0))])
         item.strokes = [item.points]
-        let restored = try JSONDecoder().decode(Annotation.self, from: JSONEncoder().encode(item))
+        let restored = try JSONDecoder().decode(Drawing.self, from: JSONEncoder().encode(item))
         XCTAssertEqual(restored, item)
         try restored.validate(room: room)
         XCTAssertThrowsError(
@@ -239,7 +239,7 @@ final class SpatialTests: XCTestCase {
     }
     func testAreaMustHavePlanarNoncollinearGeometry() throws {
         let room = Room(project_id: UUID(), house_id: UUID(), name: "Room")
-        var item = Annotation(
+        var item = Drawing(
             room: room, kind: .area, pose: .identity,
             points: [Point3(.zero), Point3(SIMD3(1, 0, 0)), Point3(SIMD3(1, 1, 0))])
         try item.validate(room: room)
@@ -526,21 +526,21 @@ extension SpatialTests {
         let room = Room(project_id: UUID(), house_id: UUID(), name: "Room")
         let a = [Point3(SIMD3<Float>(0, 0, 0)), Point3(SIMD3(1, 0, 0))]
         let b = [Point3(SIMD3<Float>(5, 5, 0)), Point3(SIMD3(6, 5, 0))]
-        var drawing = Annotation(room: room, kind: .line, pose: .identity, points: a)
+        var drawing = Drawing(room: room, kind: .line, pose: .identity, points: a)
         drawing.strokes = [a, b]
         try drawing.validate(room: room)
-        XCTAssertEqual(try JSONDecoder().decode(Annotation.self, from: JSONEncoder().encode(drawing)), drawing)
+        XCTAssertEqual(try JSONDecoder().decode(Drawing.self, from: JSONEncoder().encode(drawing)), drawing)
         drawing.strokes = nil
-        let legacy = try JSONDecoder().decode(Annotation.self, from: JSONEncoder().encode(drawing))
+        let legacy = try JSONDecoder().decode(Drawing.self, from: JSONEncoder().encode(drawing))
         XCTAssertNil(legacy.strokes)
         XCTAssertNil(legacy.image)
         try legacy.validate(room: room)
-        var image = Annotation(
+        var image = Drawing(
             room: room, kind: .image, pose: .identity, points: [Point3(.zero)])
         XCTAssertThrowsError(try image.validate(room: room))
         image.image = SpatialImage(path: "project/room/image.png", width: 0.4, height: 0.3)
         try image.validate(room: room)
-        XCTAssertEqual(try JSONDecoder().decode(Annotation.self, from: JSONEncoder().encode(image)), image)
+        XCTAssertEqual(try JSONDecoder().decode(Drawing.self, from: JSONEncoder().encode(image)), image)
         image.image?.width = .nan
         XCTAssertThrowsError(try image.validate(room: room))
         image.image = SpatialImage(path: "../secret", width: 0.4, height: 0.3)

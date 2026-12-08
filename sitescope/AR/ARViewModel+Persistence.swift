@@ -4,7 +4,7 @@ import UIKit
 
 /// Saving the room map and loading saved instructions and their image textures.
 extension ARViewModel {
-    func reload(_ items: [Annotation], repository: DataRepository) async {
+    func reload(_ items: [Drawing], repository: DataRepository) async {
         guard !stopped else { return }
         annotations = items
         await loadImageTextures(repository: repository)

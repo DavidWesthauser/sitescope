@@ -13,9 +13,9 @@ import Foundation
     /// Saves a scanned room map. A published map is never replaced.
     func publishRoom(_ room: Room) async throws
 
-    func loadAnnotations(of room: Room) async throws -> [Annotation]
-    func saveDrawing(_ item: Annotation, in room: Room) async throws
-    func deleteDrawing(_ item: Annotation) async throws
+    func loadAnnotations(of room: Room) async throws -> [Drawing]
+    func saveDrawing(_ item: Drawing, in room: Room) async throws
+    func deleteDrawing(_ item: Drawing) async throws
 
     /// Reads a scan or photo; from the phone if it is there, otherwise from the storage-bucket.
     func downloadAsset(path: String) async throws -> Data
@@ -43,7 +43,7 @@ import Foundation
 
 /// Rules checked before a write.
 enum RecordRules {
-    static func checkDrawing(_ item: Annotation, in room: Room) throws {
+    static func checkDrawing(_ item: Drawing, in room: Room) throws {
         try item.validate(room: room)
         guard room.map_path != nil else { throw AppError.message("Scan the room before drawing in it.") }
     }

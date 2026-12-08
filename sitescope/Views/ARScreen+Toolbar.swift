@@ -178,7 +178,7 @@ extension ARScreen {
         .accessibilityIdentifier("drawing.tools")
     }
 
-    func toolButton(_ kind: AnnotationKind, title: LocalizedStringKey, symbol: String) -> some View {
+    func toolButton(_ kind: DrawingKind, title: LocalizedStringKey, symbol: String) -> some View {
         let selected = ar.tool == kind
         return Button {
             if selected && kind == .image { pickingPhoto = true } else { selectTool(kind) }
@@ -192,7 +192,7 @@ extension ARScreen {
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(kind == .image ? "drawing.image" : "drawing.tool.\(kind.rawValue)")
     }
-    func selectTool(_ kind: AnnotationKind) {
+    func selectTool(_ kind: DrawingKind) {
         guard kind == ar.tool || ar.draft.isEmpty else {
             ar.report("Save or clear the current drawing first.")
             return

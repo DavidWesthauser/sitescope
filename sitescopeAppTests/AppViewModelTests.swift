@@ -65,11 +65,11 @@ import XCTest
             ar.trackingNormal = true
             ar.localization.propose(.identity, method: .map)
             let points = [Point3(SIMD3<Float>(0, 0, 0)), Point3(SIMD3(1, 0, 0)), Point3(SIMD3(1, 1, 0))]
-            let line = Annotation(
+            let line = Drawing(
                 room: room, kind: .line, pose: .identity, points: points)
-            let area = Annotation(
+            let area = Drawing(
                 room: room, kind: .area, pose: .identity, points: points)
-            let arrow = Annotation(
+            let arrow = Drawing(
                 room: room, kind: .arrow, pose: .identity, points: [points[0], points[2]])
             ar.annotations = [line, area, arrow]
             ar.confirm()

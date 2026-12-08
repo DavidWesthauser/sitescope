@@ -79,10 +79,10 @@ import Foundation
 
     // MARK: Drawings
 
-    func loadAnnotations(of room: Room) async throws -> [Annotation] {
+    func loadAnnotations(of room: Room) async throws -> [Drawing] {
         storage.data.drawings.filter { $0.room_id == room.id }
     }
-    func saveDrawing(_ item: Annotation, in room: Room) async throws {
+    func saveDrawing(_ item: Drawing, in room: Room) async throws {
         try RecordRules.checkDrawing(item, in: room)
         try await save { data in
             guard
@@ -98,7 +98,7 @@ import Foundation
             Outbox.enqueue(room: room.id, into: &data.outbox)
         }
     }
-    func deleteDrawing(_ item: Annotation) async throws {
+    func deleteDrawing(_ item: Drawing) async throws {
         try await save { data in
             data.drawings.removeAll { $0.id == item.id }
             Outbox.enqueue(room: item.room_id, into: &data.outbox)

@@ -7,7 +7,7 @@ public struct FreehandDraft: Sendable {
     public private(set) var isDrawing = false
     public init() {}
     public var points: [Point3] { strokes.flatMap { $0 } }
-    /// The 32-stroke and 2048-point caps match the limits `Annotation.validate` enforces on saved strokes.
+    /// The 32-stroke and 2048-point caps match the limits `Drawing.validate` enforces on saved strokes.
     public mutating func begin() {
         end()
         guard strokes.count < 32, points.count < 2048 else { return }

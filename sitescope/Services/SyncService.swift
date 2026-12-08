@@ -217,7 +217,7 @@ import Foundation
         }
         copy.map_path = room.map_path.flatMap { moved[$0] }
         let newRoom = copy
-        let drawings = content.drawings.map { drawing -> Annotation in
+        let drawings = content.drawings.map { drawing -> Drawing in
             var moving = drawing
             moving.room_id = newRoom.id
             if let path = moving.image?.path { moving.image?.path = moved[path] ?? path }

@@ -6,14 +6,14 @@ import UIKit
     let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
     private let camera = PerspectiveCamera()
     private let content = AnchorEntity(world: .zero)
-    private var model: RoomModel
+    private var model: RoomGeometry
     private var orbit: OrbitCamera
     private var textures: [String: TextureResource]
 
-    init(model: RoomModel, textures: [String: TextureResource] = [:]) {
+    init(model: RoomGeometry, textures: [String: TextureResource] = [:]) {
         self.model = model
         self.textures = textures
-        orbit = OrbitCamera(framing: model.bounds ?? RoomModel.Bounds(lower: .zero, upper: .zero))
+        orbit = OrbitCamera(framing: model.bounds ?? RoomGeometry.Bounds(lower: .zero, upper: .zero))
         super.init()
         let cameraAnchor = AnchorEntity(world: .zero)
         cameraAnchor.addChild(camera)
@@ -28,7 +28,7 @@ import UIKit
         }
     }
 
-    func update(_ new: RoomModel, textures newTextures: [String: TextureResource]? = nil) {
+    func update(_ new: RoomGeometry, textures newTextures: [String: TextureResource]? = nil) {
         let texturesChanged = newTextures.map { Set($0.keys) != Set(textures.keys) } ?? false
         guard new != model || texturesChanged else { return }
         model = new
@@ -37,7 +37,7 @@ import UIKit
     }
 
     func reset() {
-        orbit = OrbitCamera(framing: model.bounds ?? RoomModel.Bounds(lower: .zero, upper: .zero))
+        orbit = OrbitCamera(framing: model.bounds ?? RoomGeometry.Bounds(lower: .zero, upper: .zero))
         moveCamera()
     }
 
@@ -72,7 +72,7 @@ import UIKit
     }
 
     /// A double-sided textured quad, like the AR screen draws pinned photos.
-    private func addImage(_ texture: TextureResource, _ image: RoomModel.PlacedImage) {
+    private func addImage(_ texture: TextureResource, _ image: RoomGeometry.PlacedImage) {
         let w = image.width / 2
         let h = image.height / 2
         var descriptor = MeshDescriptor(name: "Room model image")
