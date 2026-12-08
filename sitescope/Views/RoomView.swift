@@ -1,8 +1,8 @@
 import ARKit
 import SwiftUI
 
-/// A room: sync problems first (only when there are any), then the image, description, dimensions and status
-/// (database columns), the scan and drawings (files in the storage-bucket), comments, people and, alone in the last
+/// A room: sync problems first (only when there are any), then the image, description, the scan and drawings (files
+/// in the storage-bucket), dimensions and status (database columns), comments, people and, alone in the last
 /// section, deleting (CONVENTIONS.md). Its name is the inline title; Edit (Contacts style) renames it and changes the
 /// image. Members (level ≥ 2) change everything inside the room, also offline, except renaming, which needs a
 /// connection; removing the image, deleting and adding people need level 3; handing the room over needs level 3 on
@@ -52,8 +52,9 @@ struct RoomView: View {
                 guard !deleted else { return }
                 store.run { try await store.describeRoom(room, as: text) }
             }
-            details(room, editable: level.canContribute)
+            // The scan is the room's main feature, so it comes before the dimensions.
             scan(room, editable: level.canContribute)
+            details(room, editable: level.canContribute)
             CommentsSection(scope: scope)
             PeopleSection(
                 scope: scope, current: room.responsible_id,
@@ -150,11 +151,6 @@ struct RoomView: View {
                     Label("Not scanned yet", systemImage: "viewfinder").foregroundStyle(.secondary)
                 }
             } else {
-                LabeledContent {
-                    Text("\(store.annotations.filter { $0.room_id == room.id }.count)")
-                } label: {
-                    Label("Drawings", systemImage: "scribble")
-                }
                 Button("View in AR", systemImage: "arkit") { arMode = .walkthrough }
                     .accessibilityIdentifier("room.view")
                 if editable {
@@ -170,6 +166,19 @@ struct RoomView: View {
                     Label("View in 3D", systemImage: "cube")
                 }
                 .accessibilityIdentifier("room.view3D")
+            }
+            let drawings = store.annotations.filter { $0.room_id == room.id }
+            if !drawings.isEmpty {
+                NavigationLink {
+                    DrawingListView(roomID: room.id, editable: editable)
+                } label: {
+                    LabeledContent {
+                        Text("\(drawings.count)")
+                    } label: {
+                        Label("Drawings", systemImage: "scribble")
+                    }
+                }
+                .accessibilityIdentifier("room.drawings")
             }
             NavigationLink {
                 TrackingTipsView()

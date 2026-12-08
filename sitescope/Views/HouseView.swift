@@ -56,7 +56,7 @@ struct HouseView: View {
                         RecordRow(
                             title: room.name, subtitle: subtitle(room),
                             systemImage: room.map_path == nil ? "viewfinder" : "cube.transparent",
-                            state: store.syncState(of: RecordKey(.room, room.id)))
+                            state: store.syncState(of: RecordKey(.room, room.id)), scope: .room(project, house, room))
                     }
                     .contextMenu { RetryMenuButton(key: RecordKey(.room, room.id)) }
                     .retrySwipe(RecordKey(.room, room.id), store: store)

@@ -52,7 +52,9 @@ struct ProjectView: View {
                 }
                 ForEach(houses) { house in
                     NavigationLink(value: Route.house(house.id)) {
-                        RecordRow(title: house.name, subtitle: roomCount(house), systemImage: "house", state: .synced)
+                        RecordRow(
+                            title: house.name, subtitle: roomCount(house), systemImage: "house", state: .synced,
+                            scope: .house(project, house))
                     }
                 }
                 if level.canManage {

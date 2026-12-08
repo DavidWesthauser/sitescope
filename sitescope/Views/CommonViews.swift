@@ -289,11 +289,15 @@ private struct ImageTile: View {
 
 /// A list row: icon, title and a secondary line, with the record's sync state at the trailing edge.
 struct RecordRow: View {
+    @EnvironmentObject var store: Store
     let title: String
     let subtitle: String
     let systemImage: String
     let state: ItemSyncState
+    /// The place whose image replaces the symbol once it is loaded; nil keeps the symbol.
+    var scope: AccessScope?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var thumbnailSize: CGFloat = 40
 
     var body: some View {
         // At accessibility sizes the badge goes under the text, so long names keep the full row width.
@@ -307,11 +311,19 @@ struct RecordRow: View {
                     Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
                 }
             } icon: {
-                Image(systemName: systemImage).foregroundStyle(.tint).accessibilityHidden(true)
+                if let data = scope.flatMap(store.image(of:)), let image = UIImage(data: data) {
+                    Image(uiImage: image).resizable().scaledToFill()
+                        .frame(width: thumbnailSize, height: thumbnailSize)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .accessibilityHidden(true)
+                } else {
+                    Image(systemName: systemImage).foregroundStyle(.tint).accessibilityHidden(true)
+                }
             }
             if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
             SyncBadge(state: state)
         }
         .accessibilityElement(children: .combine)
+        .task(id: store.imageVersion) { if let scope { await store.loadImage(of: scope) } }
     }
 }
