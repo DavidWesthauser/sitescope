@@ -11,8 +11,8 @@ Snapshot: **2026-12-08**. Requirement IDs refer to [REQUIREMENTS.md](REQUIREMENT
 - Scanning is guided step by step and the user moves on themselves (T-028); drawing uses one Markup-style toolbar with shapes and upright, rotatable photos (T-010). The 3D view shows a cleaned-up room and exports USDZ or OBJ (T-009). The app is in English and German with an in-app language switch (T-021).
 - Everything is named `sitescope` (T-001).
 - `.gitignore` ignores `**/Secrets.xcconfig` and build artifacts; no secret was ever committed (history checked 2026-11-19, T-002).
-- The hosted project runs the design from DATABASE_API.md (created in the SQL editor on 2026-11-26); organizations were dropped since, and DATABASE_API.md still mentions them. The design itself is not in `supabase/migrations/` (only the later migrations are) and there are no pgTAP tests yet (T-029).
-- Missing entirely: app icon, seed data and examiner accounts, video export, 2FA.
+- The hosted project runs the design from DATABASE_API.md (created in the SQL editor on 2026-11-26); organizations were dropped since, and DATABASE_API.md still mentions them. Since 2026-12-08 the design is in `supabase/migrations/` (read from the hosted project) and `supabase/seed.sql` has test data with one account per level; both run locally with `supabase db reset`. No pgTAP tests yet (T-029).
+- Missing entirely: app icon, examiner accounts on the hosted project, video export, 2FA.
 - History was squashed into one `init` commit on 2026-11-05; regular small commits by both members from now on (P2, H-004).
 
 ## Ticket order
@@ -45,7 +45,7 @@ Legend: ✅ done and verified · 🟡 partial / implemented but unverified · �
 | G5 | Error handling / lifecycle | 🟡 | Validation, readable server errors, no blocking errors offline (status in the bottom bar, failed badge with retry), sync on foreground, AR interruption handling | T-008, T-012 |
 | G6 | Automated tests | 🟡 | `swift test`: 126 core tests and the service tests pass; simulator `sitescopeTests` (core, backend, sync, services, AR layout, 3D view, language): 186 pass, 1 skipped (2026-12-08, with `-testLanguage en`; on a simulator set to German the 3 language tests fail). UI tests need a test account and were not run since the latest changes | T-015 |
 | G7 | Architecture / code quality | 🟡 | Folders App/Core/AR/Services/Views. Code is formatted with `swift-format` (`.swift-format`, see `docs/CONVENTIONS.md`) and lint-clean. Model (Core) → services → view models (`@Observable`: `AppViewModel`, `ARViewModel`, `Room3DViewModel`, voice) → views; MVVM review fixes 2026-12-08 (T-027); no deprecated APIs | T-008, T-027 |
-| — | Reproducible backend + seed data | ❌ | The design exists only on the hosted project; migration, seed and examiner accounts missing | T-029, T-015, H-007 |
+| — | Reproducible backend + seed data | 🟡 | Schema and seed in `supabase/`; `supabase db reset` runs them locally and the seed accounts see what their level allows (2026-12-08). Not reviewed by a human, not tried on a new hosted project, no examiner accounts | T-029, T-015, H-007 |
 | P2 | Regular commits by both members | 🟡 | History squashed into one `init` commit on 2026-11-05; work since then goes through branches and PRs. Both members still need regular commits | H-004 |
 | P4 | AI reflection per member in README | 🟡 | Tool usage documented in AI_USAGE.md; personal examples per member missing | H-006 |
 

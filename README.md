@@ -39,7 +39,7 @@ Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt
 | G5 | Fehlerbehandlung und Zustand | ✅ | Prüfung der Eingaben, verständliche Serverfehler, Offline-Status in der unteren Leiste, fehlgeschlagene Änderungen mit erneutem Versuch, Synchronisieren beim Zurückkehren, Umgang mit AR-Unterbrechungen. Wird die App zwangsweise beendet, gehen ungesicherte AR-Entwürfe verloren |
 | G6 | Automatisierte Tests | ✅ | Unit-Tests der Kernlogik und App-Tests mit einem Fake-Server laufen durch; 5 UI-Tests, die ein Testkonto brauchen und seit den letzten Änderungen nicht gelaufen sind |
 | G7 | Codequalität und Architektur | ✅ | MVVM: Views → `@Observable`-ViewModels → Services hinter Protokollen → reine Logik in `Core/`. Mit `swift-format` formatiert und gelintet. Einige Dateien haben noch über 300 Zeilen |
-| — | Reproduzierbares Backend mit Seed-Daten | ❌ | In `supabase/migrations/` liegen nur die späteren Migrationen; das Basis-Schema, Seed-Daten und Accounts für die Prüfer fehlen (T-029, H-007) |
+| — | Reproduzierbares Backend mit Seed-Daten | ✅ | Schema und alle Änderungen als Migrationen in `supabase/migrations/`, Testdaten mit einem Konto pro Rechtestufe in `supabase/seed.sql`; lokal mit `supabase db reset` geprüft. Prüfer-Konten auf dem gehosteten Projekt fehlen noch (H-007) |
 
 ### NICE-TO-HAVEs
 
@@ -75,15 +75,16 @@ Das Xcode-Projekt wird erzeugt: Änderungen gehören in `scripts/generate_projec
 
 Ausführliche Anleitung: [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md). Datenmodell, Rechte und API: [docs/DATABASE_API.md](docs/DATABASE_API.md).
 
-> **Noch nicht aus dem Repository reproduzierbar.** Das Basis-Schema (Tabellen, Row-Level-Security, Serverfunktionen) wurde im SQL-Editor des gehosteten Projekts angelegt und ist in DATABASE_API.md beschrieben, liegt aber noch nicht als Migration in `supabase/migrations/`. Seed-Daten gibt es noch nicht. Beides ist in T-029 und H-007 offen. Bis dahin muss eine neue Instanz nach DATABASE_API.md aufgebaut werden.
+Das ganze Backend steht im Repository: `supabase/migrations/` enthält das Schema (Tabellen, Row-Level-Security, Serverfunktionen, Trigger, Storage-Bucket mit Policies), `supabase/seed.sql` die Testdaten. Das Basis-Schema `20261126120000_schema.sql` wurde am 8. Dezember 2026 nur lesend vom gehosteten Projekt übernommen.
 
 **Eigene Instanz**
 
 1. Ein Supabase-Projekt anlegen. Unter **Authentication → Providers → Email** die Anmeldung mit E-Mail und Passwort einschalten; *Confirm email* darf zum Testen aus sein.
 2. Unter **Authentication → URL Configuration** `sitescope://auth` zu den Redirect URLs hinzufügen, damit die Links zum Bestätigen und zum Zurücksetzen des Passworts die App öffnen.
-3. Das Schema nach DATABASE_API.md anlegen, danach die Migrationen aus `supabase/migrations/` der Reihe nach ausführen (Storage-Bucket mit seinen Policies, Spaltenrechte, Entfernen der Organisationsreste, Regeln für Kommentardateien).
-4. Einen Admin im SQL-Editor anlegen: `insert into public.admins (user_id) select id from auth.users where email = '…';`.
-5. Projekt-URL und den **Publishable Key** (`sb_publishable_…`) in `Secrets.xcconfig` eintragen:
+3. Die [Supabase-CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) installieren, `supabase login` ausführen und das **neue** Projekt verknüpfen: `supabase link --project-ref <project-ref>`.
+4. Schema und Testdaten einspielen: `supabase db push --include-seed`. Das spielt alle Migrationen der Reihe nach ein und legt die Testkonten unten an. Nur für ein neues, leeres Projekt; nie gegen das gehostete Projekt des Teams, dessen Schema schon steht. Dieser Weg ist lokal geprüft, auf einem neuen gehosteten Projekt aber noch nicht ausprobiert.
+5. Weitere Admins im SQL-Editor anlegen: `insert into public.admins (user_id) select id from auth.users where email = '…';`.
+6. Projekt-URL und den **Publishable Key** (`sb_publishable_…`) in `Secrets.xcconfig` eintragen:
    ```xcconfig
    SUPABASE_URL = https:/$()/<project-ref>.supabase.co
    SUPABASE_ANON_KEY = sb_publishable_…
@@ -94,7 +95,17 @@ Ausführliche Anleitung: [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md). Datenmo
 
 **Serverseitige Funktionen (RPCs):** `grant_access` und `revoke_access` zum Teilen, `set_comment_hidden` für Admins, `scope_level` und `project_level` für die eigene Stufe, `is_admin` und `is_active_user`. Edge Functions gibt es keine.
 
-**Lokaler Stack:** `supabase start` startet einen lokalen Stack aus `supabase/config.jsonc`, der aber bis T-029 kein Schema hat. Die App nimmt nur `https`-URLs an und kann den lokalen Stack deshalb nicht direkt nutzen.
+**Seed-Daten** (`supabase/seed.sql`): ein „Demo project“ mit dem Haus „Main building“, den Räumen „Kitchen“ (mit Beschreibung, Maßen und einem Kommentar mit Antwort) und „Workshop“, und fünf Testkonten für jede Rechtestufe. Passwort für alle: `sitescope-local-2026!`. Nur für Test-Instanzen gedacht.
+
+| Konto | Rolle | Stufe |
+|---|---|---|
+| `admin@sitescope.test` | Administrator | 4 |
+| `manager@sitescope.test` | verantwortlich für „Demo project“ | 3 |
+| `member@sitescope.test` | Mitglied („Bearbeiten“) auf „Demo project“ | 2 |
+| `viewer@sitescope.test` | extern („Nur ansehen“) auf „Main building“ | 1 |
+| `outsider@sitescope.test` | keine Freigabe | 0 |
+
+**Lokaler Stack:** `supabase start` startet Postgres, Auth und Storage in Docker, und `supabase db reset` baut die Datenbank aus den Migrationen neu und lädt die Seed-Daten. Am 8. Dezember 2026 lokal geprüft: alle Migrationen laufen durch, und die fünf Konten sehen genau das, was ihre Stufe erlaubt (der Außenstehende nichts). Die App nimmt nur `https`-URLs an und kann den lokalen Stack deshalb nicht direkt nutzen.
 
 ## Automatisierte Tests
 
