@@ -29,7 +29,10 @@ import UIKit
             }
             .environmentObject(store)
             // A chosen language applies at once: SwiftUI texts read the locale, plain strings `LanguageOverride`.
+            // A new identity redraws every screen, so no text stays in the old language; the project list then
+            // reopens Settings > Language (`LanguageOverride.takeReopenRequest`).
             .environment(\.locale, language.isEmpty ? .autoupdatingCurrent : Locale(identifier: language))
+            .id(language)
             .appAppearance(appearance)
             .alert(
                 "Couldn’t Complete the Action",

@@ -18,7 +18,10 @@
 
         func testChoosingALanguageAppliesToPlainTextsAndCanGoBack() {
             let model = LanguageSettingsModel(selection: nil, systemPreferred: ["en"])
-            defer { model.select(nil) }
+            defer {
+                model.select(nil)
+                _ = LanguageOverride.takeReopenRequest()
+            }
             XCTAssertEqual(model.current?.code, "en")
             model.select("de")
             XCTAssertEqual(model.selection, "de")

@@ -48,6 +48,39 @@
         }
       }
     },
+    "%@ is responsible for this house. You manage it as the person responsible above it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist für dieses Haus verantwortlich. Du verwaltest es als verantwortliche Person darüber."
+          }
+        }
+      }
+    },
+    "%@ is responsible for this project. You manage it as the person responsible above it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist für dieses Projekt verantwortlich. Du verwaltest es als verantwortliche Person darüber."
+          }
+        }
+      }
+    },
+    "%@ is responsible for this room. You manage it as the person responsible above it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist für diesen Raum verantwortlich. Du verwaltest ihn als verantwortliche Person darüber."
+          }
+        }
+      }
+    },
     "%@ is responsible for “%@”." : {
       "localizations" : {
         "de" : {
@@ -130,6 +163,39 @@
         }
       }
     },
+    "%lld nearby" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in der Nähe"
+          }
+        }
+      }
+    },
+    "%lld of 3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von 3"
+          }
+        }
+      }
+    },
+    "%lld of 4" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von 4"
+          }
+        }
+      }
+    },
     "%lld of 4 directions recorded. %@." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -143,6 +209,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld of 4 directions recorded. %2$@."
+          }
+        }
+      }
+    },
+    "%lld replies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Antworten"
           }
         }
       }
@@ -197,6 +274,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 Haus"
+          }
+        }
+      }
+    },
+    "1 reply" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Antwort"
           }
         }
       }
@@ -652,6 +740,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle Richtungen erfasst"
+          }
+        }
+      }
+    },
+    "All done – tap Finish" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles erfasst – tippe auf „Fertig“"
           }
         }
       }
@@ -1712,6 +1810,16 @@
         }
       }
     },
+    "Floor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boden"
+          }
+        }
+      }
+    },
     "Forgot Password?" : {
       "localizations" : {
         "de" : {
@@ -1808,6 +1916,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hier halten"
+          }
+        }
+      }
+    },
+    "Hold still for a moment" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurz ruhig halten"
           }
         }
       }
@@ -2227,6 +2345,16 @@
         }
       }
     },
+    "Look back at a corner you already scanned" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schau zurück auf eine bereits gescannte Ecke"
+          }
+        }
+      }
+    },
     "Look back at captured details as you return, so the room map connects." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2265,6 +2393,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verantwortlich machen"
+          }
+        }
+      }
+    },
+    "Map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karte"
           }
         }
       }
@@ -2423,6 +2561,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zum Start langsam bewegen"
+          }
+        }
+      }
+    },
+    "Move the iPhone slowly to begin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewege das iPhone langsam, um zu beginnen"
           }
         }
       }
@@ -2802,6 +2950,7 @@
       }
     },
     "Pause briefly at each view · %lld/3 positions" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2959,6 +3108,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bitte melde dich an."
+          }
+        }
+      }
+    },
+    "Point at a textured corner or a door frame" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richte es auf eine strukturierte Ecke oder einen Türrahmen"
+          }
+        }
+      }
+    },
+    "Point down at the floor and sweep across it slowly" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richte es auf den Boden und schwenke langsam darüber"
           }
         }
       }
@@ -3288,6 +3457,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jetzt verantwortlich"
+          }
+        }
+      }
+    },
+    "Responsible: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verantwortlich: %@"
           }
         }
       }
@@ -4038,6 +4218,16 @@
         }
       }
     },
+    "Spots %lld/3" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stellen %lld/3"
+          }
+        }
+      }
+    },
     "Starting camera" : {
       "localizations" : {
         "de" : {
@@ -4116,6 +4306,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fläche wird verfeinert – kurz ruhig halten"
+          }
+        }
+      }
+    },
+    "Sweep along a wall from floor to ceiling · %lld of %lld walls" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sweep along a wall from floor to ceiling · %1$lld of %2$lld walls"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwenke an einer Wand vom Boden bis zur Decke · %lld von %lld Wänden"
           }
         }
       }
@@ -4240,6 +4446,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text"
+          }
+        }
+      }
+    },
+    "That’s off the surface. Place it on the detected wall or floor." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das liegt außerhalb der Fläche. Platziere es auf der erkannten Wand oder dem Boden."
           }
         }
       }
@@ -4781,6 +4998,16 @@
         }
       }
     },
+    "Turn to the orange marker and hold still" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreh dich zur orangen Markierung und halte still"
+          }
+        }
+      }
+    },
     "Turn toward each remaining direction and pause to capture a steady view." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4820,6 +5047,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktuell"
+          }
+        }
+      }
+    },
+    "Upload failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload fehlgeschlagen: %@"
           }
         }
       }
@@ -4959,6 +5197,16 @@
         }
       }
     },
+    "Views %lld/4" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtungen %lld/4"
+          }
+        }
+      }
+    },
     "Visible detail" : {
       "localizations" : {
         "de" : {
@@ -4975,6 +5223,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sichtbare Details: %lld von 4"
+          }
+        }
+      }
+    },
+    "Voice Message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprachnachricht"
           }
         }
       }
@@ -5042,6 +5301,16 @@
         }
       }
     },
+    "Walk at least half a metre to another spot · %lld of 3 spots" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geh mindestens einen halben Meter weiter · %lld von 3 Stellen"
+          }
+        }
+      }
+    },
     "Walk slowly and look sideways as well as forward. Pause after quick turns. Moving to another position provides more information than rotating in place." : {
       "localizations" : {
         "de" : {
@@ -5059,6 +5328,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geh zu drei Positionen mit mindestens 0,5 m Abstand. Halte an jeder inne, um strukturierte Details zu erfassen."
+          }
+        }
+      }
+    },
+    "Walls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wände"
+          }
+        }
+      }
+    },
+    "Walls %lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Walls %1$lld/%2$lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wände %lld/%lld"
           }
         }
       }
@@ -5147,6 +5442,94 @@
         }
       }
     },
+    "You" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du"
+          }
+        }
+      }
+    },
+    "You can add and edit rooms here. Only %@ can rename, share or delete this house." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst hier Räume hinzufügen und bearbeiten. Nur %@ kann dieses Haus umbenennen, teilen oder löschen."
+          }
+        }
+      }
+    },
+    "You can add and edit rooms here. Only %@ can rename, share or delete this project." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst hier Räume hinzufügen und bearbeiten. Nur %@ kann dieses Projekt umbenennen, teilen oder löschen."
+          }
+        }
+      }
+    },
+    "You can add and edit rooms here. Only %@ can rename, share or delete this room." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst hier Räume hinzufügen und bearbeiten. Nur %@ kann diesen Raum umbenennen, teilen oder löschen."
+          }
+        }
+      }
+    },
+    "You can edit this room, its scan and drawings. Only %@ can delete or share it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst diesen Raum, seinen Scan und seine Zeichnungen bearbeiten. Nur %@ kann ihn löschen oder teilen."
+          }
+        }
+      }
+    },
+    "You can view this house. Only %@ can change it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst dieses Haus ansehen. Nur %@ kann es ändern."
+          }
+        }
+      }
+    },
+    "You can view this project. Only %@ can change it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst dieses Projekt ansehen. Nur %@ kann es ändern."
+          }
+        }
+      }
+    },
+    "You can view this room. Only %@ can change it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst diesen Raum ansehen. Nur %@ kann ihn ändern."
+          }
+        }
+      }
+    },
     "You cannot deactivate your own account." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5175,6 +5558,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dafür hast du hier keine Rechte"
+          }
+        }
+      }
+    },
+    "You see this house because something inside it is shared with you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du siehst dieses Haus, weil etwas darin mit dir geteilt ist."
+          }
+        }
+      }
+    },
+    "You see this project because something inside it is shared with you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du siehst dieses Projekt, weil etwas darin mit dir geteilt ist."
+          }
+        }
+      }
+    },
+    "You see this room because something inside it is shared with you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du siehst diesen Raum, weil etwas darin mit dir geteilt ist."
           }
         }
       }
@@ -5330,255 +5746,68 @@
         }
       }
     },
-    "Responsible: %@" : {
+    "Found" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verantwortlich: %@"
+            "value" : "Gefunden"
           }
         }
       }
     },
-    "Upload failed: %@" : {
+    "Missing" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Upload fehlgeschlagen: %@"
+            "value" : "Fehlt"
           }
         }
       }
     },
-    "%lld of 4" : {
+    "Ready" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld von 4"
+            "value" : "Fertig"
           }
         }
       }
     },
-    "%lld of 3" : {
+    "Building" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld von 3"
+            "value" : "Wird erstellt"
           }
         }
       }
     },
-    "%lld nearby" : {
+    "%lld of %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld in der Nähe"
+            "value" : "%lld von %lld"
           }
         }
       }
     },
-    "1 reply" : {
+    "The scan isn’t complete yet. Follow the step on screen: the floor, three walls, three positions, all four directions and a finished room map." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 Antwort"
-          }
-        }
-      }
-    },
-    "%lld replies" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Antworten"
-          }
-        }
-      }
-    },
-    "You" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du"
-          }
-        }
-      }
-    },
-    "Voice Message" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sprachnachricht"
-          }
-        }
-      }
-    },
-    "That’s off the surface. Place it on the detected wall or floor." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das liegt außerhalb der Fläche. Platziere es auf der erkannten Wand oder dem Boden."
-          }
-        }
-      }
-    },
-    "You see this project because something inside it is shared with you." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du siehst dieses Projekt, weil etwas darin mit dir geteilt ist."
-          }
-        }
-      }
-    },
-    "You can view this project. Only %@ can change it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kannst dieses Projekt ansehen. Nur %@ kann es ändern."
-          }
-        }
-      }
-    },
-    "You can add and edit rooms here. Only %@ can rename, share or delete this project." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kannst hier Räume hinzufügen und bearbeiten. Nur %@ kann dieses Projekt umbenennen, teilen oder löschen."
-          }
-        }
-      }
-    },
-    "%@ is responsible for this project. You manage it as the person responsible above it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ist für dieses Projekt verantwortlich. Du verwaltest es als verantwortliche Person darüber."
-          }
-        }
-      }
-    },
-    "You see this house because something inside it is shared with you." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du siehst dieses Haus, weil etwas darin mit dir geteilt ist."
-          }
-        }
-      }
-    },
-    "You can view this house. Only %@ can change it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kannst dieses Haus ansehen. Nur %@ kann es ändern."
-          }
-        }
-      }
-    },
-    "You can add and edit rooms here. Only %@ can rename, share or delete this house." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kannst hier Räume hinzufügen und bearbeiten. Nur %@ kann dieses Haus umbenennen, teilen oder löschen."
-          }
-        }
-      }
-    },
-    "%@ is responsible for this house. You manage it as the person responsible above it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ist für dieses Haus verantwortlich. Du verwaltest es als verantwortliche Person darüber."
-          }
-        }
-      }
-    },
-    "You see this room because something inside it is shared with you." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du siehst diesen Raum, weil etwas darin mit dir geteilt ist."
-          }
-        }
-      }
-    },
-    "You can view this room. Only %@ can change it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kannst diesen Raum ansehen. Nur %@ kann ihn ändern."
-          }
-        }
-      }
-    },
-    "You can add and edit rooms here. Only %@ can rename, share or delete this room." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kannst hier Räume hinzufügen und bearbeiten. Nur %@ kann diesen Raum umbenennen, teilen oder löschen."
-          }
-        }
-      }
-    },
-    "%@ is responsible for this room. You manage it as the person responsible above it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ist für diesen Raum verantwortlich. Du verwaltest ihn als verantwortliche Person darüber."
-          }
-        }
-      }
-    },
-    "You can edit this room, its scan and drawings. Only %@ can delete or share it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kannst diesen Raum, seinen Scan und seine Zeichnungen bearbeiten. Nur %@ kann ihn löschen oder teilen."
+            "value" : "Der Scan ist noch nicht vollständig. Folge dem Schritt auf dem Bildschirm: Boden, drei Wände, drei Stellen, alle vier Richtungen und eine fertige Raumkarte."
           }
         }
       }

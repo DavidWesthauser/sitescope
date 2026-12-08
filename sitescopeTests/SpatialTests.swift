@@ -371,6 +371,16 @@ extension SpatialTests {
                     at: Double(i) + offset)
             }
         }
+        // Strict: a floor, three walls and ARKit's full mapping state, not just any surface.
+        XCTAssertFalse(progress.canFinish)
+        XCTAssertEqual(progress.nextStep, .floor)
+        progress.checklist.floor = true
+        progress.checklist.walls = 2
+        XCTAssertEqual(progress.nextStep, .walls(found: 2))
+        progress.checklist.walls = 3
+        XCTAssertEqual(progress.nextStep, .mapping)
+        progress.mapComplete = true
+        XCTAssertEqual(progress.nextStep, .ready)
         XCTAssertTrue(progress.canFinish)
         XCTAssertEqual(progress.stage, 3)
         XCTAssertEqual(progress.horizontalCount, 1)

@@ -167,6 +167,7 @@ struct ARScreen: View {
         ) {
             // Only shown while something unsaved would be lost (`requestClose`).
             Button(mode == .mapping ? "Discard Scan" : "Discard and Close", role: .destructive) { dismiss() }
+            Button("Cancel", role: .cancel) {}
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.png, .jpeg]) { result in
             do {
@@ -257,15 +258,58 @@ struct ARScreen: View {
             }
         }
     }
-    private var scanCoachTitle: String {
+    /// Always exactly one instruction while scanning: a tracking problem first, then the next missing step.
+    private var scanInstruction: LocalizedStringKey {
         if ar.trackingIssue == .unavailable { return "AR unavailable" }
         if !ar.ready { return "Starting camera" }
-        if ar.ready, ar.trackingIssue != .none { return ar.trackingIssue.title }
-        if !ar.scan.normalTracking { return "Move slowly to begin" }
-        if !ar.scan.hasUsefulFeatures { return "Find a textured corner" }
-        if ar.scan.coverage.positions.count < 3 { return "Walk around the room" }
-        if ar.scan.coverage.headings.count < 4 { return "Look in every direction" }
-        return "Revisit a familiar corner"
+        if ar.trackingIssue != .none { return LocalizedStringKey(ar.trackingIssue.title) }
+        switch ar.scan.nextStep {
+        case .startMoving: return "Move the iPhone slowly to begin"
+        case .findDetail: return "Point at a textured corner or a door frame"
+        case .floor: return "Point down at the floor and sweep across it slowly"
+        case .walls(let found):
+            return "Sweep along a wall from floor to ceiling · \(found) of \(ScanChecklist.requiredWalls) walls"
+        case .positions(let visited): return "Walk at least half a metre to another spot · \(visited) of 3 spots"
+        case .directions: return "Turn to the orange marker and hold still"
+        case .mapping: return "Look back at a corner you already scanned"
+        case .holdStill: return "Hold still for a moment"
+        case .ready: return "All done – tap Finish"
+        }
+    }
+    private var scanInstructionSymbol: String {
+        if ar.trackingIssue == .excessiveMotion { return "hand.raised" }
+        switch ar.scan.nextStep {
+        case .floor: return "arrow.down.to.line"
+        case .walls: return "rectangle.portrait"
+        case .positions: return "figure.walk"
+        case .directions: return "arrow.triangle.turn.up.right.circle"
+        case .ready: return "checkmark.circle.fill"
+        default: return "viewfinder"
+        }
+    }
+    /// What a finished scan needs, each ticked off as it is found.
+    private var scanChecklist: some View {
+        let scan = ar.scan
+        return HStack(spacing: 6) {
+            checkChip("Floor", done: scan.checklist.floor)
+            checkChip(
+                "Walls \(min(scan.checklist.walls, ScanChecklist.requiredWalls))/\(ScanChecklist.requiredWalls)",
+                done: scan.checklist.walls >= ScanChecklist.requiredWalls)
+            checkChip("Spots \(min(scan.coverage.positions.count, 3))/3", done: scan.coverage.positions.count >= 3)
+            checkChip("Views \(scan.coverage.headings.count)/4", done: scan.coverage.headings.count >= 4)
+            checkChip("Map", done: scan.mapComplete)
+        }
+        .font(.caption2.weight(.semibold))
+        .lineLimit(1).minimumScaleFactor(0.8)
+        .accessibilityElement(children: .combine)
+    }
+    private func checkChip(_ title: LocalizedStringKey, done: Bool) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: done ? "checkmark.circle.fill" : "circle").foregroundStyle(done ? Color.mint : .white)
+            Text(title)
+        }
+        .padding(.horizontal, 7).padding(.vertical, 5)
+        .background(.ultraThinMaterial, in: Capsule())
     }
     private var scanOverlay: some View {
         ZStack {
@@ -296,24 +340,17 @@ struct ARScreen: View {
                         .accessibilityIdentifier("scan.finish")
                         .animation(.easeInOut(duration: 0.25), value: ar.scan.canFinish)
                 }.font(.body).buttonStyle(.plain).shadow(color: .black.opacity(0.5), radius: 3, y: 1)
-                if !ar.scan.canFinish || (ar.ready && ar.trackingIssue != .none) {
-                    Label(
-                        scanCoachTitle.localized,
-                        systemImage: ar.trackingIssue == .excessiveMotion ? "hand.raised" : "viewfinder"
-                    )
-                    .font(.subheadline.weight(.medium)).multilineTextAlignment(.center).lineLimit(2).fixedSize(
-                        horizontal: false, vertical: true
-                    )
+                Label(scanInstruction, systemImage: scanInstructionSymbol)
+                    .font(.subheadline.weight(.semibold)).multilineTextAlignment(.center).lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 16).padding(.vertical, 10)
-                    .background(.ultraThinMaterial, in: Capsule()).frame(maxWidth: 320)
-                    .accessibilityLabel(ar.guidance.localized)
-                    .animation(.easeInOut(duration: 0.2), value: scanCoachTitle)
+                    .background(.ultraThinMaterial, in: Capsule()).frame(maxWidth: 340)
+                    .animation(.easeInOut(duration: 0.2), value: ar.scan.nextStep)
+                    .accessibilityIdentifier("scan.instruction")
+                if ar.ready && ar.trackingIssue == .none && ar.scan.nextStep == .directions {
                     ScanDirectionCompass(coverage: ar.scan.coverage, yaw: ar.scan.cameraYaw)
-                    if ar.scan.normalTracking && ar.scan.hasUsefulFeatures {
-                        Text("Pause briefly at each view · \(min(ar.scan.coverage.positions.count,3))/3 positions")
-                            .font(.caption).shadow(color: .black, radius: 2).multilineTextAlignment(.center)
-                    }
                 }
+                scanChecklist
                 GeometryReader { proxy in
                     Color.clear.preference(
                         key: CameraAimPreference.self,
@@ -337,7 +374,13 @@ struct ARScreen: View {
                 NavigationStack {
                     Form {
                         Section("Scan progress") {
-                            LabeledContent("Room map", value: ar.scan.mapReady ? "Ready" : "Building")
+                            LabeledContent("Floor", value: (ar.scan.checklist.floor ? "Found" : "Missing").localized)
+                            LabeledContent(
+                                "Walls",
+                                value: String(
+                                    format: "%lld of %lld".localized, ar.scan.checklist.walls,
+                                    ScanChecklist.requiredWalls))
+                            LabeledContent("Room map", value: (ar.scan.mapComplete ? "Ready" : "Building").localized)
                             LabeledContent(
                                 "Directions",
                                 value: String(format: "%lld of 4".localized, ar.scan.coverage.headings.count))

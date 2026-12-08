@@ -34,6 +34,15 @@ enum LanguageOverride {
         cached = nil
     }
     private static var cached: (code: String?, bundle: Bundle)?
+    private static let reopenKey = "app.language.reopen"
+    /// Asks the next start of the project list to open Settings > Language again (after the redraw).
+    static func requestReopen() { UserDefaults.standard.set(true, forKey: reopenKey) }
+    /// True once after `requestReopen`.
+    static func takeReopenRequest() -> Bool {
+        guard UserDefaults.standard.bool(forKey: reopenKey) else { return false }
+        UserDefaults.standard.removeObject(forKey: reopenKey)
+        return true
+    }
     /// The catalog's bundle for the chosen language; the main bundle when following the iPhone.
     static var bundle: Bundle {
         let code = code

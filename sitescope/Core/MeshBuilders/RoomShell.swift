@@ -71,6 +71,12 @@ public enum RoomShell {
         return result
     }
 
+    /// How many walls the surfaces show: fragments of one wall count once, and walls narrower than
+    /// `minimumWidth` don't count.
+    public static func wallCount(_ surfaces: [SurfacePatch], minimumWidth: Float) -> Int {
+        mergeWalls(surfaces.filter(\.vertical).compactMap(wall)).filter { $0.width >= minimumWidth }.count
+    }
+
     /// The lowest horizontal surface with enough area; the lowest of all when none is large enough.
     static func floorHeight(_ horizontal: [SurfacePatch]) -> Float? {
         let large = horizontal.filter { area($0) >= minimumFloorArea }

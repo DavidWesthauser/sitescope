@@ -6,6 +6,8 @@ enum Route: Hashable {
     case project(UUID)
     case house(UUID)
     case room(UUID)
+    case settings
+    case language
 }
 
 /// The prompt for creating a project, house or room: an alert with one text field. Names are then changed in edit

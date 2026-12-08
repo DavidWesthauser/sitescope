@@ -77,9 +77,7 @@ struct ProjectListView: View {
             .refreshable { await store.refresh() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink {
-                        SettingsView()
-                    } label: {
+                    NavigationLink(value: Route.settings) {
                         Label("Settings", systemImage: "gearshape")
                     }.accessibilityIdentifier("settings.open")
                 }
@@ -94,7 +92,13 @@ struct ProjectListView: View {
                 case .project(let id): ProjectView(projectID: id)
                 case .house(let id): HouseView(houseID: id)
                 case .room(let id): RoomView(roomID: id)
+                case .settings: SettingsView()
+                case .language: LanguageSettingsView()
                 }
+            }
+            // After a language change the whole app is redrawn; this brings the Language screen back.
+            .onAppear {
+                if LanguageOverride.takeReopenRequest() { path = [.settings, .language] }
             }
             .namePrompt("New Project", placeholder: "Project Name", isPresented: $creating) { name in
                 store.run {

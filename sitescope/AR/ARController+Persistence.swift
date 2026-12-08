@@ -57,7 +57,7 @@ extension ARController {
         }
         guard scan.canFinish else {
             throw AppError.message(
-                "Pause at textured views in all four directions from at least three positions. Wait for stable tracking, detected surfaces and a ready room map."
+                "The scan isn’t complete yet. Follow the step on screen: the floor, three walls, three positions, all four directions and a finished room map."
             )
         }
         if mapSave.data == nil {
@@ -136,6 +136,7 @@ extension ARController {
     func beginEditing(_ savedRoom: Room) {
         room = savedRoom
         mode = .editing
+        removeScanGuides()
         showSurfaceGuides = false
         scannedThisSession = true
         localization.propose(.identity, method: .map)

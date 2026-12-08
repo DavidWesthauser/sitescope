@@ -21,6 +21,32 @@ public struct SurfacePatch: Codable, Equatable, Identifiable, Sendable {
     public var worldVertices: [SIMD3<Float>] { vertices.map { (pose.matrix * SIMD4($0.vector, 1)).xyz } }
 }
 
+/// What the scan has found of the room itself: a floor and enough walls. Checked strictly before a scan may be
+/// saved, because recognition and the 3D model are only as good as these.
+public struct ScanChecklist: Equatable, Sendable {
+    public static let requiredWalls = 3
+    /// Narrower vertical surfaces are door frames, cupboards or noise, not walls (m).
+    public static let minimumWallWidth: Float = 0.5
+    public static let minimumFloorArea: Float = 0.5
+    public var floor = false
+    public var walls = 0
+    public init() {}
+    public init(surfaces: [SurfacePatch]) {
+        floor = surfaces.contains { !$0.vertical && RoomShell.area($0) >= Self.minimumFloorArea }
+        walls = RoomShell.wallCount(surfaces, minimumWidth: Self.minimumWallWidth)
+    }
+    public var complete: Bool { floor && walls >= Self.requiredWalls }
+}
+
+/// The one thing to do next while scanning, in the order a good scan needs them.
+public enum ScanStep: Equatable, Sendable {
+    case startMoving, findDetail, floor
+    case walls(found: Int)
+    case positions(visited: Int)
+    case directions, holdStill, mapping
+    case ready
+}
+
 /// Observable ARKit evidence, deliberately not a percentage of the physical room scanned.
 public struct ScanProgress: Equatable, Sendable {
     /// A per-frame observation heuristic, not confidence in the complete room map.
@@ -34,6 +60,10 @@ public struct ScanProgress: Equatable, Sendable {
     public var cameraYaw: Float = 0
     public var observedSurfaceCount = 0
     public var renderingReduced = false
+    /// Floor and walls found among all surfaces detected so far (not only the ones drawn).
+    public var checklist = ScanChecklist()
+    /// ARKit's best mapping state (`.mapped`), which recognition needs; `mapReady` also accepts `.extending`.
+    public var mapComplete = false
     public init() {}
     public var verticalCount: Int { surfaces.filter(\.vertical).count }
     public var horizontalCount: Int { surfaces.count - verticalCount }
@@ -47,7 +77,20 @@ public struct ScanProgress: Equatable, Sendable {
     /// Readiness gates: all must hold, so a room is never finished on a single signal.
     /// The 2 s stability window keeps a briefly good frame from ending the scan.
     public var canFinish: Bool {
-        normalTracking && mapReady && hasUsefulFeatures && stableSeconds >= 2 && !surfaces.isEmpty && coverage.ready
+        normalTracking && mapReady && mapComplete && hasUsefulFeatures && stableSeconds >= 2 && !surfaces.isEmpty
+            && coverage.ready && checklist.complete
+    }
+    /// The next thing to do, always one: the first unmet requirement in scanning order.
+    public var nextStep: ScanStep {
+        if !normalTracking { return .startMoving }
+        if !hasUsefulFeatures { return .findDetail }
+        if !checklist.floor { return .floor }
+        if checklist.walls < ScanChecklist.requiredWalls { return .walls(found: checklist.walls) }
+        if coverage.positions.count < 3 { return .positions(visited: coverage.positions.count) }
+        if coverage.headings.count < 4 { return .directions }
+        if !mapReady || !mapComplete { return .mapping }
+        if stableSeconds < 2 { return .holdStill }
+        return canFinish ? .ready : .holdStill
     }
     /// Coarse progress step for the UI (0 to 3); each step needs the previous one's evidence.
     public var stage: Int {

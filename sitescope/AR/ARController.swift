@@ -70,6 +70,13 @@ struct FrozenDrawingFrame {
     @Published var tool: AnnotationKind = .line { didSet { renderDraft() } }
     @Published var showSurfaceGuides = true { didSet { refreshSurfaceVisuals() } }
     var detectedSurfaces: [UUID: SurfacePatch] = [:]
+    /// Floor and walls found so far, recomputed about once a second from all detected surfaces.
+    var checklist = ScanChecklist()
+    var lastChecklistUpdate: TimeInterval = 0
+    /// Where the scan started (camera position at the first normal tracking), the centre of the direction markers.
+    var scanOrigin: SIMD3<Float>?
+    var scanGuides: AnchorEntity?
+    var scanGuideHeadings: Set<Int>?
     var surfaceEntities: [UUID: AnchorEntity] = [:]
     var surfaceStability: [UUID: SurfaceStability] = [:]
     var placementStability: [UUID: SurfaceStability] = [:]
@@ -228,6 +235,10 @@ struct FrozenDrawingFrame {
         clearSurfaces()
         scan = ScanProgress()
         coverage = ScanCoverage()
+        checklist = ScanChecklist()
+        lastChecklistUpdate = 0
+        scanOrigin = nil
+        removeScanGuides()
         lastProgressUpdate = 0
         lastMiniatureUpdate = 0
         renderingReduced = false
@@ -361,6 +372,13 @@ struct FrozenDrawingFrame {
             let features = frame.rawFeaturePoints?.points.count ?? 0
             progress.featureCount = min(features, ScanProgress.minimumFeatureCount)
             progress.detailLevel = ScanProgress.detailLevel(featureCount: features)
+            progress.mapComplete = frame.worldMappingStatus == .mapped
+            if mode == .mapping && frame.timestamp - lastChecklistUpdate >= 1 {
+                checklist = ScanChecklist(surfaces: Array(detectedSurfaces.values))
+                lastChecklistUpdate = frame.timestamp
+            }
+            progress.checklist = checklist
+            if mode == .mapping, normal, scanOrigin == nil { scanOrigin = frame.camera.transform.columns.3.xyz }
             let visible = ScanRenderingBudget.visiblePatches(
                 Array(detectedSurfaces.values), camera: frame.camera.transform.columns.3.xyz,
                 maximum: renderingReduced ? 12 : 24)
@@ -386,6 +404,7 @@ struct FrozenDrawingFrame {
                 ? scan.cameraYaw : yaw
             progress.coverage = coverage
             if scan != progress { scan = progress }
+            renderScanGuides()
             updateTarget()
             renderScanSurfaces(visible: visible)
         }
@@ -411,7 +430,12 @@ struct FrozenDrawingFrame {
         }
         if !normal { setGuidance(issue.instruction) }
         // A locked view carries its own camera and alignment, so a tracking hiccup must not take it away mid-drawing.
-        if !normal && frozenFrame == nil && localization.state == .aligned {
+        // Only relocalizing (after an interruption) or no tracking at all makes the alignment uncertain. Fast moves,
+        // too little detail (pointing at a table while choosing a photo) keep ARKit's origin, so the room stays
+        // recognized and only placing waits for normal tracking.
+        if !normal && frozenFrame == nil && localization.state == .aligned
+            && (issue == .relocalizing || issue == .unavailable)
+        {
             localization.searching()
             normalSince = nil
             clearVisuals()

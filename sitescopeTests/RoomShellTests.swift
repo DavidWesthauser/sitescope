@@ -89,3 +89,43 @@ final class RoomShellTests: XCTestCase {
         XCTAssertEqual(ScanProgress.detailLevel(featureCount: 900), 4)
     }
 }
+
+final class ScanChecklistTests: XCTestCase {
+    func testFloorAndWallsAreCountedStrictly() throws {
+        func patch(_ pose: simd_float4x4, w: Float, d: Float, vertical: Bool) throws -> SurfacePatch {
+            SurfacePatch(
+                id: UUID(), pose: try Pose(pose),
+                vertices: [Point3(.zero), Point3(SIMD3(w, 0, 0)), Point3(SIMD3(w, 0, d)), Point3(SIMD3(0, 0, d))],
+                vertical: vertical)
+        }
+        // Walls facing +z, +x and -z (plane-local y is the normal).
+        func wall(normal: SIMD3<Float>, at origin: SIMD3<Float>, width: Float) throws -> SurfacePatch {
+            let along = SIMD3<Float>(-normal.z, 0, normal.x)
+            let m = simd_float4x4(
+                columns: (
+                    SIMD4(along, 0), SIMD4(normal, 0), SIMD4(simd_cross(along, normal), 0), SIMD4(origin, 1)
+                ))
+            return try patch(m, w: width, d: 2, vertical: true)
+        }
+        let smallFloor = try patch(matrix_identity_float4x4, w: 0.5, d: 0.5, vertical: false)
+        XCTAssertFalse(ScanChecklist(surfaces: [smallFloor]).floor, "0.25 m² is not a floor yet")
+        let floor = try patch(matrix_identity_float4x4, w: 1, d: 1, vertical: false)
+        let walls = [
+            try wall(normal: SIMD3(0, 0, 1), at: .zero, width: 2),
+            // A second fragment of the same wall counts once.
+            // (Along a +z wall is -x: the first spans x 0…-2, this one -1.8…-2.8.)
+            try wall(normal: SIMD3(0, 0, 1), at: SIMD3(-1.8, 0, 0.03), width: 1),
+            try wall(normal: SIMD3(1, 0, 0), at: SIMD3(0, 0, 3), width: 2),
+            // A door frame is not a wall.
+            try wall(normal: SIMD3(0, 0, -1), at: SIMD3(2, 0, 3), width: 0.3),
+        ]
+        var list = ScanChecklist(surfaces: [floor] + walls)
+        XCTAssertTrue(list.floor)
+        XCTAssertEqual(list.walls, 2)
+        XCTAssertFalse(list.complete)
+        list = ScanChecklist(
+            surfaces: [floor] + walls + [try wall(normal: SIMD3(0, 0, -1), at: SIMD3(2, 0, 3), width: 1.5)])
+        XCTAssertEqual(list.walls, 3)
+        XCTAssertTrue(list.complete)
+    }
+}

@@ -76,9 +76,7 @@ struct SettingsView: View {
             }
             SyncNoticesSection()
             Section("General") {
-                NavigationLink {
-                    LanguageSettingsView()
-                } label: {
+                NavigationLink(value: Route.language) {
                     LabeledContent {
                         Text(verbatim: LanguageSettingsModel().current?.nativeName ?? "")
                     } label: {

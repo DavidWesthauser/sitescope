@@ -38,6 +38,7 @@ import UIKit
         guard code != selection else { return }
         selection = code
         LanguageOverride.set(code)
+        LanguageOverride.requestReopen()
         // The root view redraws in the new language when this stored value changes.
         UserDefaults.standard.set(code ?? "", forKey: LanguageOverride.storageKey)
     }
