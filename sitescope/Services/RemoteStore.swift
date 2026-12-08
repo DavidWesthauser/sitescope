@@ -182,7 +182,7 @@ import Foundation
         }
     }
 
-    // MARK: People and organizations
+    // MARK: People
 
     func profiles() async throws -> [Profile] {
         try await backend.list("profiles", query: "&order=display_name")
@@ -192,23 +192,5 @@ import Foundation
     }
     func setActive(_ active: Bool, of profile: Profile) async throws {
         try await backend.update("profiles", key: "user_id", id: profile.user_id, value: ["is_active": active])
-    }
-    func setOrganization(_ organization: UUID?, of profile: Profile) async throws {
-        try await backend.update(
-            "profiles", key: "user_id", id: profile.user_id,
-            value: OrganizationAssignment(organization_id: organization))
-    }
-    func organizations() async throws -> [Organization] {
-        try await backend.list("organizations", query: "&order=name")
-    }
-    func saveOrganization(_ organization: Organization, isNew: Bool) async throws {
-        if isNew {
-            try await backend.insert(
-                "organizations", value: OrganizationRecord(organization: organization, includesID: true))
-        } else {
-            try await backend.update(
-                "organizations", id: organization.id,
-                value: OrganizationRecord(organization: organization, includesID: false))
-        }
     }
 }

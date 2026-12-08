@@ -16,7 +16,6 @@ import SwiftUI
     /// The drawings of every room on the phone; screens filter by room.
     @Published private(set) var annotations: [Annotation] = []
     @Published private(set) var profiles: [Profile] = []
-    @Published private(set) var organizations: [Organization] = []
     @Published private(set) var isAdmin = false
     @Published private(set) var signedIn = false
     @Published private(set) var isOnline = true
@@ -210,7 +209,6 @@ import SwiftUI
         local = nil
         engine = nil
         show(LocalData())
-        organizations = []
         freshImages.removeAll()
         loadedImages.removeAll()
         imageVersion += 1
@@ -591,7 +589,6 @@ import SwiftUI
     func loadPeople() async throws {
         let remote = try requireOnline()
         let people = try await remote.profiles()
-        organizations = try await remote.organizations()
         try await storage?.change { $0.profiles = people }
     }
     func setActive(_ active: Bool, of profile: Profile) async throws {
@@ -599,19 +596,6 @@ import SwiftUI
             throw AppError.message("You cannot deactivate your own account.")
         }
         try await requireOnline().setActive(active, of: profile)
-        try await loadPeople()
-    }
-    func setOrganization(_ organization: UUID?, of profile: Profile) async throws {
-        try await requireOnline().setOrganization(organization, of: profile)
-        try await loadPeople()
-    }
-    func saveOrganization(_ organization: Organization, isNew: Bool) async throws {
-        var value = organization
-        value.name = value.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard (1...160).contains(value.name.count) else {
-            throw AppError.message("Use an organization name between 1 and 160 characters.")
-        }
-        try await requireOnline().saveOrganization(value, isNew: isNew)
         try await loadPeople()
     }
 }

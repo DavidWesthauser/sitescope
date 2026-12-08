@@ -259,31 +259,13 @@ public struct AccessGrant: Codable, Identifiable, Equatable, Sendable {
     public let user: Person?
 }
 /// `profiles` row, readable by every signed-in user. Users change only their `display_name`; admins change
-/// `organization_id` and `is_active`. Users are deactivated, never deleted.
+/// `is_active`. Users are deactivated, never deleted.
 public struct Profile: Codable, Identifiable, Equatable, Sendable {
     public let user_id: UUID
     public var display_name: String
-    public var organization_id: UUID?
     public var is_active: Bool
     public var id: UUID { user_id }
 }
-/// `organizations` row; created and edited by admins only.
-public struct Organization: Codable, Identifiable, Equatable, Sendable {
-    public enum Status: String, Codable, CaseIterable, Sendable {
-        case active, inactive
-    }
-    public var id: UUID
-    public var name: String
-    public var status: Status
-    public var responsible_id: UUID?
-    public init(id: UUID = UUID(), name: String, status: Status = .active, responsible_id: UUID? = nil) {
-        self.id = id
-        self.name = name
-        self.status = status
-        self.responsible_id = responsible_id
-    }
-}
-
 /// The description of a project, house or room: trimmed, nil when empty, at most `maximumLength` characters.
 public enum DescriptionText {
     public static let maximumLength = 4000

@@ -34,17 +34,11 @@ import Foundation
     /// Project: admin only. House: level ≥ 3 on the project. Room: level ≥ 3 on the house.
     func setResponsible(_ person: UUID, of scope: AccessScope) async throws
 
-    /// Every signed-in user reads all profiles (name and organization).
+    /// Every signed-in user reads all profiles (name and active state).
     func profiles() async throws -> [Profile]
     func setDisplayName(_ name: String, of profile: Profile) async throws
     /// Admin only. Users are deactivated, never deleted.
     func setActive(_ active: Bool, of profile: Profile) async throws
-    func setOrganization(_ organization: UUID?, of profile: Profile) async throws
-
-    /// Your own organization; admins see all.
-    func organizations() async throws -> [Organization]
-    /// Admin only.
-    func saveOrganization(_ organization: Organization, isNew: Bool) async throws
 }
 
 /// Rules checked before a write.
