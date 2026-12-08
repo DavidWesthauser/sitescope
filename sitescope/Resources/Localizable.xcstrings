@@ -870,6 +870,16 @@
         }
       }
     },
+    "Back" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück"
+          }
+        }
+      }
+    },
     "Building" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1595,6 +1605,16 @@
         }
       }
     },
+    "Done – tap Next" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erledigt – tippe auf „Weiter“"
+          }
+        }
+      }
+    },
     "Down to the floor" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1795,6 +1815,7 @@
       }
     },
     "Everything needed is captured. Tap Finish to save the scan." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1869,6 +1890,7 @@
       }
     },
     "Find the next wall" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1920,6 +1942,7 @@
       }
     },
     "Floor or ceiling – stay until full" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2074,6 +2097,7 @@
       }
     },
     "Hold still" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2105,6 +2129,7 @@
       }
     },
     "Hold the iPhone upright and move it slowly sideways for a moment." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2323,6 +2348,16 @@
         }
       }
     },
+    "Keep going" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitermachen"
+          }
+        }
+      }
+    },
     "Keep moving gently until surfaces are detected and tracking is stable." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2346,6 +2381,7 @@
       }
     },
     "Keep the iPhone still for two seconds." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2582,6 +2618,16 @@
         }
       }
     },
+    "Looks good" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieht gut aus"
+          }
+        }
+      }
+    },
     "Make %@ Responsible?" : {
       "localizations" : {
         "de" : {
@@ -2805,6 +2851,7 @@
       }
     },
     "Move to begin" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2862,6 +2909,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neuer Raum"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        }
+      }
+    },
+    "Next Anyway" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trotzdem weiter"
           }
         }
       }
@@ -3870,6 +3937,7 @@
       }
     },
     "Room captured" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4205,6 +4273,7 @@
       }
     },
     "Scan the floor or the ceiling" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4500,7 +4569,18 @@
         }
       }
     },
+    "Slowly look back at a corner you scanned at the start, then at a corner with things in it – furniture, a door frame, a picture. Then tap Finish." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schau langsam zurück auf eine Ecke vom Anfang, dann auf eine Ecke mit Dingen darin – Möbel, Türrahmen, ein Bild. Tippe dann auf „Fertig“."
+          }
+        }
+      }
+    },
     "Slowly look back at a corner you scanned at the start. The iPhone joins all views into one map." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4695,7 +4775,18 @@
         }
       }
     },
+    "Sweep this wall over its height" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Wand über die Höhe schwenken"
+          }
+        }
+      }
+    },
     "Sweep this wall up" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5037,6 +5128,26 @@
         }
       }
     },
+    "The walls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wände"
+          }
+        }
+      }
+    },
+    "The walls are found all around. Sweep any wall that isn’t green yet, or tap Next." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wände sind rundum gefunden. Schwenke noch über Wände, die nicht grün sind, oder tippe auf „Weiter“."
+          }
+        }
+      }
+    },
     "There is already an account with this email. Sign in instead." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5134,6 +5245,7 @@
       }
     },
     "This direction – hold until full" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5177,6 +5289,7 @@
       }
     },
     "This iPhone can’t scan right now. Close and reopen the room." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5537,6 +5650,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dreh dich zur orangen Markierung: dort fehlt noch eine Wand. Schwenke langsam an der Kante zum Boden entlang, dann hoch zur Decke und in die Ecken. Kanten, Steckdosen und Bilder machen eine glatte Wand auffindbar."
+          }
+        }
+      }
+    },
+    "Turn to the orange marker: there is no wall there yet. Sweep slowly over its height, up into the edge with the ceiling – that edge also gives the ceiling height – and into the corners. Edges, sockets and pictures make a plain wall findable." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreh dich zur orangen Markierung: dort fehlt noch eine Wand. Schwenke langsam über ihre Höhe bis in die Kante zur Decke – diese Kante liefert auch die Deckenhöhe – und in die Ecken. Kanten, Steckdosen und Bilder machen eine glatte Wand auffindbar."
+          }
+        }
+      }
+    },
+    "Turn to the orange marker: there is no wall there yet. Sweep slowly over its height, up into the edge with the ceiling – that edge also gives the ceiling height – and into the corners. If it is a window or a doorway that can’t be scanned, tap Next Anyway." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreh dich zur orangen Markierung: dort fehlt noch eine Wand. Schwenke langsam über ihre Höhe bis in die Kante zur Decke – diese Kante liefert auch die Deckenhöhe – und in die Ecken. Ist dort ein Fenster oder eine Tür, die sich nicht scannen lässt, tippe auf „Trotzdem weiter“."
           }
         }
       }
@@ -5914,6 +6048,7 @@
       }
     },
     "Walls around the room" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5957,11 +6092,22 @@
       }
     },
     "Where the floor is free, tilt down a metre ahead and sweep slowly left and right until it turns blue. If a bed or furniture is in the way, point up at the ceiling instead until it turns purple." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wo der Boden frei ist, neige das iPhone einen Meter vor dir nach unten und schwenke langsam nach links und rechts, bis er blau wird. Steht ein Bett oder Möbel im Weg, richte es stattdessen auf die Decke, bis sie lila wird."
+          }
+        }
+      }
+    },
+    "Where the floor is free, tilt down and sweep slowly left and right until it turns blue. If a bed or furniture is in the way, point up at the ceiling until it turns purple. One of them is enough." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo der Boden frei ist, neige das iPhone nach unten und schwenke langsam nach links und rechts, bis er blau wird. Steht ein Bett oder Möbel im Weg, richte es auf die Decke, bis sie lila wird. Eins von beiden reicht."
           }
         }
       }
@@ -6323,12 +6469,12 @@
         }
       }
     },
-    "Turn to the orange marker: there is no wall there yet. Sweep slowly over its height, up into the edge with the ceiling – that edge also gives the ceiling height – and into the corners. Edges, sockets and pictures make a plain wall findable." : {
+    "Hold the iPhone steady on a scanned area until tracking is normal, then try again." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dreh dich zur orangen Markierung: dort fehlt noch eine Wand. Schwenke langsam über ihre Höhe bis in die Kante zur Decke – diese Kante liefert auch die Deckenhöhe – und in die Ecken. Kanten, Steckdosen und Bilder machen eine glatte Wand auffindbar."
+            "value" : "Halte das iPhone ruhig auf einen gescannten Bereich, bis das Tracking normal ist, und versuche es erneut."
           }
         }
       }

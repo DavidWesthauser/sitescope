@@ -194,4 +194,28 @@ final class ScanChecklistTests: XCTestCase {
         let model = RoomModel(surfaces: cleaned, drawings: [])
         XCTAssertFalse(model.ceilings.isEmpty)
     }
+
+    func testStagesAreCheckedButNeverBlockEachOther() {
+        var progress = ScanProgress()
+        XCTAssertEqual(ScanStage.allCases, [.level, .walls, .spots, .views, .connect])
+        XCTAssertEqual(ScanStage.level.next, .walls)
+        XCTAssertNil(ScanStage.connect.next)
+        XCTAssertFalse(progress.isDone(.level))
+        progress.checklist.ceilingProgress = 1
+        XCTAssertTrue(progress.isDone(.level))
+        progress.checklist.wallCoverage = 0.375
+        XCTAssertEqual(progress.progress(of: .walls), 0.5, accuracy: 0.001)
+        XCTAssertFalse(progress.isDone(.walls))
+        // Saving needs only tracking, a map and a surface; the checks are advice.
+        XCTAssertFalse(progress.canSave)
+        progress.normalTracking = true
+        progress.mapReady = true
+        progress.surfaces = [
+            SurfacePatch(
+                id: UUID(), pose: .identity, vertices: [Point3(.zero), Point3(SIMD3(1, 0, 0)), Point3(SIMD3(1, 0, 1))],
+                vertical: false)
+        ]
+        XCTAssertTrue(progress.canSave)
+        XCTAssertFalse(progress.canFinish)
+    }
 }

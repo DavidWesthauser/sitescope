@@ -13,11 +13,11 @@ extension ARController {
         }
         var points: [SIMD3<Float>] = []
         var key: [Int] = []
-        if scan.nextStep == .walls, let target = scan.checklist.target {
+        if scanStage == .walls, let target = scan.checklist.target {
             points = [target.point]
             // Moves only when the target moves by 25 cm or more.
             key = [-1] + [target.point.x, target.point.y, target.point.z].map { Int(($0 * 4).rounded()) }
-        } else if scan.nextStep == .directions {
+        } else if scanStage == .views {
             let missing = Set(0..<4).subtracting(scan.coverage.headings).sorted()
             key = missing
             points = missing.map { heading in

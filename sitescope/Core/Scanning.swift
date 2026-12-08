@@ -120,6 +120,16 @@ public enum ScanStep: Equatable, Sendable {
     case ready
 }
 
+/// The steps of a scan, gone through by the user in this order: floor or ceiling, the walls, a few spots, every
+/// direction, then connecting the views. The user moves on with Next, also before a step's check is met (a window
+/// can't be scanned); the checks only advise.
+public enum ScanStage: Int, CaseIterable, Comparable, Sendable {
+    case level, walls, spots, views, connect
+    public var next: ScanStage? { ScanStage(rawValue: rawValue + 1) }
+    public var previous: ScanStage? { ScanStage(rawValue: rawValue - 1) }
+    public static func < (a: ScanStage, b: ScanStage) -> Bool { a.rawValue < b.rawValue }
+}
+
 /// Observable ARKit evidence, deliberately not a percentage of the physical room scanned.
 public struct ScanProgress: Equatable, Sendable {
     /// A per-frame observation heuristic, not confidence in the complete room map.
@@ -155,6 +165,35 @@ public struct ScanProgress: Equatable, Sendable {
         normalTracking && mapReady && mapComplete && hasUsefulFeatures && stableSeconds >= 2 && !surfaces.isEmpty
             && coverage.ready && checklist.complete
     }
+    /// What saving needs at the least, whatever the checks say: normal tracking, a room map and a surface.
+    public var canSave: Bool { normalTracking && mapReady && !surfaces.isEmpty }
+
+    /// Whether a stage's check is met.
+    public func isDone(_ stage: ScanStage) -> Bool {
+        switch stage {
+        case .level: return checklist.floor
+        case .walls: return checklist.wallsComplete
+        case .spots: return coverage.positions.count >= 3
+        case .views: return coverage.headings.count >= 4
+        case .connect: return mapComplete && hasUsefulFeatures
+        }
+    }
+    /// How far a stage is, 0 to 1.
+    public func progress(of stage: ScanStage) -> Double {
+        switch stage {
+        case .level: return checklist.levelProgress
+        case .walls: return min(1, checklist.wallCoverage / ScanChecklist.requiredWallCoverage)
+        case .spots: return min(1, Double(coverage.positions.count) / 3)
+        case .views:
+            // Recorded directions plus the one being held.
+            let pending =
+                coverage.directionProgress.enumerated().filter { !coverage.headings.contains($0.offset) }
+                .map(\.element).max() ?? 0
+            return min(1, (Double(coverage.headings.count) + pending) / 4)
+        case .connect: return (mapComplete ? 0.5 : mapReady ? 0.25 : 0) + (hasUsefulFeatures ? 0.5 : 0)
+        }
+    }
+
     /// How far the current step's subject is, 0 to 1, or nil when the step has no measure. The guide stays on a
     /// subject until this is full.
     public var stepProgress: Double? {

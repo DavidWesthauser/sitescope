@@ -70,6 +70,8 @@ struct FrozenDrawingFrame {
     @Published var tool: AnnotationKind = .line { didSet { renderDraft() } }
     @Published var showSurfaceGuides = true { didSet { refreshSurfaceVisuals() } }
     var detectedSurfaces: [UUID: SurfacePatch] = [:]
+    /// The scan step the user is on; they move on themselves (`ScanStage`).
+    @Published var scanStage: ScanStage = .level { didSet { renderScanGuides() } }
     /// Floor and walls found so far, recomputed about once a second from all detected surfaces.
     var checklist = ScanChecklist()
     var lastChecklistUpdate: TimeInterval = 0
@@ -236,6 +238,7 @@ struct FrozenDrawingFrame {
         scan = ScanProgress()
         coverage = ScanCoverage()
         checklist = ScanChecklist()
+        scanStage = .level
         lastChecklistUpdate = 0
         scanOrigin = nil
         removeScanGuides()
