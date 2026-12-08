@@ -42,6 +42,22 @@ import UIKit
             } message: {
                 Text((store.error ?? "").localized)
             }
+            // Links from the confirmation and password emails come back here (`AuthLink.redirect`).
+            .onOpenURL { url in Task { await store.handleAuthLink(url) } }
+            .sheet(
+                isPresented: Binding(
+                    get: { store.choosingNewPassword }, set: { if !$0 { store.choosingNewPassword = false } })
+            ) {
+                NewPasswordView().environmentObject(store)
+            }
+            .alert(
+                "Done",
+                isPresented: Binding(get: { store.authNotice != nil }, set: { if !$0 { store.authNotice = nil } })
+            ) {
+                Button("OK") { store.authNotice = nil }
+            } message: {
+                Text((store.authNotice ?? "").localized)
+            }
             // Coming back to the app uploads what waited and fetches what others changed (T-008).
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { store.syncSoon() }

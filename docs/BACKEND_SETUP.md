@@ -7,6 +7,7 @@ Database design, rights and API: [DATABASE_API.md](DATABASE_API.md). The app nee
 - Project `sitescope Project` (ref `cnxtzzvedkihcxxwsepo`, EU Frankfurt). It runs the design from DATABASE_API.md, created in the SQL editor on 2026-11-26.
 - The design is not in `supabase/migrations/` yet, so never run `supabase db push` or `supabase db reset --linked` against this project. Putting it into Git is the first task of T-029.
 - Email/password sign-in: Dashboard → **Authentication → Providers → Email**. *Confirm email* may be off for a test-only project.
+- Email links back to the app: Dashboard → **Authentication → URL Configuration** → add `sitescope://auth` to **Redirect URLs** (and set it as **Site URL** if nothing else uses the project). Without it, the confirmation and password reset links end on `localhost`: confirming still works, but no new password can be set.
 - Admins: in the SQL editor, `insert into public.admins (user_id) select id from auth.users where email = '…';`. The app cannot make admins.
 - Never put the database password, a secret key or the service-role key into the app or Git.
 

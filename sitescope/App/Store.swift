@@ -195,6 +195,49 @@ import SwiftUI
         }
         return failure.message
     }
+    /// After a password reset link: the person is signed in and chooses a new password.
+    @Published var choosingNewPassword = false
+    /// A notice after an email link, e.g. that the email is confirmed.
+    @Published var authNotice: String?
+
+    /// Handles a link from a Supabase email that opened the app: signs in (confirmed email) or signs in and asks for
+    /// a new password (reset). Expired or used links say so.
+    func handleAuthLink(_ url: URL) async {
+        guard let result = AuthLink.parse(url) else { return }
+        guard let backend else {
+            error = "Sign-in isn’t available in this build."
+            return
+        }
+        switch result {
+        case .failure(.expired):
+            error = "This link has expired or was already used. Request a new one from the sign-in screen."
+        case .failure(.other(let message)):
+            error = message
+        case .success(let link):
+            do {
+                if signedIn { await signOut() }
+                try await backend.adopt(link)
+                guard let user = backend.user else { return }
+                openAccount(user.id)
+                await refreshAccount()
+                if link.kind == .recovery {
+                    choosingNewPassword = true
+                } else {
+                    authNotice = "Your email is confirmed. You’re signed in."
+                }
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+    /// Sets the new password chosen after a reset link.
+    func setNewPassword(_ password: String) async throws {
+        guard let backend else { throw AppError.message("Sign-in isn’t available in this build.") }
+        guard password.count >= 6 else { throw AppError.message("Use at least 6 characters.") }
+        try await backend.updatePassword(password)
+        choosingNewPassword = false
+        authNotice = "Your new password is saved."
+    }
     func requestPasswordReset(email: String) async throws {
         guard let backend else { throw AppError.message("Sign-in isn’t available in this build.") }
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)

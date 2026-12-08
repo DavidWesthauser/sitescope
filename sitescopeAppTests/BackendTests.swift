@@ -65,6 +65,41 @@ final class StubProtocol: URLProtocol {
         XCTAssertFalse(active)
         XCTAssertNil(backend.user)
     }
+    /// Confirmation and reset emails send the browser back to the app, not to the project's localhost site URL.
+    func testEmailLinksComeBackToTheApp() async throws {
+        var urls: [URL] = []
+        let backend = backend { request in
+            urls.append(request.url!)
+            return (200, Data("{}".utf8))
+        }
+        _ = try await backend.authenticate(email: "new@example.test", password: "password", register: true)
+        try await backend.requestPasswordReset(email: "new@example.test")
+        XCTAssertEqual(urls.map(\.path), ["/auth/v1/signup", "/auth/v1/recover"])
+        for url in urls {
+            XCTAssertEqual(
+                URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first?.value, "sitescope://auth")
+        }
+    }
+    /// An email link signs in: the account is read with the link's token, then a new password can be set.
+    func testResetLinkSignsInAndSetsANewPassword() async throws {
+        let id = UUID()
+        var requests: [(method: String, path: String, auth: String?)] = []
+        let backend = backend { request in
+            requests.append(
+                (request.httpMethod ?? "", request.url!.path, request.value(forHTTPHeaderField: "Authorization")))
+            return (200, Data(#"{"id":"\#(id.uuidString)","email":"a@example.test"}"#.utf8))
+        }
+        let link = try XCTUnwrap(
+            AuthLink.parse(
+                URL(string: "sitescope://auth#access_token=tok&refresh_token=ref&expires_in=3600&type=recovery")!))
+        guard case .success(let session) = link else { return XCTFail("Not a session") }
+        try await backend.adopt(session)
+        XCTAssertEqual(backend.user?.id, id)
+        try await backend.updatePassword("new-secret")
+        XCTAssertEqual(requests.map(\.method), ["GET", "PUT"])
+        XCTAssertEqual(requests.map(\.path), ["/auth/v1/user", "/auth/v1/user"])
+        XCTAssertEqual(requests.map(\.auth), ["Bearer tok", "Bearer tok"])
+    }
     /// Sync tells a conflict from a refusal by the status, and shows the server's own text.
     func testRefusalCarriesStatusAndReadableText() async throws {
         let remote = try await signedIn { _ in (403, Data(#"{"message":"Access denied"}"#.utf8)) }

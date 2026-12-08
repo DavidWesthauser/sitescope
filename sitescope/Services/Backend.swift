@@ -83,21 +83,41 @@ struct Configuration {
         let access = try await token()
         return try await raw(path, method: method, body: body, token: access, prefer: prefer)
     }
-    /// Sends Supabase's password reset email; the link lets the person choose a new password.
+    /// Email links come back to the app (`AuthLink.redirect`) instead of the project's site URL.
+    private static let redirect =
+        "redirect_to=" + (AuthLink.redirect.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
+
+    /// Sends Supabase's password reset email; its link opens the app to choose a new password.
     func requestPasswordReset(email: String) async throws {
         let body = try JSONSerialization.data(withJSONObject: ["email": email])
-        _ = try await raw("/auth/v1/recover", method: "POST", body: body)
+        _ = try await raw("/auth/v1/recover?\(Self.redirect)", method: "POST", body: body)
     }
     func authenticate(email: String, password: String, register: Bool) async throws -> Bool {
         let body = try JSONSerialization.data(withJSONObject: ["email": email, "password": password])
         let data = try await raw(
-            register ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password", method: "POST", body: body)
+            register ? "/auth/v1/signup?\(Self.redirect)" : "/auth/v1/token?grant_type=password", method: "POST",
+            body: body)
         if let result = try? JSONDecoder().decode(AuthSession.self, from: data) {
             try save(result)
             return true
         }
         if register { return false }
         throw AppError.message("The server returned an invalid authentication session.")
+    }
+    /// Signs in with the session from an email link (`AuthLink`): reads the account with its access token.
+    func adopt(_ link: AuthLink) async throws {
+        let data = try await raw("/auth/v1/user", token: link.accessToken)
+        let user = try JSONDecoder().decode(User.self, from: data)
+        try save(
+            AuthSession(
+                access_token: link.accessToken, refresh_token: link.refreshToken,
+                expires_at: link.expiresIn.map { Date().timeIntervalSince1970 + $0 }, user: user))
+    }
+    /// Sets a new password for the signed-in account (after a password reset link).
+    func updatePassword(_ password: String) async throws {
+        let access = try await token()
+        let body = try JSONSerialization.data(withJSONObject: ["password": password])
+        _ = try await raw("/auth/v1/user", method: "PUT", body: body, token: access)
     }
     private func save(_ value: AuthSession) throws {
         if persistSession { try Vault.write(JSONEncoder().encode(value)) }

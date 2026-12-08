@@ -2671,6 +2671,16 @@
         }
       }
     },
+    "New Password" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Passwort"
+          }
+        }
+      }
+    },
     "New Project" : {
       "localizations" : {
         "de" : {
@@ -3469,6 +3479,16 @@
         }
       }
     },
+    "Repeat Password" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort wiederholen"
+          }
+        }
+      }
+    },
     "Reply" : {
       "localizations" : {
         "de" : {
@@ -3797,6 +3817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Foto drehen"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichern"
           }
         }
       }
@@ -4568,6 +4598,27 @@
         }
       }
     },
+    "The link didn’t contain a sign-in." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Link enthielt keine Anmeldung."
+          }
+        }
+      }
+    },
+    "The passwords don’t match." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Passwörter stimmen nicht überein."
+          }
+        }
+      }
+    },
     "The recording was too short." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4899,6 +4950,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Bild konnte nicht gelesen werden. Nutze eine PNG- oder JPEG-Datei."
+          }
+        }
+      }
+    },
+    "This link has expired or was already used. Request a new one from the sign-in screen." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Link ist abgelaufen oder wurde schon benutzt. Fordere auf dem Anmeldebildschirm einen neuen an."
           }
         }
       }
@@ -5287,12 +5349,33 @@
         }
       }
     },
+    "Use at least %lld characters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mindestens %lld Zeichen."
+          }
+        }
+      }
+    },
     "Use at least %lld characters. You’ll get an email to confirm the account." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mindestens %lld Zeichen. Du bekommst eine E-Mail zur Bestätigung des Accounts."
+          }
+        }
+      }
+    },
+    "Use at least 6 characters." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwende mindestens 6 Zeichen."
           }
         }
       }
@@ -5793,6 +5876,17 @@
         }
       }
     },
+    "Your email is confirmed. You’re signed in." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine E-Mail-Adresse ist bestätigt. Du bist angemeldet."
+          }
+        }
+      }
+    },
     "Your name" : {
       "localizations" : {
         "de" : {
@@ -5809,6 +5903,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deinen Namen kannst du ändern, wenn du online bist."
+          }
+        }
+      }
+    },
+    "Your new password is saved." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein neues Passwort ist gesichert."
           }
         }
       }

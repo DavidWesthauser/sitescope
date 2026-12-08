@@ -16,6 +16,8 @@ Users register, sign in and stay signed in against Supabase, and the app is only
 - [x] Register, sign in, sign out and password reset with email; readable errors for wrong password, existing account and unconfirmed email.
 - [ ] Login name: a separate username only if H-002 decides so; today it is the email.
 - [x] Session refresh and Keychain cleared on sign-out (`Backend`).
+- [x] Email links open the app (`sitescope://auth`, `AuthLink`): a confirmation link signs in, a reset link signs in and opens New Password, an expired or used link says so. The redirect is sent with sign-up and reset requests (`BackendTests`, `AuthLinkTests`).
+- [ ] Hosted project: add `sitescope://auth` to the allowed redirect URLs (BACKEND_SETUP.md); until then the links still end on localhost.
 - [x] Update BACKEND_SETUP.md.
 
 ## Acceptance criteria
