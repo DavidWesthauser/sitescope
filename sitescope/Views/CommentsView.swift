@@ -8,7 +8,7 @@ import SwiftUI
 /// avatar, name and time, the text, Reply and a menu; replies fold out under their comment. The composer is in
 /// `CommentsView+Composer`, so the state is internal instead of private.
 struct CommentsView: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     let scope: AccessScope
     @State var comments: [Comment] = []
     @State var loaded = false
@@ -29,7 +29,7 @@ struct CommentsView: View {
     static var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     var body: some View {
-        let level = store.level(on: scope)
+        let level = appModel.level(on: scope)
         List {
             ForEach(CommentRules.threads(comments), id: \.comment.id) { thread in
                 row(thread.comment, level: level, isReply: false, replies: thread.replies.count)
@@ -51,9 +51,9 @@ struct CommentsView: View {
             }
         }
         .refreshable { await load() }
-        .task(id: store.isOnline) { await load() }
+        .task(id: appModel.isOnline) { await load() }
         .safeAreaInset(edge: .bottom) {
-            if store.isOnline && CommentRules.canWrite(level: level) { composer }
+            if appModel.isOnline && CommentRules.canWrite(level: level) { composer }
         }
         .photosPicker(isPresented: $pickingPhoto, selection: $photoSelection, matching: .images)
         .onChange(of: photoSelection) { _, item in
@@ -63,7 +63,7 @@ struct CommentsView: View {
                 guard let data = try? await item.loadTransferable(type: Data.self),
                     let jpeg = ImageHeader.jpeg(from: data)
                 else {
-                    store.report("This photo can’t be used.")
+                    appModel.report("This photo can’t be used.")
                     return
                 }
                 photo = jpeg
@@ -82,7 +82,7 @@ struct CommentsView: View {
             "Delete this comment?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             titleVisibility: .visible, presenting: deleting
         ) { comment in
-            Button("Delete Comment", role: .destructive) { change { try await store.deleteComment(comment) } }
+            Button("Delete Comment", role: .destructive) { change { try await appModel.deleteComment(comment) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("It is removed for everyone. Replies to it are removed too.")
@@ -92,14 +92,14 @@ struct CommentsView: View {
     // MARK: Rows
 
     func author(of comment: Comment) -> String {
-        comment.author_id == store.userID
-            ? "You".localized : comment.author?.display_name ?? store.name(of: comment.author_id)
+        comment.author_id == appModel.userID
+            ? "You".localized : comment.author?.display_name ?? appModel.name(of: comment.author_id)
     }
 
     func row(_ comment: Comment, level: AccessLevel, isReply: Bool, replies: Int = 0) -> some View {
-        let canWrite = store.isOnline && CommentRules.canWrite(level: level)
-        let canDelete = store.isOnline && CommentRules.canDelete(comment, by: store.userID, level: level)
-        let canHide = store.isOnline && store.isAdmin
+        let canWrite = appModel.isOnline && CommentRules.canWrite(level: level)
+        let canDelete = appModel.isOnline && CommentRules.canDelete(comment, by: appModel.userID, level: level)
+        let canHide = appModel.isOnline && appModel.isAdmin
         return HStack(alignment: .top, spacing: 12) {
             CommentAvatar(name: author(of: comment), size: isReply ? 28 : 36)
             VStack(alignment: .leading, spacing: 4) {
@@ -170,13 +170,13 @@ struct CommentsView: View {
         Button(
             comment.is_hidden ? "Show" : "Hide", systemImage: comment.is_hidden ? "eye" : "eye.slash"
         ) {
-            change { try await store.setCommentHidden(comment, hidden: !comment.is_hidden) }
+            change { try await appModel.setCommentHidden(comment, hidden: !comment.is_hidden) }
         }
         .tint(.orange)
     }
 
     @ViewBuilder private var emptyState: some View {
-        if !store.isOnline {
+        if !appModel.isOnline {
             ContentUnavailableView(
                 "Comments Need a Connection", systemImage: "wifi.slash",
                 description: Text("Comments are read and written online. Your other changes are saved on this iPhone."))
@@ -196,15 +196,15 @@ struct CommentsView: View {
 
     /// Runs a change, then reloads, so the list shows what the server has.
     func change(_ operation: @escaping @MainActor () async throws -> Void) {
-        store.run {
+        appModel.run {
             try await operation()
             await load()
         }
     }
     func load() async {
-        guard store.isOnline else { return }
+        guard appModel.isOnline else { return }
         do {
-            comments = try await store.comments(on: scope)
+            comments = try await appModel.comments(on: scope)
             loadError = nil
         } catch {
             loadError = error.localizedDescription

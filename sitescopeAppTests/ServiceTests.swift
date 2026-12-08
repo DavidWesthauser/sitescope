@@ -35,7 +35,7 @@ import XCTest
     private let path = StoragePaths.projectImage(UUID())
 
     private func makeService() throws -> (ImageService, FakeFiles, LocalDataStore) {
-        let storage = try LocalDataStore(fileURL: StoreTests.temporaryFile())
+        let storage = try LocalDataStore(fileURL: AppViewModelTests.temporaryFile())
         let files = FakeFiles()
         return (ImageService(storage: storage, files: files), files, storage)
     }

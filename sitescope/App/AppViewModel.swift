@@ -8,8 +8,8 @@ import SwiftUI
 ///   drawings (queued and synced);
 /// - online only: creating, renaming and deleting projects and houses, renaming and deleting rooms, project and
 ///   house images, sharing, the responsible person, comments.
-/// Sign-in is required. The actions are grouped in the `Store+…` files.
-@MainActor @Observable final class Store {
+/// Sign-in is required. The actions are grouped in the `AppViewModel+…` files.
+@MainActor @Observable final class AppViewModel {
     private(set) var projects: [Project] = []
     private(set) var houses: [House] = []
     private(set) var rooms: [Room] = []
@@ -41,7 +41,7 @@ import SwiftUI
     /// A notice after an email link, e.g. that the email is confirmed.
     private(set) var authNotice: String?
 
-    // The services. Readable by the `Store+…` extensions; views only call the store's methods.
+    // The services. Readable by the `AppViewModel+…` extensions; views only call the view model's methods.
     @ObservationIgnored private(set) var backend: Backend?
     @ObservationIgnored private(set) var remote: (any RemoteService)?
     @ObservationIgnored private(set) var local: LocalRepository?
@@ -52,7 +52,7 @@ import SwiftUI
     /// Where account folders live; tests pass their own.
     private let dataRoot: URL?
 
-    /// The server the store talks to.
+    /// The server the view model talks to.
     @MainActor struct Server {
         /// Sign-in; nil means nobody can sign in.
         var backend: Backend?

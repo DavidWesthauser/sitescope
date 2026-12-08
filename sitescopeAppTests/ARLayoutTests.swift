@@ -16,7 +16,7 @@
             }
         }
         func testScreenStatesAtCompactSizesAndLargeText() async throws {
-            let store = Store(offlineFileURL: Self.temporaryFile())
+            let appModel = AppViewModel(offlineFileURL: Self.temporaryFile())
             let project = Project(name: "Layout fixture")
             var room = Room(project_id: project.id, house_id: UUID(), name: "Ein langer Raumname für die Layoutprüfung")
             room.map_path = "test-only.worldmap"
@@ -58,7 +58,7 @@
                 ("motion-limited", .editing), ("features-limited", .editing),
             ]
             for (name, mode) in configurations {
-                let ar = ARController(room: room, mode: mode)
+                let ar = ARViewModel(room: room, mode: mode)
                 if name == "scan-partial" {
                     var partial = ready
                     partial.coverage = ScanCoverage(dwell: 0.75)
@@ -104,24 +104,26 @@
                 }  // Search timed out; "Keep searching" path.
                 for size in [CGSize(width: 375, height: 667), CGSize(width: 375, height: 812)] {
                     try await snapshot(
-                        AnyView(ARScreen(controller: ar, manager: mode != .walkthrough)), store: store,
+                        AnyView(ARScreen(controller: ar, manager: mode != .walkthrough)), appModel: appModel,
                         name: "\(name)-\(Int(size.height))", size: size)
                 }
                 if ["draw-editor", "image-loaded", "scan-partial", "scan-ready", "scan-reduced"].contains(name) {
                     try await snapshot(
                         AnyView(
                             ARScreen(controller: ar, manager: true).environment(\.dynamicTypeSize, .accessibility1)),
-                        store: store, name: "\(name)-large-text", size: CGSize(width: 375, height: 667))
+                        appModel: appModel, name: "\(name)-large-text", size: CGSize(width: 375, height: 667))
                 }
                 ar.stop()
             }
             try await snapshot(
-                AnyView(DrawingPlacementSettings(measured: .constant(true), distance: .constant(1.5))), store: store,
+                AnyView(DrawingPlacementSettings(measured: .constant(true), distance: .constant(1.5))),
+                appModel: appModel,
                 name: "placement-sheet", size: CGSize(width: 375, height: 667))
             try await snapshot(
-                AnyView(SignInView()), store: store, name: "login", size: CGSize(width: 375, height: 667))
+                AnyView(SignInView()), appModel: appModel, name: "login", size: CGSize(width: 375, height: 667))
             try await snapshot(
-                AnyView(ProjectListView()), store: store, name: "empty-projects", size: CGSize(width: 375, height: 667))
+                AnyView(ProjectListView()), appModel: appModel, name: "empty-projects",
+                size: CGSize(width: 375, height: 667))
             // A project with a house and a scanned room with one drawing, as the phone would have stored it.
             let house = House(id: room.house_id, project_id: project.id, name: "Haus A")
             let drawing = Annotation(
@@ -132,7 +134,7 @@
             data.rooms = [room]
             data.drawings = [drawing]
             data.outbox = [OutboxItem(room: room.id)]
-            let populated = try Self.store(with: data)
+            let populated = try Self.appModel(with: data)
             for (name, view) in [
                 ("populated-projects", AnyView(ProjectListView())),
                 ("project-houses", AnyView(NavigationStack { ProjectView(projectID: project.id) })),
@@ -145,15 +147,15 @@
                 ),
                 ("settings", AnyView(NavigationStack { SettingsView() })),
             ] {
-                try await snapshot(view, store: populated, name: name, size: CGSize(width: 375, height: 667))
+                try await snapshot(view, appModel: populated, name: name, size: CGSize(width: 375, height: 667))
             }
             try await snapshot(
-                AnyView(NavigationStack { TrackingTipsView() }), store: store, name: "tracking-tips",
+                AnyView(NavigationStack { TrackingTipsView() }), appModel: appModel, name: "tracking-tips",
                 size: CGSize(width: 375, height: 667))
         }
         func testFinishingAScanIsNotReportedAsRecognition() {
             var room = Room(project_id: UUID(), house_id: UUID(), name: "Fresh scan fixture")
-            let ar = ARController(room: room, mode: .mapping)
+            let ar = ARViewModel(room: room, mode: .mapping)
             XCTAssertFalse(ar.scannedThisSession)
             room.map_path = "test-only.worldmap"
             ar.beginEditing(room)
@@ -163,7 +165,7 @@
         }
         func testTrackingLossEndsAnActiveStrokeWithoutDiscardingRoomData() {
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Tracking fixture")
-            let ar = ARController(room: room, mode: .editing)
+            let ar = ARViewModel(room: room, mode: .editing)
             let item = Annotation(
                 room: room, kind: .line, pose: .identity, points: [Point3(.zero), Point3(SIMD3(1, 0, 0))])
             ar.annotations = [item]
@@ -181,9 +183,9 @@
             ar.stop()
         }
         func testFailedOrSupersededImageRestoreCannotUseAnOlderDraft() async throws {
-            let store = Store(offlineFileURL: Self.temporaryFile())
+            let appModel = AppViewModel(offlineFileURL: Self.temporaryFile())
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Image fixture")
-            let ar = ARController(room: room, mode: .editing)
+            let ar = ARViewModel(room: room, mode: .editing)
             let data = try XCTUnwrap(sampleImage().pngData())
             try await ar.setImage(data)
             XCTAssertNotNil(ar.imageData)
@@ -191,7 +193,7 @@
             missing.image = SpatialImage(path: "missing/fixture.png", width: 0.4, height: 0.25)
             let restore = ar.beginImageRequest(clearExisting: true)
             do {
-                try await ar.restoreImageDraft(missing, repository: store.requireRepository(), request: restore)
+                try await ar.restoreImageDraft(missing, repository: appModel.requireRepository(), request: restore)
                 XCTFail("Missing image must fail")
             } catch {}
             XCTAssertNil(ar.imageData)
@@ -213,35 +215,35 @@
             ar.stop()
         }
         func testImageReloadPrunesOldTexturesAndCannotRenderAfterStop() async throws {
-            let store = Store(offlineFileURL: Self.temporaryFile())
+            let appModel = AppViewModel(offlineFileURL: Self.temporaryFile())
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Texture fixture")
             let data = try XCTUnwrap(sampleImage().pngData())
             var items: [Annotation] = []
             for index in 0..<2 {
                 let path = "fixture/room/\(index).png"
-                try await store.uploadAsset(path: path, data: data, type: "image/png")
+                try await appModel.uploadAsset(path: path, data: data, type: "image/png")
                 var item = Annotation(room: room, kind: .image, pose: .identity)
                 item.image = SpatialImage(path: path, width: 0.4, height: 0.25)
                 items.append(item)
             }
-            let ar = ARController(room: room, mode: .walkthrough)
+            let ar = ARViewModel(room: room, mode: .walkthrough)
             ar.trackingNormal = true
             ar.localization.propose(.identity, method: .map)
             ar.confirm()
-            try await ar.reload(items, repository: store.requireRepository())
+            try await ar.reload(items, repository: appModel.requireRepository())
             XCTAssertEqual(ar.cachedImageTextureCount, 2)
-            try await ar.reload([items[1]], repository: store.requireRepository())
+            try await ar.reload([items[1]], repository: appModel.requireRepository())
             XCTAssertEqual(ar.cachedImageTextureCount, 1)
             ar.stop()
             XCTAssertEqual(ar.cachedImageTextureCount, 0)
             XCTAssertTrue(ar.view.scene.anchors.isEmpty)
-            try await ar.reload(items, repository: store.requireRepository())
+            try await ar.reload(items, repository: appModel.requireRepository())
             XCTAssertEqual(ar.cachedImageTextureCount, 0)
             XCTAssertTrue(ar.view.scene.anchors.isEmpty)
         }
         func testLongScanRenderingAndMemoryFallbackStayBounded() throws {
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Long scan fixture")
-            let ar = ARController(room: room, mode: .mapping)
+            let ar = ARViewModel(room: room, mode: .mapping)
             ar.trackingNormal = true
             let vertices = (0..<256).map { i -> Point3 in
                 let angle = Float(i) * 2 * Float.pi / 256
@@ -309,7 +311,7 @@
         }
         func testLostTrackingAndInvalidRefinementDiscardPlacementEvidence() throws {
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Placement recovery fixture")
-            let ar = ARController(room: room, mode: .mapping)
+            let ar = ARViewModel(room: room, mode: .mapping)
             ar.updateTracking(.none)
             var patch = SurfacePatch(
                 id: UUID(), pose: .identity, vertices: [Point3(.zero), Point3(SIMD3(1, 0, 0)), Point3(SIMD3(1, 0, 1))],
@@ -333,7 +335,7 @@
         }
         func testRemovingSavedRoomAnchorHidesInstructions() {
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Anchor loss fixture")
-            let ar = ARController(room: room, mode: .walkthrough)
+            let ar = ARViewModel(room: room, mode: .walkthrough)
             ar.updateTracking(.none)
             ar.annotations = [
                 Annotation(room: room, kind: .text, pose: .identity)
@@ -350,7 +352,7 @@
         }
         func testSurfaceOutlineKeepsAnchorAcrossRefinements() async throws {
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Test-only scan renderer")
-            let ar = ARController(room: room, mode: .mapping)
+            let ar = ARViewModel(room: room, mode: .mapping)
             ar.trackingNormal = true
             var patch = SurfacePatch(
                 id: UUID(), pose: .identity,
@@ -383,36 +385,36 @@
             XCTAssertTrue(ar.view.scene.anchors.isEmpty)
         }
         func testImageTexturesStayWithinBudgetAndOverflowShowsOutlines() async throws {
-            let store = Store(offlineFileURL: Self.temporaryFile())
+            let appModel = AppViewModel(offlineFileURL: Self.temporaryFile())
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Texture budget fixture")
             let data = try XCTUnwrap(sampleImage().pngData())
-            let total = ARController.maximumImageTextures + 3
+            let total = ARViewModel.maximumImageTextures + 3
             var items: [Annotation] = []
             for index in 0..<total {
                 let path = "fixture/room/\(String(format:"%03d",index)).png"
-                try await store.uploadAsset(path: path, data: data, type: "image/png")
+                try await appModel.uploadAsset(path: path, data: data, type: "image/png")
                 var item = Annotation(room: room, kind: .image, pose: .identity)
                 item.image = SpatialImage(path: path, width: 0.4, height: 0.25)
                 items.append(item)
             }
-            let ar = ARController(room: room, mode: .walkthrough)
+            let ar = ARViewModel(room: room, mode: .walkthrough)
             ar.trackingNormal = true
             ar.localization.propose(.identity, method: .map)
             ar.confirm()
-            try await ar.reload(items, repository: store.requireRepository())
-            XCTAssertEqual(ar.cachedImageTextureCount, ARController.maximumImageTextures)
+            try await ar.reload(items, repository: appModel.requireRepository())
+            XCTAssertEqual(ar.cachedImageTextureCount, ARViewModel.maximumImageTextures)
             XCTAssertEqual(ar.hiddenImageCount, 3)
             let content = try XCTUnwrap(ar.view.scene.anchors.first)
             // Every instruction is still placed; overflow renders as an outline.
             XCTAssertEqual(content.children.count, total)
             XCTAssertTrue(content.children.allSatisfy { !$0.children.isEmpty })
-            try await ar.reload(Array(items.prefix(2)), repository: store.requireRepository())
+            try await ar.reload(Array(items.prefix(2)), repository: appModel.requireRepository())
             XCTAssertEqual(ar.hiddenImageCount, 0)
             ar.stop()
         }
         func testRecoveredDrawingsReuseTheirBuiltScene() throws {
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Render cache fixture")
-            let ar = ARController(room: room, mode: .walkthrough)
+            let ar = ARViewModel(room: room, mode: .walkthrough)
             ar.updateTracking(.none)
             ar.annotations = [
                 Annotation(room: room, kind: .text, pose: .identity)
@@ -436,7 +438,7 @@
         }
         func testOutlineRefinementsAreSpreadAcrossTicks() throws {
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Refinement budget fixture")
-            let ar = ARController(room: room, mode: .mapping)
+            let ar = ARViewModel(room: room, mode: .mapping)
             ar.trackingNormal = true
             func square(_ size: Float) -> [Point3] {
                 [Point3(.zero), Point3(SIMD3(size, 0, 0)), Point3(SIMD3(size, 0, 1)), Point3(SIMD3(0, 0, 1))]
@@ -478,12 +480,12 @@
             try FileManager.default.createDirectory(
                 at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(cached).write(to: file)
-            let store = Store(offlineFileURL: file)
-            try await store.createRoom(in: house, name: "Rendering fixture")
-            var room = try XCTUnwrap(store.rooms.first)
+            let appModel = AppViewModel(offlineFileURL: file)
+            try await appModel.createRoom(in: house, name: "Rendering fixture")
+            var room = try XCTUnwrap(appModel.rooms.first)
             room.map_path = "test-only.worldmap"
-            try await store.requireRepository().publishRoom(room)
-            let ar = ARController(room: room, mode: .walkthrough)
+            try await appModel.requireRepository().publishRoom(room)
+            let ar = ARViewModel(room: room, mode: .walkthrough)
             ar.trackingNormal = true
             let a = [Point3(SIMD3<Float>(0, 0, 0)), Point3(SIMD3(0.3, 0, 0)), Point3(SIMD3(0.4, 0.3, 0))]
             let b = [Point3(SIMD3<Float>(2, 2, 0)), Point3(SIMD3(2.5, 2, 0))]
@@ -493,14 +495,14 @@
             try await ar.setImage(sampleImage().pngData()!)
             let path = "\(project.id.uuidString.lowercased())/\(room.id.uuidString.lowercased())/fixture.png"
             let bytes = try XCTUnwrap(ar.imageData)
-            try await store.uploadAsset(path: path, data: bytes, type: "image/png")
+            try await appModel.uploadAsset(path: path, data: bytes, type: "image/png")
             var image = Annotation(
                 room: room, kind: .image, pose: .identity, points: [Point3(.zero)])
             image.image = SpatialImage(path: path, width: 0.4, height: 0.25)
-            try await store.saveDrawing(image, room: room)
-            try await store.saveDrawing(drawing, room: room)
+            try await appModel.saveDrawing(image, room: room)
+            try await appModel.saveDrawing(drawing, room: room)
             // After a relaunch, the phone's copy still has both drawings and the photo.
-            let reopened = Store(offlineFileURL: file)
+            let reopened = AppViewModel(offlineFileURL: file)
             XCTAssertEqual(reopened.annotations.first(where: { $0.id == image.id }), image)
             XCTAssertEqual(reopened.annotations.first(where: { $0.id == drawing.id })?.strokes?.count, 2)
             let restoredBytes = try await reopened.requireRepository().downloadAsset(path: path)
@@ -509,7 +511,7 @@
             XCTAssertEqual(restored.image.size, ar.draftImage?.size)
             ar.localization.propose(.identity, method: .map)
             ar.confirm()
-            try await ar.reload([drawing, image], repository: store.requireRepository())
+            try await ar.reload([drawing, image], repository: appModel.requireRepository())
             let roots = ar.view.scene.anchors.flatMap { Array($0.children) }
             // Two disconnected tube meshes.
             XCTAssertEqual(roots.first(where: { $0.name == drawing.id.uuidString })?.children.count, 2)
@@ -524,16 +526,16 @@
             FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
                 .appendingPathComponent("data.json")
         }
-        /// A store that opens `data` as if the phone had saved it.
-        static func store(with data: LocalData) throws -> Store {
+        /// A view model that opens `data` as if the phone had saved it.
+        static func appModel(with data: LocalData) throws -> AppViewModel {
             let file = temporaryFile()
             try FileManager.default.createDirectory(
                 at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(data).write(to: file)
-            return Store(offlineFileURL: file)
+            return AppViewModel(offlineFileURL: file)
         }
-        private func snapshot(_ content: AnyView, store: Store, name: String, size: CGSize) async throws {
-            let host = UIHostingController(rootView: content.environment(store))
+        private func snapshot(_ content: AnyView, appModel: AppViewModel, name: String, size: CGSize) async throws {
+            let host = UIHostingController(rootView: content.environment(appModel))
             let window = UIWindow(frame: CGRect(origin: .zero, size: size))
             if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene { window.windowScene = scene }
             window.frame = CGRect(origin: .zero, size: size)

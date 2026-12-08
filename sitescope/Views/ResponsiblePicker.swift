@@ -3,7 +3,7 @@ import SwiftUI
 /// Chooses the new responsible person among the members of the project. Handing it over always asks first, and
 /// says so plainly when you hand over your own responsibility.
 struct ResponsiblePicker: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     @Environment(\.dismiss) private var dismiss
     let scope: AccessScope
     let current: UUID?
@@ -51,15 +51,15 @@ struct ResponsiblePicker: View {
             presenting: choice
         ) { person in
             Button("Hand Over") {
-                store.run {
-                    try await store.setResponsible(person.user_id, of: scope)
+                appModel.run {
+                    try await appModel.setResponsible(person.user_id, of: scope)
                     dismiss()
                 }
             }
             Button("Cancel", role: .cancel) {}
         } message: { person in
             Text(
-                current == store.userID
+                current == appModel.userID
                     ? "\(person.display_name) becomes responsible. You will no longer be responsible and may lose rights here."
                     : "\(person.display_name) becomes responsible for “\(scope.name)”.")
         }
@@ -67,8 +67,8 @@ struct ResponsiblePicker: View {
 
     private func load() async {
         do {
-            people = try await store.responsibleCandidates(for: scope)
-        } catch { store.report(error) }
+            people = try await appModel.responsibleCandidates(for: scope)
+        } catch { appModel.report(error) }
         loaded = true
     }
 }

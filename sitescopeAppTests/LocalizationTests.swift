@@ -11,13 +11,13 @@
 
         func testTheAppHasEnglishAndGerman() {
             XCTAssertTrue(Set(Bundle.main.localizations).isSuperset(of: ["en", "de"]))
-            let model = LanguageSettingsModel()
+            let model = LanguageSettingsViewModel()
             XCTAssertEqual(model.languages.first?.code, "en")
             XCTAssertTrue(model.languages.contains { $0.code == "de" })
         }
 
         func testChoosingALanguageAppliesToPlainTextsAndCanGoBack() {
-            let model = LanguageSettingsModel(selection: nil, systemPreferred: ["en"])
+            let model = LanguageSettingsViewModel(selection: nil, systemPreferred: ["en"])
             defer {
                 model.select(nil)
                 _ = LanguageOverride.takeReopenRequest()

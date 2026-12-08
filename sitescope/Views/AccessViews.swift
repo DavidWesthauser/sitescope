@@ -3,7 +3,7 @@ import SwiftUI
 /// One person with access granted exactly here: what they can do, making them responsible, and removing their
 /// access. All of it needs level 3 and the network; the server decides (DATABASE_API.md).
 private struct PersonAccessView: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     @Environment(\.dismiss) private var dismiss
     let scope: AccessScope
     let grant: AccessGrant
@@ -26,7 +26,7 @@ private struct PersonAccessView: View {
         _role = State(initialValue: grant.role)
     }
 
-    private var name: String { grant.user?.display_name ?? store.name(of: grant.user_id) }
+    private var name: String { grant.user?.display_name ?? appModel.name(of: grant.user_id) }
     private var isResponsible: Bool { grant.user_id == responsible }
 
     var body: some View {
@@ -37,7 +37,7 @@ private struct PersonAccessView: View {
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
-                .disabled(!store.isOnline)
+                .disabled(!appModel.isOnline)
                 .accessibilityIdentifier("access.role")
             } header: {
                 Text("Can Do")
@@ -51,7 +51,7 @@ private struct PersonAccessView: View {
             if canMakeResponsible {
                 Section {
                     Button("Make Responsible", systemImage: "person.crop.circle.badge.checkmark") { handingOver = true }
-                        .disabled(!store.isOnline || isResponsible)
+                        .disabled(!appModel.isOnline || isResponsible)
                         .accessibilityIdentifier("access.makeResponsible")
                 } footer: {
                     Text(
@@ -62,7 +62,7 @@ private struct PersonAccessView: View {
             }
             Section {
                 Button("Remove Access", role: .destructive) { removing = true }
-                    .disabled(!store.isOnline)
+                    .disabled(!appModel.isOnline)
                     .accessibilityIdentifier("access.remove")
                     .confirmationDialog("Remove “\(name)”?", isPresented: $removing, titleVisibility: .visible) {
                         Button("Remove Access", role: .destructive, action: remove)
@@ -71,7 +71,7 @@ private struct PersonAccessView: View {
                         Text("They lose access to “\(scope.name)” unless it is shared with them another way.")
                     }
             } footer: {
-                if !store.isOnline { Text("Changing access needs a connection.") }
+                if !appModel.isOnline { Text("Changing access needs a connection.") }
             }
         }
         .navigationTitle(name)
@@ -96,14 +96,14 @@ private struct PersonAccessView: View {
         }
         .alert("Make \(name) Responsible?", isPresented: $handingOver) {
             Button("Make Responsible") {
-                store.run {
-                    try await store.setResponsible(grant.user_id, of: scope)
+                appModel.run {
+                    try await appModel.setResponsible(grant.user_id, of: scope)
                 }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(
-                responsible == store.userID
+                responsible == appModel.userID
                     ? "You will no longer be responsible for “\(scope.name)” and may lose rights here."
                     : "\(name) becomes responsible for “\(scope.name)”.")
         }
@@ -122,7 +122,7 @@ private struct PersonAccessView: View {
         let address = email
         Task {
             do {
-                try await store.changeRole(of: grant, to: new, on: scope, confirmingEmail: address)
+                try await appModel.changeRole(of: grant, to: new, on: scope, confirmingEmail: address)
             } catch {
                 role = grant.role
                 problem = error.localizedDescription
@@ -131,8 +131,8 @@ private struct PersonAccessView: View {
     }
 
     private func remove() {
-        store.run {
-            try await store.revoke(grant)
+        appModel.run {
+            try await appModel.revoke(grant)
             dismiss()
         }
     }
@@ -141,7 +141,7 @@ private struct PersonAccessView: View {
 /// Adds a person by email with a role. Granting again changes the role. Errors show inside the sheet, because an
 /// alert from the app's root cannot appear over it.
 struct AddPersonView: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     @Environment(\.dismiss) private var dismiss
     let scope: AccessScope
     @State private var email = ""
@@ -198,7 +198,7 @@ struct AddPersonView: View {
         Task {
             defer { adding = false }
             do {
-                try await store.grant(role, on: scope, toEmail: email)
+                try await appModel.grant(role, on: scope, toEmail: email)
                 dismiss()
             } catch { problem = error.localizedDescription }
         }
@@ -210,7 +210,7 @@ struct AddPersonView: View {
 /// house's), and everyone it is shared with here and what they can do. Tapping a person changes their role, makes
 /// them responsible or removes their access. Add People in the navigation bar adds people. Changes need the network.
 struct PeopleSection: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     let scope: AccessScope
     let current: UUID?
     let canChange: Bool
@@ -227,12 +227,12 @@ struct PeopleSection: View {
                 } label: {
                     responsibleRow
                 }
-                .disabled(!store.isOnline)
+                .disabled(!appModel.isOnline)
                 .accessibilityIdentifier("responsible.change")
             } else {
                 responsibleRow
             }
-            if canShare && store.isOnline {
+            if canShare && appModel.isOnline {
                 ForEach(grants) { grant in
                     NavigationLink {
                         PersonAccessView(
@@ -241,7 +241,7 @@ struct PeopleSection: View {
                         LabeledContent {
                             Text(grant.role.label.localized)
                         } label: {
-                            Label(grant.user?.display_name ?? store.name(of: grant.user_id), systemImage: "person")
+                            Label(grant.user?.display_name ?? appModel.name(of: grant.user_id), systemImage: "person")
                         }
                     }
                     .accessibilityIdentifier("access.person")
@@ -257,27 +257,27 @@ struct PeopleSection: View {
     /// Also loads the people: a modifier on the Section would run once for each of its parts.
     private var responsibleRow: some View {
         LabeledContent {
-            Text(store.shownName(of: current))
+            Text(appModel.shownName(of: current))
         } label: {
             Label("Responsible", systemImage: "person.crop.circle")
         }
-        .task(id: [store.isOnline ? 1 : 0, store.accessVersion]) { await load() }
+        .task(id: [appModel.isOnline ? 1 : 0, appModel.accessVersion]) { await load() }
     }
 
     private var footer: String? {
-        if (canChange || canShare) && !store.isOnline {
+        if (canChange || canShare) && !appModel.isOnline {
             return "Sharing and the responsible person can be changed when you’re online."
         }
         if canShare && grants.isEmpty { return "Not shared with anyone here yet. Use Add People to add someone." }
         return AccessLevelText.footer(
-            level, scope: kind, responsible: store.name(of: current), isMine: current == store.userID)
+            level, scope: kind, responsible: appModel.name(of: current), isMine: current == appModel.userID)
     }
 
     private func load() async {
-        guard canShare, store.isOnline else { return }
+        guard canShare, appModel.isOnline else { return }
         do {
-            grants = try await store.grants(on: scope)
-        } catch { store.report(error) }
+            grants = try await appModel.grants(on: scope)
+        } catch { appModel.report(error) }
     }
 }
 
@@ -290,7 +290,7 @@ extension View {
 }
 
 private struct ShareButton: ViewModifier {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     let scope: AccessScope
     let canShare: Bool
     let kind: String
@@ -302,9 +302,9 @@ private struct ShareButton: ViewModifier {
                 if canShare {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Add People", systemImage: "person.badge.plus") { adding = true }
-                            .disabled(!store.isOnline)
+                            .disabled(!appModel.isOnline)
                             .accessibilityHint(
-                                store.isOnline ? "Adds a person by email" : "Sharing needs a connection."
+                                appModel.isOnline ? "Adds a person by email" : "Sharing needs a connection."
                             )
                             .accessibilityIdentifier("\(kind).share")
                     }

@@ -2,7 +2,7 @@ import Foundation
 
 /// Local-first room work (T-008): every change is written to the phone, the room is queued, and `changed` asks the
 /// sync engine to upload it. Works the same with and without network. Projects and houses are only cached here;
-/// they change online (`Store`), and these helpers mirror the result.
+/// they change online (`AppViewModel`), and these helpers mirror the result.
 @MainActor final class LocalRepository: DataRepository {
     let storage: LocalDataStore
     /// Called after every change, so sync can start.

@@ -4,7 +4,7 @@ import UIKit
 import simd
 
 /// The locked view: a snapshot of the screen to draw on while the phone moves freely.
-extension ARController {
+extension ARViewModel {
     /// Locks the view: snapshots the screen and fixes the drawing plane. The snapshot completes asynchronously,
     /// so the result is re-checked on the main actor and discarded if tracking was lost or the phone was moving.
     func freezeView() {

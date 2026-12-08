@@ -2,7 +2,7 @@ import RealityKit
 import UIKit
 
 /// The RealityKit side: a camera-less `ARView`, one entity per mesh, and an orbiting camera.
-@MainActor final class RoomModelScene: NSObject, UIGestureRecognizerDelegate {
+@MainActor final class Room3DScene: NSObject, UIGestureRecognizerDelegate {
     let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
     private let camera = PerspectiveCamera()
     private let content = AnchorEntity(world: .zero)

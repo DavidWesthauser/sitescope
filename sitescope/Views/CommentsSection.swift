@@ -3,7 +3,7 @@ import SwiftUI
 /// A place's comments as a card, like under a YouTube video: "Comments" with their number and the newest comment;
 /// tapping opens all of them in a sheet. Read again when the sheet closes, so new comments show.
 struct CommentsSection: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     let scope: AccessScope
     @State private var comments: [Comment]?
     @State private var showing = false
@@ -24,18 +24,18 @@ struct CommentsSection: View {
                         Spacer()
                         Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(.secondary)
                     }
-                    if !store.isOnline {
+                    if !appModel.isOnline {
                         Text("Comments need a connection.").font(.subheadline).foregroundStyle(.secondary)
                     } else if let newest {
                         HStack(alignment: .top, spacing: 10) {
                             CommentAvatar(
-                                name: newest.author?.display_name ?? store.name(of: newest.author_id), size: 26)
+                                name: newest.author?.display_name ?? appModel.name(of: newest.author_id), size: 26)
                             Text(verbatim: preview(of: newest)).font(.subheadline).lineLimit(2)
                                 .multilineTextAlignment(.leading)
                         }
                     } else if comments != nil {
                         HStack(spacing: 10) {
-                            CommentAvatar(name: store.myProfile?.display_name ?? "?", size: 26)
+                            CommentAvatar(name: appModel.myProfile?.display_name ?? "?", size: 26)
                             Text("Add a comment…").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
@@ -46,7 +46,7 @@ struct CommentsSection: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("comments.open")
         }
-        .task(id: store.isOnline) { await load() }
+        .task(id: appModel.isOnline) { await load() }
         .sheet(isPresented: $showing, onDismiss: reload) {
             NavigationStack {
                 CommentsView(scope: scope)
@@ -58,7 +58,7 @@ struct CommentsSection: View {
             }
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-            .environment(store)
+            .environment(appModel)
         }
     }
 
@@ -69,11 +69,11 @@ struct CommentsSection: View {
 
     private func reload() { Task { await load() } }
     private func load() async {
-        guard store.isOnline else {
+        guard appModel.isOnline else {
             comments = nil
             return
         }
-        comments = try? await store.comments(on: scope)
+        comments = try? await appModel.comments(on: scope)
     }
 }
 

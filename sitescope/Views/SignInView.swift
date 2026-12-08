@@ -3,7 +3,7 @@ import SwiftUI
 /// Sign-in and registration. Nothing else is reachable until someone is signed in; afterwards the app also works
 /// offline with the saved session.
 struct SignInView: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     private enum Mode: String, CaseIterable, Identifiable {
         case signIn = "Sign In"
         case register = "Create Account"
@@ -22,7 +22,7 @@ struct SignInView: View {
 
     private var canSubmit: Bool {
         let passwordOK = mode == .register ? password.count >= Self.minimumPasswordLength : !password.isEmpty
-        return email.contains("@") && passwordOK && store.hasBackend && !store.busy
+        return email.contains("@") && passwordOK && appModel.hasBackend && !appModel.busy
     }
 
     var body: some View {
@@ -73,12 +73,12 @@ struct SignInView: View {
                     if mode == .signIn {
                         Button("Forgot Password?") { sendReset() }
                             .frame(maxWidth: .infinity)
-                            .disabled(!store.hasBackend || store.busy)
+                            .disabled(!appModel.hasBackend || appModel.busy)
                             .listRowBackground(Color.clear)
                             .accessibilityIdentifier("auth.forgot")
                     }
                 }
-                if !store.hasBackend {
+                if !appModel.hasBackend {
                     Section {
                         Label("Sign-in isn’t available in this build", systemImage: "exclamationmark.triangle")
                             .foregroundStyle(Color("Warning"))
@@ -103,8 +103,8 @@ struct SignInView: View {
         guard canSubmit else { return }
         let register = mode == .register
         notice = nil
-        store.run {
-            let active = try await store.signIn(email: email, password: password, register: register)
+        appModel.run {
+            let active = try await appModel.signIn(email: email, password: password, register: register)
             if !active {
                 mode = .signIn
                 notice = "Check your email to confirm your account, then sign in."
@@ -113,8 +113,8 @@ struct SignInView: View {
     }
 
     private func sendReset() {
-        store.run {
-            try await store.requestPasswordReset(email: email)
+        appModel.run {
+            try await appModel.requestPasswordReset(email: email)
             resetSent = true
         }
     }

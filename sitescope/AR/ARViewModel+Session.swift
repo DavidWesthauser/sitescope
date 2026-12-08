@@ -4,7 +4,7 @@ import RealityKit
 import simd
 
 /// `ARSessionDelegate`: frames, anchors, tracking changes and interruptions.
-extension ARController {
+extension ARViewModel {
     /// Runs every frame. UI state is throttled (about 4 Hz, 2 Hz when rendering is reduced) and only written when it
     /// changes, so SwiftUI does not re-render on each camera frame.
     func session(_ session: ARSession, didUpdate frame: ARFrame) {

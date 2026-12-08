@@ -3,7 +3,7 @@ import UIKit
 
 /// The draft image: picking, loading and restoring it. Each load is a request; a newer one replaces it, and a
 /// replaced request neither changes the draft nor reports its errors.
-extension ARController {
+extension ARViewModel {
     func beginImageRequest(clearExisting: Bool = false) -> UUID {
         draftImageRequest.cancel()
         // begin() cannot return nil here: cancel() has just cleared the active request.

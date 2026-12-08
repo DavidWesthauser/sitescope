@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Choose a new password after opening the reset link from the email. The person is already signed in by the link.
 struct NewPasswordView: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     @Environment(\.dismiss) private var dismiss
     @State private var password = ""
     @State private var repeated = ""
@@ -51,7 +51,7 @@ struct NewPasswordView: View {
         Task {
             defer { saving = false }
             do {
-                try await store.setNewPassword(password)
+                try await appModel.setNewPassword(password)
                 dismiss()
             } catch { problem = error.localizedDescription }
         }

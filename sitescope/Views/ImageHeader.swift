@@ -6,7 +6,7 @@ import SwiftUI
 /// Take Photo (when there is a camera) and Remove. Images are scaled to at most 1600 px and stored as JPEG in the
 /// storage-bucket. The screen loads the image (`loadsImage`); this row only shows it.
 struct ImageHeader: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     @Environment(\.editMode) private var editMode
     let scope: AccessScope
     let canEdit: Bool
@@ -22,11 +22,11 @@ struct ImageHeader: View {
     @State private var confirmingRemove = false
 
     private var editing: Bool { editMode?.wrappedValue == .active && canEdit }
-    private var available: Bool { !needsConnection || store.isOnline }
+    private var available: Bool { !needsConnection || appModel.isOnline }
     private static var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     var body: some View {
-        let data = store.image(of: scope)
+        let data = appModel.image(of: scope)
         Group {
             if data != nil || editing {
                 Section {
@@ -48,9 +48,9 @@ struct ImageHeader: View {
         .confirmationDialog("Remove the image?", isPresented: $confirmingRemove, titleVisibility: .visible) {
             Button("Remove Image", role: .destructive) {
                 saving = true
-                store.run {
+                appModel.run {
                     defer { saving = false }
-                    try await store.removeImage(of: scope)
+                    try await appModel.removeImage(of: scope)
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -74,7 +74,7 @@ struct ImageHeader: View {
             }
             if image != nil && canRemove {
                 Button("Remove", systemImage: "trash", role: .destructive) { confirmingRemove = true }
-                    .disabled(!store.isOnline)
+                    .disabled(!appModel.isOnline)
                     .accessibilityIdentifier("image.remove")
             }
         } label: {
@@ -83,19 +83,19 @@ struct ImageHeader: View {
                 .background(.thinMaterial, in: .capsule)
         }
         .padding(12)
-        .disabled(!available || store.busy || saving)
+        .disabled(!available || appModel.busy || saving)
         .accessibilityLabel(image == nil ? "Add Image" : "Edit Image")
         .accessibilityIdentifier("image.edit")
     }
 
     private func save(_ data: Data?) {
         saving = true
-        store.run {
+        appModel.run {
             defer { saving = false }
             guard let data, let jpeg = Self.jpeg(from: data) else {
                 throw AppError.message("This photo can’t be used.")
             }
-            try await store.setImage(jpeg, of: scope)
+            try await appModel.setImage(jpeg, of: scope)
         }
     }
     /// At most 1600 px on the long side, so images stay small on the phone and in the storage-bucket.
@@ -114,8 +114,8 @@ struct ImageHeader: View {
 extension View {
     /// Loads the image of `scope` for its screen, again whenever images change (a new one, a refresh, another
     /// account). Put it on the screen's List, which always exists, unlike the image row.
-    func loadsImage(_ scope: AccessScope, store: Store) -> some View {
-        task(id: store.imageVersion) { await store.loadImage(of: scope) }
+    func loadsImage(_ scope: AccessScope, appModel: AppViewModel) -> some View {
+        task(id: appModel.imageVersion) { await appModel.loadImage(of: scope) }
     }
 }
 

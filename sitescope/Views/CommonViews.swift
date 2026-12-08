@@ -124,7 +124,7 @@ struct DescriptionSection: View {
 
 /// A list row: icon, title and a secondary line, with the record's sync state at the trailing edge.
 struct RecordRow: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     let title: String
     let subtitle: String
     let systemImage: String
@@ -146,7 +146,7 @@ struct RecordRow: View {
                     Text(subtitle.localized).font(.subheadline).foregroundStyle(.secondary)
                 }
             } icon: {
-                if let data = scope.flatMap(store.image(of:)), let image = UIImage(data: data) {
+                if let data = scope.flatMap(appModel.image(of:)), let image = UIImage(data: data) {
                     Image(uiImage: image).resizable().scaledToFill()
                         .frame(width: thumbnailSize, height: thumbnailSize)
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -159,6 +159,6 @@ struct RecordRow: View {
             SyncBadge(state: state)
         }
         .accessibilityElement(children: .combine)
-        .task(id: store.imageVersion) { if let scope { await store.loadImage(of: scope) } }
+        .task(id: appModel.imageVersion) { if let scope { await appModel.loadImage(of: scope) } }
     }
 }

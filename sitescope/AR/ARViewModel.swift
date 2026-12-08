@@ -13,7 +13,7 @@ struct FrozenDrawingFrame {
 }
 
 /// All session callbacks are delivered on the main queue. Views never invent spatial positions.
-@MainActor @Observable final class ARController: NSObject, @preconcurrency ARSessionDelegate {
+@MainActor @Observable final class ARViewModel: NSObject, @preconcurrency ARSessionDelegate {
     /// Feature points also show while searching for the room, so a change of state updates the scan visuals.
     var localization = Localization() {
         didSet { if oldValue.state != localization.state { applySceneOptions() } }

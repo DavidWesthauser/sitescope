@@ -7,30 +7,30 @@ import UIKit
 /// or Reset View goes back to the start. Pinned photos are loaded first, so the model appears complete at once.
 /// By default walls and floor are cleaned up (`RoomShell`); the menu also shows the surfaces as scanned, and the
 /// export takes what is shown.
-struct RoomModelView: View {
-    @Environment(Store.self) var store
+struct Room3DView: View {
+    @Environment(AppViewModel.self) var appModel
     let room: Room
-    /// Set by previews, which have no signed-in store.
+    /// Set by previews, which have no signed-in view model.
     var drawings: [Annotation]?
-    @State private var viewModel = RoomModelViewModel()
+    @State private var viewModel = Room3DViewModel()
     /// Shows the surfaces exactly as scanned instead of the cleaned-up room (`RoomShell`).
     @State private var asScanned = false
 
-    /// Where photos come from. Previews have no signed-in store and show the model without photos.
-    private var repository: DataRepository? { drawings == nil ? try? store.requireRepository() : nil }
+    /// Where photos come from. Previews have no signed-in view model and show the model without photos.
+    private var repository: DataRepository? { drawings == nil ? try? appModel.requireRepository() : nil }
 
     var body: some View {
         let surfaces = room.surfaces ?? []
         let model = RoomModel(
             surfaces: asScanned ? surfaces : RoomShell.clean(surfaces),
-            drawings: drawings ?? store.annotations.filter { $0.room_id == room.id })
+            drawings: drawings ?? appModel.annotations.filter { $0.room_id == room.id })
         Group {
             if model.isEmpty {
                 ContentUnavailableView(
                     "No Scan Yet", systemImage: "cube.transparent",
                     description: Text("Scan “\(room.name)” on an iPhone to see it in 3D."))
             } else if let textures = viewModel.textures ?? (model.images.isEmpty ? [:] : nil) {
-                RoomModelContainer(model: model, textures: textures, viewModel: viewModel)
+                Room3DContainer(model: model, textures: textures, viewModel: viewModel)
                     .ignoresSafeArea(edges: .bottom)
                     .accessibilityElement()
                     .accessibilityLabel("3D model of “\(room.name)”")
@@ -88,12 +88,12 @@ struct RoomModelView: View {
         .sheet(item: $viewModel.shared) { ShareSheet(items: $0.urls) }
     }
 
-    private func export(_ model: RoomModel, as format: RoomModelViewModel.ExportFormat) {
+    private func export(_ model: RoomModel, as format: Room3DViewModel.ExportFormat) {
         Task {
             do {
                 try await viewModel.export(model, named: room.name, as: format, from: repository)
             } catch {
-                store.report(error)
+                appModel.report(error)
             }
         }
     }
@@ -110,10 +110,10 @@ private struct ShareSheet: UIViewControllerRepresentable {
 
 /// Hosts the view model's scene. The scene is kept by the view model, so the reset button reaches it without
 /// setting state while SwiftUI builds the view.
-private struct RoomModelContainer: UIViewRepresentable {
+private struct Room3DContainer: UIViewRepresentable {
     let model: RoomModel
     let textures: [String: TextureResource]
-    let viewModel: RoomModelViewModel
+    let viewModel: Room3DViewModel
 
     func makeUIView(context: Context) -> ARView {
         viewModel.scene(for: model, textures: textures).view
@@ -125,7 +125,7 @@ private struct RoomModelContainer: UIViewRepresentable {
 
 #if DEBUG
     /// A 4 × 3 m room with floor, three walls, a line and a marked area, for previews and layout checks.
-    enum RoomModelFixture {
+    enum Room3DFixture {
         static let room: Room = {
             var room = Room(project_id: UUID(), house_id: UUID(), name: "Sample Room")
             room.surfaces = [
@@ -173,8 +173,8 @@ private struct RoomModelContainer: UIViewRepresentable {
 
     #Preview {
         NavigationStack {
-            RoomModelView(room: RoomModelFixture.room, drawings: RoomModelFixture.drawings)
+            Room3DView(room: Room3DFixture.room, drawings: Room3DFixture.drawings)
         }
-        .environment(Store())
+        .environment(AppViewModel())
     }
 #endif

@@ -4,7 +4,7 @@ import simd
 
 /// Scan visuals and mesh drawing. With the LiDAR mesh on (`ARScenePreferences`), freehand points land on the scene
 /// mesh; the locked plane still supplies the annotation's pose and tube orientation, so the saved format is unchanged.
-extension ARController {
+extension ARViewModel {
     /// Feature points show while scanning and recognizing, the mesh while scanning. The mesh gets collision shapes,
     /// which the mesh raycast for drawing needs, whenever the session has one.
     func applySceneOptions() {

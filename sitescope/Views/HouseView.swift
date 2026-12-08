@@ -5,7 +5,7 @@ import SwiftUI
 /// it and changes the image. Members add rooms, also offline; editing, adding people and deleting need the house's
 /// responsible person and a connection; handing it over needs the project's responsible person.
 struct HouseView: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     @Environment(\.dismiss) private var dismiss
     let houseID: UUID
     @State private var adding = false
@@ -14,8 +14,8 @@ struct HouseView: View {
     @State private var deleted = false
 
     var body: some View {
-        if let house = store.houses.first(where: { $0.id == houseID }),
-            let project = store.projects.first(where: { $0.id == house.project_id })
+        if let house = appModel.houses.first(where: { $0.id == houseID }),
+            let project = appModel.projects.first(where: { $0.id == house.project_id })
         {
             content(project, house)
         } else {
@@ -26,9 +26,9 @@ struct HouseView: View {
     }
 
     private func content(_ project: Project, _ house: House) -> some View {
-        let level = store.level(on: .house(project, house))
-        let rooms = store.rooms.filter { $0.house_id == house.id }
-        let online = store.isOnline
+        let level = appModel.level(on: .house(project, house))
+        let rooms = appModel.rooms.filter { $0.house_id == house.id }
+        let online = appModel.isOnline
         return List {
             SyncStatusSection(rooms: Set(rooms.map(\.id)))
             NameEditSection(
@@ -44,7 +44,7 @@ struct HouseView: View {
                 identifier: "house.description"
             ) { text in
                 guard !deleted else { return }
-                store.run { try await store.describeHouse(house, as: text) }
+                appModel.run { try await appModel.describeHouse(house, as: text) }
             }
             Section {
                 if rooms.isEmpty {
@@ -56,10 +56,11 @@ struct HouseView: View {
                         RecordRow(
                             title: room.name, subtitle: subtitle(room),
                             systemImage: room.map_path == nil ? "viewfinder" : "cube.transparent",
-                            state: store.syncState(of: RecordKey(.room, room.id)), scope: .room(project, house, room))
+                            state: appModel.syncState(of: RecordKey(.room, room.id)), scope: .room(project, house, room)
+                        )
                     }
                     .contextMenu { RetryMenuButton(key: RecordKey(.room, room.id)) }
-                    .retrySwipe(RecordKey(.room, room.id), store: store)
+                    .retrySwipe(RecordKey(.room, room.id), appModel: appModel)
                 }
                 if level.canContribute {
                     Button("Add Room", systemImage: "plus") { adding = true }.accessibilityIdentifier("rooms.new")
@@ -70,7 +71,7 @@ struct HouseView: View {
             CommentsSection(scope: .house(project, house))
             PeopleSection(
                 scope: .house(project, house), current: house.responsible_id,
-                canChange: store.level(on: .project(project)).canManage, canShare: level.canManage, level: level,
+                canChange: appModel.level(on: .project(project)).canManage, canShare: level.canManage, level: level,
                 kind: "house")
             if level.canManage {
                 DeleteSection(
@@ -79,8 +80,8 @@ struct HouseView: View {
                     footer: online ? nil : "Deleting needs a connection.",
                     identifier: "house.delete", enabled: online
                 ) {
-                    store.run {
-                        try await store.deleteHouse(house)
+                    appModel.run {
+                        try await appModel.deleteHouse(house)
                         deleted = true
                         dismiss()
                     }
@@ -92,20 +93,20 @@ struct HouseView: View {
             editMode: $editMode
         ) { rename(house, to: $0) }
         .titleSummary(counted(rooms.count, "room"))
-        .loadsImage(.house(project, house), store: store)
+        .loadsImage(.house(project, house), appModel: appModel)
         .shareButton(.house(project, house), canShare: level.canManage, kind: "house")
-        .refreshable { await store.refresh() }
+        .refreshable { await appModel.refresh() }
         .namePrompt("New Room", placeholder: "Room Name", isPresented: $adding) { name in
-            store.run { try await store.createRoom(in: house, name: name) }
+            appModel.run { try await appModel.createRoom(in: house, name: name) }
         }
     }
 
     private func rename(_ house: House, to name: String) {
         guard !deleted else { return }
-        store.run {
+        appModel.run {
             guard !deleted else { return }
             do {
-                try await store.renameHouse(house, name: name)
+                try await appModel.renameHouse(house, name: name)
             } catch {
                 nameDraft = house.name
                 throw error
@@ -116,7 +117,7 @@ struct HouseView: View {
     private func subtitle(_ room: Room) -> String {
         let scan =
             room.map_path == nil
-            ? "Not scanned" : counted(store.annotations.filter { $0.room_id == room.id }.count, "drawing")
+            ? "Not scanned" : counted(appModel.annotations.filter { $0.room_id == room.id }.count, "drawing")
         return "\(room.status.label.localized) · \(scan)"
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Projects, houses, rooms and drawings: input is validated here, the services store it.
-extension Store {
+extension AppViewModel {
     /// The new record belongs to its creator, who is responsible for it, until the next sync says otherwise.
     private func own(_ scope: AccessScope) async throws {
         try await storage?.change { $0.levels[scope.cacheKey] = AccessLevel.responsible.rawValue }

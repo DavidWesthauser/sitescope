@@ -7,7 +7,7 @@ extension CommentsView {
         VStack(alignment: .leading, spacing: 6) {
             if let replyingTo {
                 HStack {
-                    Text("Replying to \(replyingTo.author?.display_name ?? store.name(of: replyingTo.author_id))")
+                    Text("Replying to \(replyingTo.author?.display_name ?? appModel.name(of: replyingTo.author_id))")
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button("Cancel Reply", systemImage: "xmark.circle.fill") { self.replyingTo = nil }
@@ -16,7 +16,7 @@ extension CommentsView {
             }
             if photo != nil || voice != nil || recorder.isRecording { attachments }
             HStack(alignment: .bottom, spacing: 4) {
-                CommentAvatar(name: store.myProfile?.display_name ?? "?", size: 32).padding(.bottom, 6)
+                CommentAvatar(name: appModel.myProfile?.display_name ?? "?", size: 32).padding(.bottom, 6)
                     .padding(.trailing, 4)
                 Menu {
                     Button("Photo Library", systemImage: "photo.on.rectangle") { pickingPhoto = true }
@@ -48,7 +48,7 @@ extension CommentsView {
                 Button("Post", systemImage: "arrow.up.circle.fill", action: post)
                     .labelStyle(.iconOnly).font(.title).frame(width: 44, height: 44)
                     .disabled(
-                        !CommentRules.canPost(draft, hasAttachment: photo != nil || voice != nil) || store.busy
+                        !CommentRules.canPost(draft, hasAttachment: photo != nil || voice != nil) || appModel.busy
                             || recorder.isRecording
                     )
                     .accessibilityIdentifier("comments.post")
@@ -103,11 +103,11 @@ extension CommentsView {
     func toggleRecording() {
         if recorder.isRecording {
             voice = recorder.stop()
-            if voice == nil { store.report("The recording was too short.") }
+            if voice == nil { appModel.report("The recording was too short.") }
         } else {
             player.stop()
             Task {
-                do { try await recorder.start() } catch { store.report(error) }
+                do { try await recorder.start() } catch { appModel.report(error) }
             }
         }
     }
@@ -125,7 +125,7 @@ extension CommentsView {
         let voice = voice
         player.stop()
         change {
-            try await store.addComment(text, photo: photo, voice: voice, on: scope, replyingTo: parent)
+            try await appModel.addComment(text, photo: photo, voice: voice, on: scope, replyingTo: parent)
             draft = ""
             replyingTo = nil
             self.photo = nil

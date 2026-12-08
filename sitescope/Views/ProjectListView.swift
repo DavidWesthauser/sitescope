@@ -3,13 +3,13 @@ import SwiftUI
 /// The projects the signed-in user is part of. Empty until they create one or someone shares one with them.
 /// The root of the navigation: project → house → room. Readable offline; creating a project needs a connection.
 struct ProjectListView: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     @State private var path: [Route] = []
     @State private var query = ""
     @State private var creating = false
 
     private var shown: [Project] {
-        query.isEmpty ? store.projects : store.projects.filter { $0.name.localizedCaseInsensitiveContains(query) }
+        query.isEmpty ? appModel.projects : appModel.projects.filter { $0.name.localizedCaseInsensitiveContains(query) }
     }
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -18,8 +18,8 @@ struct ProjectListView: View {
     /// Creates the searched name directly; the name rules are the same as for New Project.
     private func creatingFromSearch() {
         let name = trimmedQuery
-        store.run {
-            try await store.createProject(name: name)
+        appModel.run {
+            try await appModel.createProject(name: name)
             query = ""
         }
     }
@@ -34,12 +34,14 @@ struct ProjectListView: View {
                         RecordRow(
                             title: project.name,
                             subtitle: String(
-                                format: "Responsible: %@".localized, store.shownName(of: project.responsible_id)),
+                                format: "Responsible: %@".localized, appModel.shownName(of: project.responsible_id)),
                             systemImage: "building.2", state: .synced, scope: .project(project))
                     }
                 }
                 if searching
-                    && !store.projects.contains(where: { $0.name.caseInsensitiveCompare(trimmedQuery) == .orderedSame })
+                    && !appModel.projects.contains(where: {
+                        $0.name.caseInsensitiveCompare(trimmedQuery) == .orderedSame
+                    })
                 {
                     Section {
                         Button {
@@ -47,12 +49,12 @@ struct ProjectListView: View {
                         } label: {
                             Label("Create Project “\(trimmedQuery)”", systemImage: "plus.circle.fill")
                         }
-                        .disabled(!store.isOnline)
+                        .disabled(!appModel.isOnline)
                         .accessibilityIdentifier("projects.createFromSearch")
                     } footer: {
                         if shown.isEmpty {
                             Text(
-                                store.isOnline
+                                appModel.isOnline
                                     ? "No project matches “\(trimmedQuery)”."
                                     : "No project matches “\(trimmedQuery)”. Creating a project needs a connection.")
                         }
@@ -61,20 +63,20 @@ struct ProjectListView: View {
                 if !searching { SyncStatusSection() }
             }
             .overlay {
-                if store.projects.isEmpty && !searching {
+                if appModel.projects.isEmpty && !searching {
                     ContentUnavailableView {
                         Label("No Projects", systemImage: "building.2")
                     } description: {
                         Text("Create a project, or wait until someone shares one with you.")
                     } actions: {
                         Button("New Project") { creating = true }.buttonStyle(.borderedProminent)
-                            .disabled(!store.isOnline)
+                            .disabled(!appModel.isOnline)
                     }
                 }
             }
             .navigationTitle("Projects")
             .searchable(text: $query, prompt: "Search Projects")
-            .refreshable { await store.refresh() }
+            .refreshable { await appModel.refresh() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     NavigationLink(value: Route.settings) {
@@ -83,7 +85,7 @@ struct ProjectListView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button("New Project", systemImage: "plus") { creating = true }
-                        .disabled(!store.isOnline)
+                        .disabled(!appModel.isOnline)
                         .accessibilityIdentifier("projects.new")
                 }
             }
@@ -101,8 +103,8 @@ struct ProjectListView: View {
                 if LanguageOverride.takeReopenRequest() { path = [.settings, .language] }
             }
             .namePrompt("New Project", placeholder: "Project Name", isPresented: $creating) { name in
-                store.run {
-                    try await store.createProject(name: name)
+                appModel.run {
+                    try await appModel.createProject(name: name)
                     query = ""
                 }
             }

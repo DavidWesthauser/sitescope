@@ -4,7 +4,7 @@ import UIKit
 
 /// The state behind the Language screen: the app's languages, the choice ("iPhone Language" or one language) and
 /// what choosing does. A choice applies at once (`LanguageOverride`) and iOS keeps it for the next launch.
-@MainActor @Observable final class LanguageSettingsModel {
+@MainActor @Observable final class LanguageSettingsViewModel {
     let languages: [AppLanguage]
     /// The chosen language code, or nil to follow the iPhone.
     private(set) var selection: String?

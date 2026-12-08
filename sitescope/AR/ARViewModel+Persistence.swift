@@ -3,7 +3,7 @@ import RealityKit
 import UIKit
 
 /// Saving the room map and loading saved instructions and their image textures.
-extension ARController {
+extension ARViewModel {
     func reload(_ items: [Annotation], repository: DataRepository) async {
         guard !stopped else { return }
         annotations = items

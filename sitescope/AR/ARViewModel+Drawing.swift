@@ -4,7 +4,7 @@ import UIKit
 import simd
 
 /// Placement targeting and touch drawing.
-extension ARController {
+extension ARViewModel {
     /// Raycast hit that is safe to place on: the plane must be settled and the hit within the 0.15–5 m range.
     func hit(_ point: CGPoint) -> simd_float4x4? {
         // A plane ARKit reports with an invalid transform is not safe to place on, so it counts as no hit.

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Sync: when it runs, what waits for upload and what failed.
-extension Store {
+extension AppViewModel {
     /// Starts a sync in the background; changes made meanwhile are picked up by a follow-up pass.
     func syncSoon() {
         guard let engine else { return }

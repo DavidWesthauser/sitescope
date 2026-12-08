@@ -6,7 +6,7 @@ import SwiftUI
 /// edits, adds houses, adds people and deletes; only an admin hands a project over. Changes need a connection
 /// (projects have no changes_count); offline the project is read-only.
 struct ProjectView: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     @Environment(\.dismiss) private var dismiss
     let projectID: UUID
     @State private var adding = false
@@ -16,7 +16,7 @@ struct ProjectView: View {
     @State private var deleted = false
 
     var body: some View {
-        if let project = store.projects.first(where: { $0.id == projectID }) {
+        if let project = appModel.projects.first(where: { $0.id == projectID }) {
             content(project)
         } else {
             ContentUnavailableView(
@@ -26,11 +26,11 @@ struct ProjectView: View {
     }
 
     private func content(_ project: Project) -> some View {
-        let level = store.level(on: .project(project))
-        let houses = store.houses.filter { $0.project_id == project.id }
-        let online = store.isOnline
+        let level = appModel.level(on: .project(project))
+        let houses = appModel.houses.filter { $0.project_id == project.id }
+        let online = appModel.isOnline
         return List {
-            SyncStatusSection(rooms: Set(store.rooms.filter { $0.project_id == project.id }.map(\.id)))
+            SyncStatusSection(rooms: Set(appModel.rooms.filter { $0.project_id == project.id }.map(\.id)))
             NameEditSection(
                 placeholder: "Project Name", draft: $nameDraft, editable: online, identifier: "project.name")
             ImageHeader(
@@ -43,7 +43,7 @@ struct ProjectView: View {
                 identifier: "project.description"
             ) { text in
                 guard !deleted else { return }
-                store.run { try await store.describeProject(project, as: text) }
+                appModel.run { try await appModel.describeProject(project, as: text) }
             }
             Section {
                 if houses.isEmpty {
@@ -69,7 +69,7 @@ struct ProjectView: View {
             }
             CommentsSection(scope: .project(project))
             PeopleSection(
-                scope: .project(project), current: project.responsible_id, canChange: store.isAdmin,
+                scope: .project(project), current: project.responsible_id, canChange: appModel.isAdmin,
                 canShare: level.canManage, level: level, kind: "project")
             if level.canManage {
                 DeleteSection(
@@ -78,8 +78,8 @@ struct ProjectView: View {
                     footer: online ? nil : "Deleting needs a connection.",
                     identifier: "project.delete", enabled: online
                 ) {
-                    store.run {
-                        try await store.deleteProject(project)
+                    appModel.run {
+                        try await appModel.deleteProject(project)
                         deleted = true
                         dismiss()
                     }
@@ -91,21 +91,21 @@ struct ProjectView: View {
             editMode: $editMode
         ) { rename(project, to: $0) }
         .titleSummary(summary(project, houses))
-        .loadsImage(.project(project), store: store)
+        .loadsImage(.project(project), appModel: appModel)
         .shareButton(.project(project), canShare: level.canManage, kind: "project")
-        .refreshable { await store.refresh() }
+        .refreshable { await appModel.refresh() }
         .namePrompt("New House", placeholder: "House Name", isPresented: $adding) { name in
-            store.run { try await store.createHouse(in: project, name: name) }
+            appModel.run { try await appModel.createHouse(in: project, name: name) }
         }
     }
 
     private func rename(_ project: Project, to name: String) {
         guard !deleted else { return }
-        store.run {
+        appModel.run {
             // Checked again when the queued rename runs: a delete may have finished in between.
             guard !deleted else { return }
             do {
-                try await store.renameProject(project, name: name)
+                try await appModel.renameProject(project, name: name)
             } catch {
                 nameDraft = project.name
                 throw error
@@ -114,10 +114,10 @@ struct ProjectView: View {
     }
 
     private func roomCount(_ house: House) -> String {
-        counted(store.rooms.filter { $0.house_id == house.id }.count, "room")
+        counted(appModel.rooms.filter { $0.house_id == house.id }.count, "room")
     }
     private func summary(_ project: Project, _ houses: [House]) -> String {
-        let rooms = store.rooms.filter { $0.project_id == project.id }.count
+        let rooms = appModel.rooms.filter { $0.project_id == project.id }.count
         return counted(houses.count, "house") + " · " + counted(rooms, "room")
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Comments, sharing, responsibility and administration. All online only.
-extension Store {
+extension AppViewModel {
     // MARK: Comments
 
     func commentCount(on scope: AccessScope) async throws -> Int {

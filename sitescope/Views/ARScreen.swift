@@ -7,15 +7,15 @@ enum ARMode: String, Identifiable {
     case mapping, editing, walkthrough
     var id: String { rawValue }
 }
-/// Hosts the ARView owned by ARController, so the AR session is not recreated when SwiftUI re-renders.
+/// Hosts the ARView owned by ARViewModel, so the AR session is not recreated when SwiftUI re-renders.
 struct CameraView: UIViewRepresentable {
-    let controller: ARController
+    let controller: ARViewModel
     func makeUIView(context: Context) -> ARView { controller.view }
     func updateUIView(_ uiView: ARView, context: Context) {}
 }
 /// Keeps the phone awake while AR is open and confirms scan/recognition milestones with haptics.
 private struct ARSessionFeedback: ViewModifier {
-    @Bindable var ar: ARController
+    @Bindable var ar: ARViewModel
     func body(content: Content) -> some View {
         content
             // Scans take minutes; auto-lock would pause AR mid-scan.
@@ -38,11 +38,11 @@ struct CameraAimPreference: PreferenceKey {
 /// are extensions in `ARScreen+Scan`, `ARScreen+StatusBar` and `ARScreen+Toolbar`, so its state is internal
 /// instead of private.
 struct ARScreen: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     @Environment(\.dismiss) var dismiss
     @Environment(\.scenePhase) var phase
     @Environment(\.dynamicTypeSize) var typeSize
-    @State var ar: ARController
+    @State var ar: ARViewModel
     let manager: Bool
     let startSession: Bool
     var room: Room { ar.room }
@@ -64,10 +64,10 @@ struct ARScreen: View {
     init(room: Room, mode: ARMode, manager: Bool) {
         self.manager = manager
         startSession = true
-        _ar = State(initialValue: ARController(room: room, mode: mode))
+        _ar = State(initialValue: ARViewModel(room: room, mode: mode))
     }
     // Tests inject deterministic states without starting a camera or inventing maps in real flows.
-    init(controller: ARController, manager: Bool) {
+    init(controller: ARViewModel, manager: Bool) {
         self.manager = manager
         startSession = false
         _ar = State(initialValue: controller)
@@ -126,7 +126,7 @@ struct ARScreen: View {
         .task {
             guard startSession else { return }
             do {
-                let repository = try store.requireRepository()
+                let repository = try appModel.requireRepository()
                 await ar.prepare(repository: repository)
             } catch { ar.report(error) }
         }
@@ -201,7 +201,7 @@ struct ARScreen: View {
                 Button("Delete Drawing", role: .destructive) {
                     Task {
                         do {
-                            try await store.deleteDrawing(item)
+                            try await appModel.deleteDrawing(item)
                             await reload()
                         } catch { ar.report(error) }
                     }
@@ -235,7 +235,7 @@ struct ARScreen: View {
             Task {
                 defer { ar.finishImageRequest(request) }
                 do {
-                    try await ar.restoreImageDraft(item, repository: store.requireRepository(), request: request)
+                    try await ar.restoreImageDraft(item, repository: appModel.requireRepository(), request: request)
                 } catch {
                     if ar.imageRequestIsCurrent(request) { ar.report(error) }
                 }
@@ -258,10 +258,10 @@ struct ARScreen: View {
                 }
                 var item = try ar.makeAnnotation(kind: ar.tool, image: attachment)
                 if let attachment, let data = ar.imageData {
-                    try await store.uploadAsset(path: attachment.path, data: data, type: "image/png")
+                    try await appModel.uploadAsset(path: attachment.path, data: data, type: "image/png")
                 }
                 if let replacing { item.id = replacing.id }
-                try await store.saveDrawing(item, room: room)
+                try await appModel.saveDrawing(item, room: room)
                 replacing = nil
                 ar.clearDraft()
                 ar.resumeCamera()
@@ -274,7 +274,7 @@ struct ARScreen: View {
         Task {
             defer { saving = false }
             do {
-                let updated = try await ar.saveMap(repository: store.requireRepository())
+                let updated = try await ar.saveMap(repository: appModel.requireRepository())
                 ar.beginEditing(updated)
             } catch MapSaveTransaction.Failure.savedSessionChanged {
                 ar.report(MapSaveTransaction.Failure.savedSessionChanged)
@@ -288,9 +288,9 @@ struct ARScreen: View {
 
     func reload() async {
         do {
-            try await store.loadAnnotations(room)
+            try await appModel.loadAnnotations(room)
             try await ar.reload(
-                store.annotations.filter { $0.room_id == room.id }, repository: store.requireRepository())
+                appModel.annotations.filter { $0.room_id == room.id }, repository: appModel.requireRepository())
         } catch { ar.report(error) }
     }
 }

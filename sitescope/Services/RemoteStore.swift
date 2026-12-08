@@ -16,7 +16,7 @@ import Foundation
     func download(path: String) async throws -> Data?
 }
 
-/// Everything the view model (`Store`) asks the server: sync, files, comments, rights and the online-only changes.
+/// Everything the view model (`AppViewModel`) asks the server: sync, files, comments, rights and the online-only changes.
 /// Tests can pass a fake.
 @MainActor protocol RemoteService: RemoteSyncing, AccessManagement, CommentRemote {
     func insert(_ entity: SyncEntity, _ fields: JSONObject) async throws -> JSONObject

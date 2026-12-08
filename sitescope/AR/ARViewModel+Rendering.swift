@@ -4,7 +4,7 @@ import UIKit
 import simd
 
 /// RealityKit entities for saved instructions and the draft preview. Every overlay is unlit.
-extension ARController {
+extension ARViewModel {
     func clearVisuals() {
         for anchor in [content, preview].compactMap({ $0 }) { view.scene.removeAnchor(anchor) }
         content = nil

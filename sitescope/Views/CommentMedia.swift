@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A comment's photo: a thumbnail that opens full screen.
 struct CommentPhoto: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     let path: String
     @State private var image: UIImage?
     @State private var failed = false
@@ -30,7 +30,7 @@ struct CommentPhoto: View {
             }
         }
         .task(id: path) {
-            if let data = try? await store.commentFile(path), let loaded = UIImage(data: data) {
+            if let data = try? await appModel.commentFile(path), let loaded = UIImage(data: data) {
                 image = loaded
             } else {
                 failed = true
@@ -54,7 +54,7 @@ struct CommentPhoto: View {
 
 /// A comment's voice message: play or stop, with its length.
 struct CommentVoice: View {
-    @Environment(Store.self) var store
+    @Environment(AppViewModel.self) var appModel
     var player: VoicePlayer
     let path: String
     @State private var data: Data?
@@ -83,7 +83,7 @@ struct CommentVoice: View {
         .disabled(data == nil)
         .accessibilityLabel(playing ? "Stop voice message" : "Play voice message")
         .task(id: path) {
-            data = try? await store.commentFile(path)
+            data = try? await appModel.commentFile(path)
             failed = data == nil
         }
     }
