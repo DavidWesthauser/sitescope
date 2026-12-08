@@ -1,122 +1,122 @@
 # sitescope
 
-Drawings that stay where the work is. You scan a room once with the iPhone camera, then draw lines and shapes and pin photos onto walls and surfaces, and describe the work in the room's description. Later a colleague opens the same room: when the phone recognizes it, every drawing appears in place. Away from the room, the same room opens as a 3D model.
+Zeichnungen, die dort bleiben, wo die Arbeit ist. Man scannt einen Raum einmal mit der iPhone-Kamera und zeichnet dann Linien und Formen auf Wände und Flächen oder heftet Fotos daran; was zu tun ist, steht in der Beschreibung des Raums. Öffnet später ein Kollege denselben Raum und das iPhone erkennt ihn wieder, erscheint jede Zeichnung an ihrem Platz. Außerhalb des Raums öffnet sich derselbe Raum als 3D-Modell.
 
-Native iOS 17+ app (SwiftUI, ARKit, RealityKit) with a Supabase backend. LiDAR is not required, and there are no third-party iOS dependencies. DHBW TIF24A course project by Leonard Aichele and David Westhauser. Repository: <https://github.com/DavidWesthauser/sitescope>.
+Native iOS-App ab iOS 17 (SwiftUI, ARKit, RealityKit) mit Supabase als Backend. LiDAR ist nicht nötig, und es gibt keine iOS-Abhängigkeiten von Drittanbietern. Projekt im Kurs TIF24A der DHBW von Leonard Aichele und David Westhauser. Repository: <https://github.com/DavidWesthauser/sitescope>.
 
-Contents: [Requirements and status](#requirements-and-status) · [Install and run](#install-and-run) · [Cloud backend](#cloud-backend) · [Automated tests](#automated-tests) · [Using the app](#using-the-app) · [AI usage](#ai-usage) · [Documentation](#documentation)
+Inhalt: [Anforderungen und Umsetzungsstand](#anforderungen-und-umsetzungsstand) · [Installation und Ausführung](#installation-und-ausführung) · [Cloud-Backend](#cloud-backend) · [Automatisierte Tests](#automatisierte-tests) · [Bedienung](#bedienung) · [KI-Nutzung](#ki-nutzung) · [Dokumentation](#dokumentation)
 
-## Requirements and status
+## Anforderungen und Umsetzungsstand
 
-Snapshot of 2026-12-08. Details and evidence: [docs/STATUS.md](docs/STATUS.md). Requirement texts: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+Stand: 8. Dezember 2026. Details und Nachweise: [docs/STATUS.md](docs/STATUS.md). Wortlaut der Anforderungen: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
-✅ done and verified · 🟡 partial, or implemented but not verified · ❌ missing
+✅ umgesetzt und geprüft · 🟡 teilweise umgesetzt, oder umgesetzt, aber nicht geprüft · ❌ fehlt
 
-### Project MUST-HAVEs (agreed with the lecturer)
+### Vereinbarte projektspezifische MUST-HAVEs
 
-| ID | Requirement | State | What exists, what is missing |
+| ID | Anforderung | Stand | Was es gibt, was fehlt |
 |---|---|---|---|
-| M1 | Create, edit, save and delete room notes, on the phone and on a server | 🟡 | Drawings, description, dimensions and status are created, changed and deleted on the phone and uploaded to the server. Not yet checked with two phones |
-| M2 | Upload later what was made offline | 🟡 | Changes wait in a queue on the phone and upload when online, on returning to the app or on refresh; conflicts are merged per field. Tested with a fake server, not yet with two phones against the hosted project |
-| M3 | Room notes as AR view on site and as 3D view | 🟡 | Guided scan, drawing in AR, AR walkthrough, 3D view without the camera. Used on an iPhone 12 mini; measurements and a LiDAR iPhone still open |
-| M4 | Accounts and their files on a backend | 🟡 | Accounts, records, scans and images on the hosted Supabase project. Not yet checked across two phones |
-| M5 | Roles with read, write and delete rights | 🟡 | Admin, responsible, member and external, granted per project, house or room and enforced by row-level security. Checked in the simulator; admin screens and automated database tests missing |
-| M6 | Sign in with username and password | 🟡 | Email and password. Whether the login name stays the email is still open |
-| M7 | Dark mode | 🟡 | System colors and own colors for light, dark and high contrast; Appearance setting System, Light or Dark. No full audit of the AR screens |
-| M8 | Comments with image, audio and text on projects, houses and rooms | 🟡 | Comments with text, photo and voice message, replies, delete, admin hide. Online only; not yet tried by two people on phones |
-| M9 | Navigable structure project → house → room | 🟡 | All three levels, synced with the server. Not yet checked with two phones |
+| M1 | Raumnotizen erstellen, bearbeiten, speichern und löschen, lokal und auf einem Server | 🟡 | Zeichnungen, Beschreibung, Maße und Status werden auf dem iPhone angelegt, geändert und gelöscht und auf den Server hochgeladen. Mit zwei iPhones noch nicht geprüft |
+| M2 | Nachträgliches Hochladen von offline Erstelltem | 🟡 | Änderungen warten in einer Warteschlange auf dem iPhone und gehen hoch, sobald es online ist, beim Zurückkehren in die App oder beim Aktualisieren; Konflikte werden pro Feld zusammengeführt. Mit einem Fake-Server getestet, noch nicht mit zwei iPhones gegen das gehostete Projekt |
+| M3 | Raumnotizen als AR-Ansicht vor Ort und als 3D-Ansicht | 🟡 | Geführter Scan, Zeichnen in AR, AR-Rundgang, 3D-Ansicht ohne Kamera. Auf einem iPhone 12 mini benutzt; Messungen und ein iPhone mit LiDAR stehen noch aus |
+| M4 | Accounts und ihre Dateien auf einem Backend | 🟡 | Accounts, Datensätze, Scans und Bilder liegen im gehosteten Supabase-Projekt. Mit zwei iPhones noch nicht geprüft |
+| M5 | Rollen mit Rechten zum Lesen, Schreiben und Löschen | 🟡 | Admin, verantwortlich, Mitglied und extern, vergeben pro Projekt, Haus oder Raum und durch Row-Level-Security auf dem Server durchgesetzt. Im Simulator geprüft; Admin-Screens und automatische Datenbanktests fehlen |
+| M6 | Anmelden mit Benutzername und Passwort | 🟡 | E-Mail und Passwort. Ob der Anmeldename die E-Mail bleibt, ist noch offen |
+| M7 | Darkmode | 🟡 | Systemfarben und eigene Farben für hell, dunkel und hohen Kontrast; Einstellung **Darstellung** mit System, Hell oder Dunkel. Die AR-Screens sind nicht vollständig geprüft |
+| M8 | Kommentare mit Bild, Audio und Text zu Projekten, Häusern und Räumen | 🟡 | Kommentare mit Text, Foto und Sprachnachricht, Antworten, Löschen, Ausblenden durch Admins. Nur online; noch nicht von zwei Personen auf iPhones ausprobiert |
+| M9 | Navigierbare Struktur Projekt → Haus → Raum | 🟡 | Alle drei Ebenen, mit dem Server synchronisiert. Mit zwei iPhones noch nicht geprüft |
 
-### General MUST-HAVEs (course)
+### Allgemeine MUST-HAVEs des Kurses
 
-| ID | Requirement | State | What exists, what is missing |
+| ID | Anforderung | Stand | Was es gibt, was fehlt |
 |---|---|---|---|
-| G1 | Mobile-first design, UI/UX | 🟡 | Native SwiftUI lists, forms and sheets following Apple's HIG. No VoiceOver audit |
-| G2 | Cloud data storage | 🟡 | Records in Postgres, scans, images and voice messages in Supabase Storage |
-| G3 | Accounts and server-side protection | 🟡 | Row-level security, column privileges and storage policies on the server. Checked by hand against the API; no automated database tests, no human review yet |
-| G4 | Native device feature | 🟡 | Camera with ARKit in the main workflow, photo picker, microphone for voice messages; permission requests and denial messages. Not tested on a phone since the latest changes |
-| G5 | Error handling and state | 🟡 | Input validation, readable server errors, offline status in the bottom bar, failed changes with retry, sync on return, AR interruption handling. Unsaved AR drafts are lost if the app is force-quit |
-| G6 | Automated tests | 🟡 | Unit tests for the core logic and app tests with a fake server pass; 5 UI tests, which need a test account and were not run since the latest changes |
-| G7 | Code quality and architecture | 🟡 | MVVM: views → `@Observable` view models → services behind protocols → pure logic in `Core/`. Formatted and linted with `swift-format`. Some files are still over 300 lines |
-| — | Reproducible backend with seed data | ❌ | Only the later migrations are in `supabase/migrations/`; the base schema, seed data and examiner accounts are missing (T-029, H-007) |
+| G1 | Mobile-First-Design, UI/UX | 🟡 | Native SwiftUI-Listen, -Formulare und -Sheets nach Apples Human Interface Guidelines. Keine Prüfung mit VoiceOver |
+| G2 | Datenhaltung in der Cloud | 🟡 | Datensätze in Postgres; Scans, Bilder und Sprachnachrichten in Supabase Storage |
+| G3 | Accounts und serverseitiger Zugriffsschutz | 🟡 | Row-Level-Security, Spaltenrechte und Storage-Policies auf dem Server. Von Hand gegen die API geprüft; keine automatischen Datenbanktests, noch kein Review durch einen Menschen |
+| G4 | Native Gerätefunktion | 🟡 | Kamera mit ARKit im Hauptablauf, Fotoauswahl, Mikrofon für Sprachnachrichten; Berechtigungen werden erfragt, eine Ablehnung wird erklärt. Seit den letzten Änderungen nicht auf einem iPhone getestet |
+| G5 | Fehlerbehandlung und Zustand | 🟡 | Prüfung der Eingaben, verständliche Serverfehler, Offline-Status in der unteren Leiste, fehlgeschlagene Änderungen mit erneutem Versuch, Synchronisieren beim Zurückkehren, Umgang mit AR-Unterbrechungen. Wird die App zwangsweise beendet, gehen ungesicherte AR-Entwürfe verloren |
+| G6 | Automatisierte Tests | 🟡 | Unit-Tests der Kernlogik und App-Tests mit einem Fake-Server laufen durch; 5 UI-Tests, die ein Testkonto brauchen und seit den letzten Änderungen nicht gelaufen sind |
+| G7 | Codequalität und Architektur | 🟡 | MVVM: Views → `@Observable`-ViewModels → Services hinter Protokollen → reine Logik in `Core/`. Mit `swift-format` formatiert und gelintet. Einige Dateien haben noch über 300 Zeilen |
+| — | Reproduzierbares Backend mit Seed-Daten | ❌ | In `supabase/migrations/` liegen nur die späteren Migrationen; das Basis-Schema, Seed-Daten und Accounts für die Prüfer fehlen (T-029, H-007) |
 
 ### NICE-TO-HAVEs
 
-| ID | Feature | State | What was built and where to find it |
+| ID | Funktion | Stand | Was gebaut ist und wo es in der App liegt |
 |---|---|---|---|
-| N1 | Language setting | 🟡 | English and German, including permission texts. **Settings → Language** switches the app at once, independent of the phone's language. Not yet checked by a human |
-| N2 | LiDAR for precise 3D models | 🟡 | Partial: on LiDAR iPhones the scanned mesh shows while scanning and lines follow it. The mesh is not saved into the 3D view. Not tested on a Pro iPhone |
-| N3 | Export (3D file, video) | 🟡 | Partial: in a room, **View in 3D → Export** shares a 3D model with photo textures (USDZ) or a mesh only (OBJ) through the share sheet. Video export is missing |
-| N4 | Two-factor authentication | ❌ | Not built |
-| — | Viewpoint photo for recognition | 🟡 | While scanning, **Scan options → Save a viewpoint photo**. When the room is reopened, the photo shows which view to look for. Not tested on a phone since the latest changes |
+| N1 | Spracheinstellung | 🟡 | Englisch und Deutsch, auch die Texte der Berechtigungsabfragen. **Einstellungen → Sprache** stellt die App sofort um, unabhängig von der Sprache des iPhones. Noch nicht von einem Menschen geprüft |
+| N2 | LiDAR für genaue 3D-Modelle | 🟡 | Teilweise: Auf iPhones mit LiDAR zeigt der Scan das erfasste Netz, und Linien folgen ihm. Das Netz wird nicht für die 3D-Ansicht gespeichert. Nicht auf einem Pro-iPhone getestet |
+| N3 | Export (3D-Datei, Video) | 🟡 | Teilweise: In einem Raum teilt **In 3D ansehen → Exportieren** ein 3D-Modell mit Fotos als Textur (USDZ) oder nur das Netz (OBJ) über das Teilen-Menü. Der Video-Export fehlt |
+| N4 | Zwei-Faktor-Authentifizierung | ❌ | Nicht gebaut |
+| — | Ansichtsfoto zum Wiedererkennen | 🟡 | Beim Scannen unter **Scan-Optionen → Ansichtsfoto sichern**. Wird der Raum wieder geöffnet, zeigt das Foto, nach welcher Ansicht man suchen soll. Seit den letzten Änderungen nicht auf einem iPhone getestet |
 
-## Install and run
+## Installation und Ausführung
 
-**Supported platform:** iPhone with iOS 17 or later (ARKit world tracking). LiDAR is optional. iPad and Mac are not supported. The simulator runs everything except the camera, AR and scanning.
+**Unterstützte Plattform:** iPhone ab iOS 17 (ARKit World Tracking). LiDAR ist optional. iPad und Mac werden nicht unterstützt. Im Simulator läuft alles außer Kamera, AR und Scannen.
 
-**Tested on:**
+**Getestet auf:**
 
-- iPhone 17 simulator, iOS 27.2 (Xcode 27.2): all screens and the automated tests (2026-12-08)
-- iPhone 18 Pro simulator: sign-in, projects, sharing and sync against the hosted backend (2026-11-27/28)
-- iPhone 12 mini (no LiDAR): installed and used by the team for scanning and drawing; the latest AR changes were not tested on it
+- iPhone-17-Simulator, iOS 27.2 (Xcode 27.2): alle Screens und die automatischen Tests (8. Dezember 2026)
+- iPhone-18-Pro-Simulator: Anmelden, Projekte, Teilen und Synchronisieren gegen das gehostete Backend (27. und 28. November 2026)
+- iPhone 12 mini (ohne LiDAR): installiert und vom Team zum Scannen und Zeichnen benutzt; die letzten AR-Änderungen sind darauf nicht getestet
 
-**Prerequisites:** a Mac with Xcode and Swift 6 tools (tested with Xcode 27.2), an Apple ID in Xcode, and a Supabase project (see [Cloud backend](#cloud-backend)). The iPhone needs Developer Mode turned on.
+**Voraussetzungen:** ein Mac mit Xcode und Swift 6 (getestet mit Xcode 27.2), eine Apple-ID in Xcode und ein Supabase-Projekt (siehe [Cloud-Backend](#cloud-backend)). Auf dem iPhone muss der Entwicklermodus eingeschaltet sein.
 
-1. Clone the repository and open `sitescope.xcodeproj`.
-2. Copy `sitescope/Resources/Secrets.example.xcconfig` to `sitescope/Resources/Secrets.xcconfig` and enter the Supabase URL and publishable key (see below). The file is ignored by Git.
-3. In Xcode, sign in under **Settings → Accounts**. In the target's **Signing & Capabilities**, choose your team; with a free team, also choose a bundle ID of your own.
-4. Connect the iPhone and trust the Mac, choose it as the run destination and press **Run**. Without a phone, choose a simulator.
-5. Register or sign in. Without `Secrets.xcconfig` the app shows only the sign-in screen with a hint.
+1. Das Repository klonen und `sitescope.xcodeproj` öffnen.
+2. `sitescope/Resources/Secrets.example.xcconfig` nach `sitescope/Resources/Secrets.xcconfig` kopieren und die Supabase-URL und den Publishable Key eintragen (siehe unten). Git ignoriert diese Datei.
+3. In Xcode unter **Settings → Accounts** anmelden. Unter **Signing & Capabilities** des Targets das eigene Team wählen; mit einem kostenlosen Team auch eine eigene Bundle-ID.
+4. Das iPhone anschließen und dem Mac vertrauen, es als Ziel wählen und auf **Run** drücken. Ohne iPhone einen Simulator wählen.
+5. Registrieren oder anmelden. Ohne `Secrets.xcconfig` zeigt die App nur den Anmeldebildschirm mit einem Hinweis.
 
-The Xcode project is generated: change `scripts/generate_project.py` and run `python3 scripts/generate_project.py`; do not edit `project.pbxproj` by hand.
+Das Xcode-Projekt wird erzeugt: Änderungen gehören in `scripts/generate_project.py`, danach `python3 scripts/generate_project.py` ausführen. `project.pbxproj` nicht von Hand ändern.
 
-## Cloud backend
+## Cloud-Backend
 
-Full guide: [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md). Data model, rights and API: [docs/DATABASE_API.md](docs/DATABASE_API.md).
+Ausführliche Anleitung: [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md). Datenmodell, Rechte und API: [docs/DATABASE_API.md](docs/DATABASE_API.md).
 
-> **Not yet reproducible from the repository.** The base schema (tables, row-level security, server functions) was created in the SQL editor of the hosted project and is described in DATABASE_API.md, but it is not yet a migration in `supabase/migrations/`, and there is no seed data. Both are open in T-029 and H-007. Until then, a new instance has to be built from DATABASE_API.md.
+> **Noch nicht aus dem Repository reproduzierbar.** Das Basis-Schema (Tabellen, Row-Level-Security, Serverfunktionen) wurde im SQL-Editor des gehosteten Projekts angelegt und ist in DATABASE_API.md beschrieben, liegt aber noch nicht als Migration in `supabase/migrations/`. Seed-Daten gibt es noch nicht. Beides ist in T-029 und H-007 offen. Bis dahin muss eine neue Instanz nach DATABASE_API.md aufgebaut werden.
 
-**Own instance**
+**Eigene Instanz**
 
-1. Create a Supabase project. Under **Authentication → Providers → Email**, turn on email and password; *Confirm email* may be off for testing.
-2. Under **Authentication → URL Configuration**, add `sitescope://auth` to the redirect URLs, so confirmation and password-reset links open the app.
-3. Create the schema from DATABASE_API.md, then run the migrations in `supabase/migrations/` in order (storage bucket and its policies, column grants, removal of organization leftovers, rules for comment files).
-4. Make an admin in the SQL editor: `insert into public.admins (user_id) select id from auth.users where email = '…';`.
-5. Put the project URL and the **publishable** key (`sb_publishable_…`) into `Secrets.xcconfig`:
+1. Ein Supabase-Projekt anlegen. Unter **Authentication → Providers → Email** die Anmeldung mit E-Mail und Passwort einschalten; *Confirm email* darf zum Testen aus sein.
+2. Unter **Authentication → URL Configuration** `sitescope://auth` zu den Redirect URLs hinzufügen, damit die Links zum Bestätigen und zum Zurücksetzen des Passworts die App öffnen.
+3. Das Schema nach DATABASE_API.md anlegen, danach die Migrationen aus `supabase/migrations/` der Reihe nach ausführen (Storage-Bucket mit seinen Policies, Spaltenrechte, Entfernen der Organisationsreste, Regeln für Kommentardateien).
+4. Einen Admin im SQL-Editor anlegen: `insert into public.admins (user_id) select id from auth.users where email = '…';`.
+5. Projekt-URL und den **Publishable Key** (`sb_publishable_…`) in `Secrets.xcconfig` eintragen:
    ```xcconfig
    SUPABASE_URL = https:/$()/<project-ref>.supabase.co
    SUPABASE_ANON_KEY = sb_publishable_…
    ```
-   Keep `https:/$()/` as it is: in an xcconfig, `//` starts a comment. Never put the database password, a secret key or the service-role key into the app or into Git.
+   `https:/$()/` genau so lassen: In einer xcconfig beginnt `//` einen Kommentar. Das Datenbankpasswort, einen Secret Key oder den Service-Role-Key nie in die App oder in Git schreiben.
 
-**Access rules:** every table has row-level security. Levels per project, house or room: admin, responsible, member, external, none; the highest applicable level wins, and grants are inherited downwards. Storage policies in the bucket use the same levels through `storage_can_read`, `storage_can_write` and `storage_can_delete`.
+**Zugriffsregeln:** Jede Tabelle hat Row-Level-Security. Stufen pro Projekt, Haus oder Raum: Admin, verantwortlich, Mitglied, extern, keine; die höchste zutreffende Stufe gilt, und Freigaben wirken nach unten weiter. Die Policies im Storage-Bucket nutzen dieselben Stufen über `storage_can_read`, `storage_can_write` und `storage_can_delete`.
 
-**Server-side functions (RPCs):** `grant_access` and `revoke_access` for sharing, `set_comment_hidden` for admins, `scope_level` and `project_level` for the caller's level, `is_admin` and `is_active_user`. There are no Edge Functions.
+**Serverseitige Funktionen (RPCs):** `grant_access` und `revoke_access` zum Teilen, `set_comment_hidden` für Admins, `scope_level` und `project_level` für die eigene Stufe, `is_admin` und `is_active_user`. Edge Functions gibt es keine.
 
-**Local stack:** `supabase start` runs a local stack from `supabase/config.jsonc`, but it has no schema until T-029. The app accepts only `https` URLs, so it cannot use the local stack directly.
+**Lokaler Stack:** `supabase start` startet einen lokalen Stack aus `supabase/config.jsonc`, der aber bis T-029 kein Schema hat. Die App nimmt nur `https`-URLs an und kann den lokalen Stack deshalb nicht direkt nutzen.
 
-## Automated tests
+## Automatisierte Tests
 
 ```sh
 swift test
 ```
 
-Runs the core logic tests (geometry, scanning, sync rules, access rules, models) on the Mac, without a simulator or a server.
+Führt die Tests der Kernlogik (Geometrie, Scannen, Sync-Regeln, Zugriffsregeln, Modelle) auf dem Mac aus, ohne Simulator und ohne Server.
 
 ```sh
 xcodebuild -project sitescope.xcodeproj -scheme sitescope -destination 'platform=iOS Simulator,name=iPhone 17' -testLanguage en -testRegion US test
 ```
 
-Runs the app tests (`sitescopeAppTests`: Supabase client, sync and services against a fake server, AR layout, 3D view, language) and the UI tests (`sitescopeUITests`). The localization tests expect English, so keep `-testLanguage en` when the simulator runs in another language. If there is no iPhone 17 simulator, use any other iPhone simulator.
+Führt die App-Tests (`sitescopeAppTests`: Supabase-Client, Sync und Services gegen einen Fake-Server, AR-Layout, 3D-Ansicht, Sprache) und die UI-Tests (`sitescopeUITests`) aus. Die Sprachtests erwarten Englisch; `-testLanguage en` also stehen lassen, wenn der Simulator auf Deutsch läuft. Gibt es keinen iPhone-17-Simulator, geht jeder andere iPhone-Simulator.
 
-The UI tests sign in against a real backend. Set a dedicated test account under **Product → Scheme → Edit Scheme → Test → Arguments → Environment Variables**: `sitescope_TEST_EMAIL` and `sitescope_TEST_PASSWORD`. Without it, `testAppRequiresSignIn` still runs and the others are skipped. The flows covered:
+Die UI-Tests melden sich bei einem echten Backend an. Dafür ein eigenes Testkonto unter **Product → Scheme → Edit Scheme → Test → Arguments → Environment Variables** eintragen: `sitescope_TEST_EMAIL` und `sitescope_TEST_PASSWORD`. Ohne Testkonto läuft nur `testAppRequiresSignIn`, die anderen werden übersprungen. Abgedeckte Abläufe:
 
-- Sign-in is required (error case)
-- Create, rename and delete a project, house and room
-- Share a project
-- Edit mode on the project screen
-- Images shown outside edit mode
+- Ohne Anmeldung geht nichts (Fehlerfall)
+- Projekt, Haus und Raum anlegen, umbenennen und löschen
+- Ein Projekt teilen
+- Bearbeitungsmodus auf dem Projekt-Screen
+- Bilder außerhalb des Bearbeitungsmodus
 
-There are no automated database tests (pgTAP) yet (T-029). Before committing, format and lint:
+Automatische Datenbanktests (pgTAP) gibt es noch nicht (T-029). Vor dem Committen formatieren und linten:
 
 ```sh
 swift format --in-place --recursive sitescope sitescopeTests sitescopeAppTests sitescopeUITests Package.swift
@@ -126,50 +126,54 @@ swift format --in-place --recursive sitescope sitescopeTests sitescopeAppTests s
 swift format lint --strict --recursive sitescope sitescopeTests sitescopeAppTests sitescopeUITests Package.swift
 ```
 
-## Using the app
+## Bedienung
 
-1. **Account.** Register or sign in; the app is only usable with an account.
-2. **Structure.** Create a project with **+** (you become responsible for it), add houses, then rooms.
-3. **Scanning.** In a room, tap **Scan Room**. The scan coach leads step by step: floor or ceiling, the walls, then a few spots and viewing directions. Pause about a second at each textured view, and point at furniture or door frames, not at blank walls. Tap **Finish** when the room is ready. **Scan options** shows the progress and can save a viewpoint photo.
-4. **Drawing.** **Draw in AR** first recognizes the room: look at the same details as during the scan, with the saved viewpoint photo as a guide. Once it is recognized, draw lines, shapes (rectangle, circle or triangle) or photos on a surface. **… → Placement Settings** sets a fixed distance. **Done** saves and goes back.
-5. **Looking at a room.** **View in AR** shows the drawings in the real room. **View in 3D** shows the room as a model anywhere; **Export** shares it as USDZ or OBJ.
-6. **Comments.** Projects, houses and rooms have comments with text, a photo or a voice message, and replies. They need a network connection.
-7. **Sharing.** Under **… → People** on a project, house or room, add people as *member* (adds rooms, scans, draws) or *external* (views only). Access on a project or house covers everything inside it.
-8. **Offline.** Rooms work offline. The bottom bar shows changes that wait or could not upload; swipe such a row to the right, or use **Retry Upload** in its menu, to send it again. **Settings** lists all failed changes.
-9. **Administration.** Admins manage people under **Settings → Administration**. **Settings → Language** switches between English and German for this app only.
+Die App ist auf Englisch und Deutsch; die Beschriftungen unten sind die deutschen.
 
-## AI usage
+1. **Account.** Registrieren oder anmelden; ohne Account lässt sich die App nicht nutzen.
+2. **Struktur.** Mit **+** ein Projekt anlegen (man wird dafür verantwortlich), dann Häuser und darin Räume hinzufügen.
+3. **Scannen.** In einem Raum **Raum scannen** tippen. Der Scan-Coach führt Schritt für Schritt: Boden oder Decke, die Wände, dann einige Standorte und Blickrichtungen. An jeder Ansicht mit Struktur etwa eine Sekunde stillhalten und auf Möbel oder Türrahmen zielen, nicht auf leere Wände. Wenn der Raum bereit ist, **Fertig** tippen. **Scan-Optionen** zeigt den Fortschritt und kann ein Ansichtsfoto sichern.
+4. **Zeichnen.** **In AR zeichnen** erkennt zuerst den Raum wieder: auf dieselben Details schauen wie beim Scan, das gespeicherte Ansichtsfoto hilft dabei. Danach Linien, Formen (Rechteck, Kreis oder Dreieck) oder Fotos auf eine Fläche zeichnen. **… → Platzierungseinstellungen** legt einen festen Abstand fest. **Fertig** speichert und führt zurück.
+5. **Raum ansehen.** **In AR ansehen** zeigt die Zeichnungen im echten Raum. **In 3D ansehen** zeigt den Raum überall als Modell; **Exportieren** teilt ihn als USDZ oder OBJ.
+6. **Kommentare.** Projekte, Häuser und Räume haben Kommentare mit Text, Foto oder Sprachnachricht und Antworten. Sie brauchen eine Internetverbindung.
+7. **Teilen.** Unter **… → Personen** an einem Projekt, Haus oder Raum Leute mit **Bearbeiten** (Räume, Scans und Zeichnungen anlegen und ändern) oder **Nur ansehen** hinzufügen. Eine Freigabe für ein Projekt oder Haus gilt für alles darin.
+8. **Offline.** Räume funktionieren offline. Die untere Leiste zeigt Änderungen, die warten oder nicht hochgeladen werden konnten. Eine solche Zeile nach rechts wischen oder im Menü **Erneut hochladen** wählen, um sie noch einmal zu senden. **Einstellungen** listet alle fehlgeschlagenen Änderungen.
+9. **Verwaltung.** Admins verwalten Personen unter **Einstellungen → Verwaltung**. **Einstellungen → Sprache** wechselt nur für diese App zwischen Englisch und Deutsch.
 
-Full record: [docs/AI_USAGE.md](docs/AI_USAGE.md).
+## KI-Nutzung
 
-**Tools:** OpenAI Codex until 2026-10-31, for large parts of the Swift, SwiftUI and ARKit code, Supabase migrations, tests and docs. Claude Code from 2026-10-31, for reviews (performance, app lifecycle, MVVM), refactoring, documentation and ticket planning.
+Vollständige Aufzeichnung: [docs/AI_USAGE.md](docs/AI_USAGE.md).
 
-**How we checked generated code:** compiling with strict concurrency, deterministic unit tests, UI tests, screenshots and code review. These checks do not prove AR on a real phone or the live backend; those need the manual tests in [docs/DEVICE_TESTING.md](docs/DEVICE_TESTING.md).
+**Werkzeuge:** OpenAI Codex bis 31. Oktober 2026, für große Teile des Swift-, SwiftUI- und ARKit-Codes, die Supabase-Migrationen, Tests und Doku. Claude Code ab 31. Oktober 2026, für Reviews (Performance, App-Lebenszyklus, MVVM), Refactoring, Doku und die Planung der Tickets.
 
-**Examples of generated code we corrected or rejected:**
+**Wie wir generierten Code geprüft haben:** Kompilieren mit strikter Concurrency, deterministische Unit-Tests, UI-Tests, Screenshots und Code-Review. Diese Prüfungen beweisen nicht, dass AR auf einem echten iPhone oder das Live-Backend funktioniert; dafür gibt es die manuellen Tests in [docs/DEVICE_TESTING.md](docs/DEVICE_TESTING.md).
 
-- Concurrent snapshot requests while drawing on a locked view: a late callback could clear a valid drawing plane. Fixed so stale and duplicate requests are rejected, with an ordering test.
-- A layout for the AR tools card with `ViewThatFits` would have reset its state and flickered, and a test called a helper that did not exist. Rejected before committing; the view was split instead and the test rewritten against the real API.
-- The scan miniature was invisible until its animation clock advanced, while the layout tests still passed. It now draws existing geometry at once, with a pixel test.
+**Beispiele für generierten Code, den wir korrigiert oder verworfen haben:**
 
-The commits of the first examples are from before the history was squashed on 2026-11-05 and are not in this repository.
+- Gleichzeitige Snapshot-Anfragen beim Zeichnen auf einer festgehaltenen Ansicht: Ein verspäteter Callback konnte eine gültige Zeichenfläche löschen. Korrigiert, sodass veraltete und doppelte Anfragen abgewiesen werden, mit einem Test für die Reihenfolge.
+- Ein Layout der AR-Werkzeugkarte mit `ViewThatFits` hätte ihren Zustand zurückgesetzt und geflackert, und ein Test rief eine Hilfsfunktion auf, die es nicht gab. Vor dem Commit verworfen; stattdessen wurde die View aufgeteilt und der Test gegen die echte API neu geschrieben.
+- Die Scan-Miniatur war unsichtbar, bis ihre Animationsuhr lief, während die Layout-Tests trotzdem bestanden. Sie zeichnet vorhandene Geometrie jetzt sofort, mit einem Pixel-Test.
 
-**Personal reflections:** still to be written by each team member (H-006), with one example per person that they checked, corrected or rejected, and its commit.
+Die Commits dieser Beispiele stammen aus der Zeit, bevor die Historie am 5. November 2026 zusammengefasst wurde, und sind in diesem Repository nicht enthalten.
 
-- Leonard Aichele: *open*
-- David Westhauser: *open*
+**Persönliche Reflexionen:** schreibt noch jedes Teammitglied selbst (H-006), mit einem eigenen Beispiel, das es geprüft, korrigiert oder verworfen hat, und dem zugehörigen Commit.
 
-## Documentation
+- Leonard Aichele: *offen*
+- David Westhauser: *offen*
+
+## Dokumentation
+
+Die Dokumente in `docs/` sind auf Englisch.
 
 | | |
 |---|---|
-| [docs/README.md](docs/README.md) | Docs index |
-| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Requirements and grading |
-| [docs/STATUS.md](docs/STATUS.md) | What is done and what is missing |
-| [docs/tickets/](docs/tickets/) | Work items |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Code structure (MVVM layers) and spatial contract |
-| [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | Code style, naming, formatter and linter |
-| [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md) | Supabase setup and app configuration |
-| [docs/DATABASE_API.md](docs/DATABASE_API.md) | Database model, rights and API |
-| [docs/DEVICE_TESTING.md](docs/DEVICE_TESTING.md) | Manual iPhone tests |
-| [docs/AI_USAGE.md](docs/AI_USAGE.md) | AI usage and corrections |
+| [docs/README.md](docs/README.md) | Übersicht der Doku |
+| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Anforderungen und Bewertung |
+| [docs/STATUS.md](docs/STATUS.md) | Was fertig ist und was fehlt |
+| [docs/tickets/](docs/tickets/) | Tickets |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Codestruktur (MVVM-Schichten) und räumlicher Vertrag |
+| [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | Codestil, Namen, Formatter und Linter |
+| [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md) | Supabase einrichten und die App konfigurieren |
+| [docs/DATABASE_API.md](docs/DATABASE_API.md) | Datenbankmodell, Rechte und API |
+| [docs/DEVICE_TESTING.md](docs/DEVICE_TESTING.md) | Manuelle Tests auf dem iPhone |
+| [docs/AI_USAGE.md](docs/AI_USAGE.md) | KI-Nutzung und Korrekturen |
