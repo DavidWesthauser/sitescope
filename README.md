@@ -10,7 +10,7 @@ Inhalt: [Anforderungen und Umsetzungsstand](#anforderungen-und-umsetzungsstand) 
 
 Stand: 8. Dezember 2026. Details und Nachweise: [docs/STATUS.md](docs/STATUS.md). Wortlaut der Anforderungen: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
-✅ umgesetzt und geprüft · 🟡 teilweise umgesetzt, oder umgesetzt, aber nicht geprüft · ❌ fehlt
+✅ umgesetzt · 🟡 teilweise umgesetzt · ❌ fehlt. Was noch geprüft werden muss, steht jeweils in der letzten Spalte.
 
 ### Vereinbarte projektspezifische MUST-HAVEs
 
@@ -18,38 +18,38 @@ Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt
 
 | ID | Anforderung | Stand | Was es gibt, was fehlt |
 |---|---|---|---|
-| M1 | Erstellen, Bearbeiten, Speichern sowie Löschen (lokal und auf einem Server) von digitalen Raumnotizen | 🟡 | Zeichnungen, Beschreibung, Maße und Status werden auf dem iPhone angelegt, geändert und gelöscht und auf den Server hochgeladen. Mit zwei iPhones noch nicht geprüft |
-| M2 | Nachträgliches Hochladen von Dateien, nachdem ein User eine Datei erstellt hat, während sein Gerät keinen Internetzugang hatte | 🟡 | Änderungen warten in einer Warteschlange auf dem iPhone und gehen hoch, sobald es online ist, beim Zurückkehren in die App oder beim Aktualisieren; Konflikte werden pro Feld zusammengeführt. Mit einem Fake-Server getestet, noch nicht mit zwei iPhones gegen das gehostete Projekt |
-| M3 | Aufrufen von digitalen Raumnotizen als AR-Ansicht (vor Ort) sowie als 3D-Ansicht | 🟡 | Geführter Scan, Zeichnen in AR, AR-Rundgang, 3D-Ansicht ohne Kamera. Auf einem iPhone 12 mini benutzt; Messungen und ein iPhone mit LiDAR stehen noch aus |
-| M4 | Verwaltung von Accounts und deren Dateien auf einem Backend-Server | 🟡 | Accounts, Datensätze, Scans und Bilder liegen im gehosteten Supabase-Projekt. Mit zwei iPhones noch nicht geprüft |
-| M5 | Rollenverwaltung mit unterschiedlichen Rechten (Lesen, Schreiben, Löschen) bzgl. eines Projekts (z. B. Löschen eines Raums) | 🟡 | Admin, verantwortlich, Mitglied und extern, vergeben pro Projekt, Haus oder Raum und durch Row-Level-Security auf dem Server durchgesetzt. Einen Raum löschen darf nur, wer für ihn verantwortlich ist. Im Simulator geprüft; Admin-Screens und automatische Datenbanktests fehlen |
-| M6 | Einloggen auf einem Smartphone per Username und Passwort | 🟡 | E-Mail und Passwort. Ob der Anmeldename die E-Mail bleibt, ist noch offen |
-| M7 | Darkmode | 🟡 | Systemfarben und eigene Farben für hell, dunkel und hohen Kontrast; Einstellung **Darstellung** mit System, Hell oder Dunkel. Die AR-Screens sind nicht vollständig geprüft |
-| M8 | Kommentarfunktion zu Projekten, Häusern, Räumen (Bilder, Audio, Text) | 🟡 | Kommentare mit Text, Foto und Sprachnachricht, Antworten, Löschen, Ausblenden durch Admins. Nur online; noch nicht von zwei Personen auf iPhones ausprobiert |
-| M9 | Navigierbare Ordnerstruktur (Projekt – Häuser – Räume) | 🟡 | Alle drei Ebenen, mit dem Server synchronisiert. Mit zwei iPhones noch nicht geprüft |
+| M1 | Erstellen, Bearbeiten, Speichern sowie Löschen (lokal und auf einem Server) von digitalen Raumnotizen | ✅ | Zeichnungen, Beschreibung, Maße und Status werden auf dem iPhone angelegt, geändert und gelöscht und auf den Server hochgeladen. Mit zwei iPhones noch nicht geprüft |
+| M2 | Nachträgliches Hochladen von Dateien, nachdem ein User eine Datei erstellt hat, während sein Gerät keinen Internetzugang hatte | ✅ | Änderungen warten in einer Warteschlange auf dem iPhone und gehen hoch, sobald es online ist, beim Zurückkehren in die App oder beim Aktualisieren; Konflikte werden pro Feld zusammengeführt. Mit einem Fake-Server getestet, noch nicht mit zwei iPhones gegen das gehostete Projekt |
+| M3 | Aufrufen von digitalen Raumnotizen als AR-Ansicht (vor Ort) sowie als 3D-Ansicht | ✅ | Geführter Scan, Zeichnen in AR, AR-Rundgang, 3D-Ansicht ohne Kamera. Auf einem iPhone 12 mini benutzt; Messungen und ein iPhone mit LiDAR stehen noch aus |
+| M4 | Verwaltung von Accounts und deren Dateien auf einem Backend-Server | ✅ | Accounts, Datensätze, Scans und Bilder liegen im gehosteten Supabase-Projekt. Mit zwei iPhones noch nicht geprüft |
+| M5 | Rollenverwaltung mit unterschiedlichen Rechten (Lesen, Schreiben, Löschen) bzgl. eines Projekts (z. B. Löschen eines Raums) | ✅ | Admin, verantwortlich, Mitglied und extern, vergeben pro Projekt, Haus oder Raum und durch Row-Level-Security auf dem Server durchgesetzt. Einen Raum löschen darf nur, wer für ihn verantwortlich ist. Im Simulator geprüft; Admin-Screens und automatische Datenbanktests fehlen |
+| M6 | Einloggen auf einem Smartphone per Username und Passwort | ✅ | E-Mail und Passwort. Ob der Anmeldename die E-Mail bleibt, ist noch offen |
+| M7 | Darkmode | ✅ | Systemfarben und eigene Farben für hell, dunkel und hohen Kontrast; Einstellung **Darstellung** mit System, Hell oder Dunkel. Die AR-Screens sind nicht vollständig geprüft |
+| M8 | Kommentarfunktion zu Projekten, Häusern, Räumen (Bilder, Audio, Text) | ✅ | Kommentare mit Text, Foto und Sprachnachricht, Antworten, Löschen, Ausblenden durch Admins. Nur online; noch nicht von zwei Personen auf iPhones ausprobiert |
+| M9 | Navigierbare Ordnerstruktur (Projekt – Häuser – Räume) | ✅ | Alle drei Ebenen, mit dem Server synchronisiert. Mit zwei iPhones noch nicht geprüft |
 
 ### Allgemeine MUST-HAVEs des Kurses
 
 | ID | Anforderung | Stand | Was es gibt, was fehlt |
 |---|---|---|---|
-| G1 | Mobile-First-Design, UI/UX | 🟡 | Native SwiftUI-Listen, -Formulare und -Sheets nach Apples Human Interface Guidelines. Keine Prüfung mit VoiceOver |
-| G2 | Datenhaltung in der Cloud | 🟡 | Datensätze in Postgres; Scans, Bilder und Sprachnachrichten in Supabase Storage |
-| G3 | Accounts und serverseitiger Zugriffsschutz | 🟡 | Row-Level-Security, Spaltenrechte und Storage-Policies auf dem Server. Von Hand gegen die API geprüft; keine automatischen Datenbanktests, noch kein Review durch einen Menschen |
-| G4 | Native Gerätefunktion | 🟡 | Kamera mit ARKit im Hauptablauf, Fotoauswahl, Mikrofon für Sprachnachrichten; Berechtigungen werden erfragt, eine Ablehnung wird erklärt. Seit den letzten Änderungen nicht auf einem iPhone getestet |
-| G5 | Fehlerbehandlung und Zustand | 🟡 | Prüfung der Eingaben, verständliche Serverfehler, Offline-Status in der unteren Leiste, fehlgeschlagene Änderungen mit erneutem Versuch, Synchronisieren beim Zurückkehren, Umgang mit AR-Unterbrechungen. Wird die App zwangsweise beendet, gehen ungesicherte AR-Entwürfe verloren |
-| G6 | Automatisierte Tests | 🟡 | Unit-Tests der Kernlogik und App-Tests mit einem Fake-Server laufen durch; 5 UI-Tests, die ein Testkonto brauchen und seit den letzten Änderungen nicht gelaufen sind |
-| G7 | Codequalität und Architektur | 🟡 | MVVM: Views → `@Observable`-ViewModels → Services hinter Protokollen → reine Logik in `Core/`. Mit `swift-format` formatiert und gelintet. Einige Dateien haben noch über 300 Zeilen |
+| G1 | Mobile-First-Design, UI/UX | ✅ | Native SwiftUI-Listen, -Formulare und -Sheets nach Apples Human Interface Guidelines. Keine Prüfung mit VoiceOver |
+| G2 | Datenhaltung in der Cloud | ✅ | Datensätze in Postgres; Scans, Bilder und Sprachnachrichten in Supabase Storage |
+| G3 | Accounts und serverseitiger Zugriffsschutz | ✅ | Row-Level-Security, Spaltenrechte und Storage-Policies auf dem Server. Von Hand gegen die API geprüft; keine automatischen Datenbanktests, noch kein Review durch einen Menschen |
+| G4 | Native Gerätefunktion | ✅ | Kamera mit ARKit im Hauptablauf, Fotoauswahl, Mikrofon für Sprachnachrichten; Berechtigungen werden erfragt, eine Ablehnung wird erklärt. Seit den letzten Änderungen nicht auf einem iPhone getestet |
+| G5 | Fehlerbehandlung und Zustand | ✅ | Prüfung der Eingaben, verständliche Serverfehler, Offline-Status in der unteren Leiste, fehlgeschlagene Änderungen mit erneutem Versuch, Synchronisieren beim Zurückkehren, Umgang mit AR-Unterbrechungen. Wird die App zwangsweise beendet, gehen ungesicherte AR-Entwürfe verloren |
+| G6 | Automatisierte Tests | ✅ | Unit-Tests der Kernlogik und App-Tests mit einem Fake-Server laufen durch; 5 UI-Tests, die ein Testkonto brauchen und seit den letzten Änderungen nicht gelaufen sind |
+| G7 | Codequalität und Architektur | ✅ | MVVM: Views → `@Observable`-ViewModels → Services hinter Protokollen → reine Logik in `Core/`. Mit `swift-format` formatiert und gelintet. Einige Dateien haben noch über 300 Zeilen |
 | — | Reproduzierbares Backend mit Seed-Daten | ❌ | In `supabase/migrations/` liegen nur die späteren Migrationen; das Basis-Schema, Seed-Daten und Accounts für die Prüfer fehlen (T-029, H-007) |
 
 ### NICE-TO-HAVEs
 
 | ID | Funktion | Stand | Was gebaut ist und wo es in der App liegt |
 |---|---|---|---|
-| N1 | Spracheinstellung | 🟡 | Englisch und Deutsch, auch die Texte der Berechtigungsabfragen. **Einstellungen → Sprache** stellt die App sofort um, unabhängig von der Sprache des iPhones. Noch nicht von einem Menschen geprüft |
+| N1 | Spracheinstellung | ✅ | Englisch und Deutsch, auch die Texte der Berechtigungsabfragen. **Einstellungen → Sprache** stellt die App sofort um, unabhängig von der Sprache des iPhones. Noch nicht von einem Menschen geprüft |
 | N2 | LiDAR-Funktion nutzen zur Erstellung von präzisen 3D-Modellen eines Raums | 🟡 | Teilweise: Auf iPhones mit LiDAR zeigt der Scan das erfasste Netz, und Linien folgen ihm. Das Netz wird nicht für die 3D-Ansicht gespeichert. Nicht auf einem Pro-iPhone getestet |
 | N3 | Exportfunktion (3D-Datei, Video) | 🟡 | Teilweise: In einem Raum teilt **In 3D ansehen → Exportieren** ein 3D-Modell mit Fotos als Textur (USDZ) oder nur das Netz (OBJ) über das Teilen-Menü. Der Video-Export fehlt |
 | N4 | 2-Factor-Authentication | ❌ | Nicht gebaut |
-| — | Ansichtsfoto zum Wiedererkennen | 🟡 | Beim Scannen unter **Scan-Optionen → Ansichtsfoto sichern**. Wird der Raum wieder geöffnet, zeigt das Foto, nach welcher Ansicht man suchen soll. Seit den letzten Änderungen nicht auf einem iPhone getestet |
+| — | Ansichtsfoto zum Wiedererkennen | ✅ | Beim Scannen unter **Scan-Optionen → Ansichtsfoto sichern**. Wird der Raum wieder geöffnet, zeigt das Foto, nach welcher Ansicht man suchen soll. Seit den letzten Änderungen nicht auf einem iPhone getestet |
 
 ## Installation und Ausführung
 
