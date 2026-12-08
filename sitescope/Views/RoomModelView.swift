@@ -11,6 +11,8 @@ struct RoomModelView: View {
     /// Set by previews, which have no signed-in store.
     var drawings: [Annotation]?
     @State private var scene: RoomModelScene?
+    @State private var shared: SharedFiles?
+    @State private var exporting = false
 
     var body: some View {
         let model = RoomModel(
@@ -46,9 +48,77 @@ struct RoomModelView: View {
                     Button("Reset View", systemImage: "arrow.counterclockwise") { scene?.reset() }
                         .accessibilityIdentifier("model.reset")
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("3D Model with Photos (USDZ)", systemImage: "cube") { export(model, as: .usdz) }
+                        Button("Mesh Only (OBJ)", systemImage: "square.grid.3x3") { export(model, as: .obj) }
+                    } label: {
+                        if exporting { ProgressView() } else { Label("Export", systemImage: "square.and.arrow.up") }
+                    }
+                    .disabled(exporting)
+                    .accessibilityIdentifier("model.export")
+                }
             }
         }
+        .sheet(item: $shared) { ShareSheet(items: $0.urls) }
     }
+
+    private enum ExportFormat { case usdz, obj }
+
+    /// Writes the files to a temporary folder and opens the share sheet. USDZ includes the pinned photos as
+    /// textures (from the phone's copy, downloaded if needed); a photo that can't be loaded is left out.
+    private func export(_ model: RoomModel, as format: ExportFormat) {
+        exporting = true
+        Task {
+            defer { exporting = false }
+            do {
+                let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+                    "export-\(UUID().uuidString)", isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let base = Self.fileName(room.name)
+                switch format {
+                case .usdz:
+                    let repository = drawings == nil ? try? store.requireRepository() : nil
+                    var images: [Data?] = []
+                    for image in model.images {
+                        images.append(try? await repository?.downloadAsset(path: image.path))
+                    }
+                    let url = folder.appendingPathComponent("\(base).usdz")
+                    try RoomExport.usdz(model, images: images).write(to: url)
+                    shared = SharedFiles(urls: [url])
+                case .obj:
+                    let (obj, mtl) = RoomExport.obj(model, materialFile: "\(base).mtl")
+                    let objURL = folder.appendingPathComponent("\(base).obj")
+                    let mtlURL = folder.appendingPathComponent("\(base).mtl")
+                    try Data(obj.utf8).write(to: objURL)
+                    try Data(mtl.utf8).write(to: mtlURL)
+                    shared = SharedFiles(urls: [objURL, mtlURL])
+                }
+            } catch { store.error = error.localizedDescription }
+        }
+    }
+
+    /// The room name without characters that are not allowed in file names.
+    static func fileName(_ name: String) -> String {
+        let cleaned = name.components(separatedBy: CharacterSet(charactersIn: "/\\:?*\"<>|")).joined(separator: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return cleaned.isEmpty ? "Room" : cleaned
+    }
+}
+
+/// Files handed to the share sheet.
+private struct SharedFiles: Identifiable {
+    let id = UUID()
+    let urls: [URL]
+}
+
+/// The system share sheet (AirDrop, Files, Mail, Quick Look of USDZ).
+private struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 private struct RoomModelContainer: UIViewRepresentable {
