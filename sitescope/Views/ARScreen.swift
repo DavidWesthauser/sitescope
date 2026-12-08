@@ -126,7 +126,7 @@ struct ARScreen: View {
             do {
                 let repository = try store.requireRepository()
                 await ar.prepare(repository: repository)
-            } catch { ar.error = error.localizedDescription }
+            } catch { ar.report(error) }
         }
         .task(id: room.scan_guide_jpeg) { scanGuideImage = room.scan_guide_jpeg.flatMap(ScanGuideImage.thumbnail) }
         .onDisappear { ar.stop() }
@@ -137,15 +137,11 @@ struct ARScreen: View {
         .photosPicker(isPresented: $pickingPhoto, selection: $photoSelection, matching: .images)
         .onChange(of: photoSelection) { _, item in
             guard let item else { return }
-            let request = ar.beginImageRequest()
-            Task {
-                defer { ar.finishImageRequest(request) }
-                do {
-                    guard let data = try await item.loadTransferable(type: Data.self) else {
-                        throw AppError.message("Could not load this image.")
-                    }
-                    try await ar.setImage(data, request: request)
-                } catch { if ar.imageRequestIsCurrent(request) { ar.error = error.localizedDescription } }
+            ar.placeImage {
+                guard let data = try await item.loadTransferable(type: Data.self) else {
+                    throw AppError.message("Could not load this image.")
+                }
+                return data
             }
         }
         // Only real backgrounding pauses AR. `.inactive` (Control Center, notification banners, system alerts) keeps the session running.
@@ -155,8 +151,8 @@ struct ARScreen: View {
         .alert(
             // HIG (Alerts): the title names the situation when AR cannot run at all.
             ar.isUnsupported ? "AR Not Available" : "AR guidance",
-            isPresented: Binding(get: { ar.error != nil }, set: { if !$0 { ar.error = nil } }),
-            actions: { Button("OK") { ar.error = nil } },
+            isPresented: Binding(get: { ar.error != nil }, set: { if !$0 { ar.dismissError() } }),
+            actions: { Button("OK") { ar.dismissError() } },
             message: { Text((ar.error ?? "").localized) }
         )
         .confirmationDialog(
@@ -170,21 +166,7 @@ struct ARScreen: View {
             Button("Cancel", role: .cancel) {}
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.png, .jpeg]) { result in
-            do {
-                let url = try result.get()
-                guard url.startAccessingSecurityScopedResource() else {
-                    throw AppError.message("Cannot read selected file.")
-                }
-                defer { url.stopAccessingSecurityScopedResource() }
-                let data = try Data(contentsOf: url, options: .mappedIfSafe)
-                let request = ar.beginImageRequest()
-                Task {
-                    defer { ar.finishImageRequest(request) }
-                    do { try await ar.setImage(data, request: request) } catch {
-                        if ar.imageRequestIsCurrent(request) { ar.error = error.localizedDescription }
-                    }
-                }
-            } catch { ar.error = error.localizedDescription }
+            do { ar.placeImage(fromFile: try result.get()) } catch { ar.report(error) }
         }
         .sheet(isPresented: $showingScanGuide) {
             NavigationStack {
@@ -219,7 +201,7 @@ struct ARScreen: View {
                         do {
                             try await store.deleteDrawing(item)
                             await reload()
-                        } catch { ar.error = error.localizedDescription }
+                        } catch { ar.report(error) }
                     }
                 }
             }
@@ -240,7 +222,7 @@ struct ARScreen: View {
     /// Starts placing the drawing again; saving replaces it under the same id.
     private func reposition(_ item: Annotation) {
         guard ar.draft.isEmpty else {
-            ar.error = "Save or clear your current drawing before repositioning another one."
+            ar.report("Save or clear your current drawing before repositioning another one.")
             return
         }
         replacing = item
@@ -253,7 +235,7 @@ struct ARScreen: View {
                 do {
                     try await ar.restoreImageDraft(item, repository: store.requireRepository(), request: request)
                 } catch {
-                    if ar.imageRequestIsCurrent(request) { ar.error = error.localizedDescription }
+                    if ar.imageRequestIsCurrent(request) { ar.report(error) }
                 }
             }
         }
@@ -452,8 +434,9 @@ struct ARScreen: View {
                     if scanGuideImage != nil {
                         showingScanGuide = true
                     } else {
-                        ar.error =
+                        ar.report(
                             "The saved viewpoint photo could not be opened. Continue looking for familiar room details."
+                        )
                     }
                 } label: {
                     HStack(spacing: 10) {
@@ -674,7 +657,7 @@ struct ARScreen: View {
     }
     private func selectTool(_ kind: AnnotationKind) {
         guard kind == ar.tool || ar.draft.isEmpty else {
-            ar.error = "Save or clear the current drawing first."
+            ar.report("Save or clear the current drawing first.")
             return
         }
         if kind != .image && ar.tool == .image { ar.cancelImageRequest() }
@@ -705,7 +688,7 @@ struct ARScreen: View {
                 ar.clearDraft()
                 ar.resumeCamera()
                 await reload()
-            } catch { ar.error = error.localizedDescription }
+            } catch { ar.report(error) }
         }
     }
     private func saveRoom() {
@@ -716,10 +699,11 @@ struct ARScreen: View {
                 let updated = try await ar.saveMap(repository: store.requireRepository())
                 ar.beginEditing(updated)
             } catch MapSaveTransaction.Failure.savedSessionChanged {
-                ar.error = MapSaveTransaction.Failure.savedSessionChanged.localizedDescription
+                ar.report(MapSaveTransaction.Failure.savedSessionChanged)
             } catch {
-                ar.error =
+                ar.report(
                     "Couldn't finish saving. Keep this session open to retry, or reopen the room to check its saved state. \(error.localizedDescription)"
+                )
             }
         }
     }
@@ -729,7 +713,7 @@ struct ARScreen: View {
             try await store.loadAnnotations(room)
             try await ar.reload(
                 store.annotations.filter { $0.room_id == room.id }, repository: store.requireRepository())
-        } catch { ar.error = error.localizedDescription }
+        } catch { ar.report(error) }
     }
 }
 

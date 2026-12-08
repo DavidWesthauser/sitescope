@@ -62,7 +62,7 @@ struct CommentsView: View {
                 guard let data = try? await item.loadTransferable(type: Data.self),
                     let jpeg = ImageHeader.jpeg(from: data)
                 else {
-                    store.error = "This photo can’t be used."
+                    store.report("This photo can’t be used.")
                     return
                 }
                 photo = jpeg
@@ -293,11 +293,11 @@ struct CommentsView: View {
     private func toggleRecording() {
         if recorder.isRecording {
             voice = recorder.stop()
-            if voice == nil { store.error = "The recording was too short." }
+            if voice == nil { store.report("The recording was too short.") }
         } else {
             player.stop()
             Task {
-                do { try await recorder.start() } catch { store.error = error.localizedDescription }
+                do { try await recorder.start() } catch { store.report(error) }
             }
         }
     }

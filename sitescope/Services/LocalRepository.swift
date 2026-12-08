@@ -120,6 +120,15 @@ import Foundation
         try await storage.change { if !$0.pendingAssets.contains(path) { $0.pendingAssets.append(path) } }
     }
 
+    // MARK: Sync notices
+
+    /// Removes one notice about what sync did, or all of them when `id` is nil.
+    func dismissNotices(_ id: UUID?) async throws {
+        try await storage.change { data in
+            if let id { data.notices.removeAll { $0.id == id } } else { data.notices.removeAll() }
+        }
+    }
+
     // MARK: Mirroring online changes
 
     func cache(_ project: Project) async throws {

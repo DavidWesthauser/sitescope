@@ -36,9 +36,9 @@ import UIKit
             .appAppearance(appearance)
             .alert(
                 "Couldn’t Complete the Action",
-                isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })
+                isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.dismissError() } })
             ) {
-                Button("OK") { store.error = nil }
+                Button("OK") { store.dismissError() }
             } message: {
                 Text((store.error ?? "").localized)
             }
@@ -46,15 +46,15 @@ import UIKit
             .onOpenURL { url in Task { await store.handleAuthLink(url) } }
             .sheet(
                 isPresented: Binding(
-                    get: { store.choosingNewPassword }, set: { if !$0 { store.choosingNewPassword = false } })
+                    get: { store.choosingNewPassword }, set: { if !$0 { store.cancelNewPassword() } })
             ) {
                 NewPasswordView().environmentObject(store)
             }
             .alert(
                 "Done",
-                isPresented: Binding(get: { store.authNotice != nil }, set: { if !$0 { store.authNotice = nil } })
+                isPresented: Binding(get: { store.authNotice != nil }, set: { if !$0 { store.dismissAuthNotice() } })
             ) {
-                Button("OK") { store.authNotice = nil }
+                Button("OK") { store.dismissAuthNotice() }
             } message: {
                 Text((store.authNotice ?? "").localized)
             }

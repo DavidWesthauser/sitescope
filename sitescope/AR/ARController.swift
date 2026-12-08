@@ -51,11 +51,12 @@ struct FrozenDrawingFrame {
     var lastDraftRender: CFTimeInterval = 0
     var aimPoint: CGPoint?
     var imageHeight: Float { imageWidth * Float((draftImage?.size.height ?? 1) / (draftImage?.size.width ?? 1)) }
-    @Published var draftText = "" { didSet { renderDraft() } }
+    @Published private(set) var draftText = "" { didSet { renderDraft() } }
     @Published var frozenFrame: FrozenDrawingFrame?
     @Published var drawingPlane: Pose?  // roomFromDrawingPlane; immutable for this stroke.
     @Published var selected: Annotation?
-    @Published var error: String?
+    /// The message shown in the AR screen's alert; set through `report`, cleared through `dismissError`.
+    @Published private(set) var error: String?
     @Published var ready = false
     /// Session is configured by hand in `reset`/`resume`, so each run explicitly chooses fresh or saved-map tracking.
     let view = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
@@ -188,8 +189,9 @@ struct FrozenDrawingFrame {
                         else { throw AppError.message("Map is corrupt or belongs to another coordinate system.") }
                         savedMap = map
                     } catch {
-                        self.error =
+                        self.report(
                             "Map unavailable: \(error.localizedDescription). Ask the manager to restore the saved room map; tasks remain available."
+                        )
                     }
                 }
             }
@@ -209,7 +211,7 @@ struct FrozenDrawingFrame {
             }
         } catch {
             updateTracking(.unavailable)
-            self.error = error.localizedDescription
+            report(error)
             guidance = "AR isn’t available on this device"
         }
     }
@@ -270,7 +272,7 @@ struct FrozenDrawingFrame {
     }
     func startMap() {
         guard ready, let savedMap else {
-            error = "The room’s scan can’t be used. Ask the person responsible to scan the room again."
+            report("The room’s scan can’t be used. Ask the person responsible to scan the room again.")
             return
         }
         reset(configuration(map: savedMap))
@@ -293,6 +295,11 @@ struct FrozenDrawingFrame {
             guidance = "Room recognized. Saved drawings are visible."
         }
     }
+    /// Shows an error in the AR screen's alert.
+    func report(_ error: Error) { self.error = error.localizedDescription }
+    /// Shows a message (English, translated when shown) in the AR screen's alert.
+    func report(_ message: String) { error = message }
+    func dismissError() { error = nil }
     func stop() {
         mapSave.reset()
         imageLoadGeneration = UUID()
@@ -556,6 +563,6 @@ struct FrozenDrawingFrame {
         leaveFrozenView()
         clearVisuals()
         hideSurfaces()
-        self.error = "AR session failed: \(error.localizedDescription). Close AR and reopen the room."
+        report("AR session failed: \(error.localizedDescription). Close AR and reopen the room.")
     }
 }

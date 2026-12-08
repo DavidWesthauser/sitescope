@@ -39,8 +39,9 @@ extension ARController {
                 imageTextures[path] = texture
             } catch {
                 guard imageLoadGeneration == generation, !stopped, !Task.isCancelled else { return }
-                self.error =
+                self.report(
                     "A saved image could not be loaded. Its task remains available in the list. \(error.localizedDescription)"
+                )
             }
         }
     }

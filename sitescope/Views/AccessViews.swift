@@ -277,7 +277,7 @@ struct PeopleSection: View {
         guard canShare, store.isOnline else { return }
         do {
             grants = try await store.grants(on: scope)
-        } catch { store.error = error.localizedDescription }
+        } catch { store.report(error) }
     }
 }
 
@@ -384,7 +384,7 @@ struct ResponsiblePicker: View {
     private func load() async {
         do {
             people = try await store.responsibleCandidates(for: scope)
-        } catch { store.error = error.localizedDescription }
+        } catch { store.report(error) }
         loaded = true
     }
 }

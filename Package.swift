@@ -8,7 +8,10 @@ let package = Package(
     targets: [
         .target(
             name: "sitescopeCore", path: "sitescope", exclude: ["AR", "Views", "Resources", "App/SitescopeApp.swift"],
-            sources: ["Core", "Services", "App/Store.swift"]),
+            sources: [
+                "Core", "Services", "App/Store.swift", "App/Store+Records.swift", "App/Store+Sharing.swift",
+                "App/Store+Sync.swift",
+            ]),
         .testTarget(name: "sitescopeCoreTests", dependencies: ["sitescopeCore"], path: "sitescopeTests"),
         .testTarget(name: "sitescopeServiceTests", dependencies: ["sitescopeCore"], path: "sitescopeAppTests"),
     ],

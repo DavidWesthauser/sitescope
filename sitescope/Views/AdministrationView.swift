@@ -32,7 +32,7 @@ struct AdministrationView: View {
     }
 
     private func reload() async {
-        do { try await store.loadPeople() } catch { store.error = error.localizedDescription }
+        do { try await store.loadPeople() } catch { store.report(error) }
     }
 }
 
