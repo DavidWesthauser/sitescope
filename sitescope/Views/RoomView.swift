@@ -67,8 +67,7 @@ struct RoomView: View {
                 DeleteSection(
                     title: "Delete Room", name: room.name,
                     message: "This deletes the room with its scan and drawings for everyone.",
-                    footer: online || !uploaded
-                        ? "Removes the room for everyone with access." : "Deleting needs a connection.",
+                    footer: online || !uploaded ? nil : "Deleting needs a connection.",
                     identifier: "room.delete", enabled: online || !uploaded
                 ) {
                     store.run {
@@ -146,8 +145,6 @@ struct RoomView: View {
                         "Use positive numbers in metres, e.g. \(Self.number(4.25)). Nothing is saved until all are valid."
                     )
                     .foregroundStyle(Color("Warning"))
-                } else {
-                    Text("Metres, saved when you tap Done. Leave empty if unknown.")
                 }
             }
         }
@@ -199,12 +196,7 @@ struct RoomView: View {
         } header: {
             Text("Scan")
         } footer: {
-            Text(
-                !Self.canScan
-                    ? "Scanning and AR need an iPhone with a camera that supports AR."
-                    : room.map_path == nil
-                        ? "Scan the room once; drawings are placed on its walls and surfaces. Works offline."
-                        : "Drawings appear in place once the iPhone recognizes the room.")
+            if !Self.canScan { Text("Scanning and AR need an iPhone with a camera that supports AR.") }
         }
     }
 

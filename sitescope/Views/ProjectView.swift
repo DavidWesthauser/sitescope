@@ -75,7 +75,7 @@ struct ProjectView: View {
                 DeleteSection(
                     title: "Delete Project", name: project.name,
                     message: "This deletes the project with its houses, rooms, scans and drawings for everyone.",
-                    footer: online ? "Removes the project for everyone with access." : "Deleting needs a connection.",
+                    footer: online ? nil : "Deleting needs a connection.",
                     identifier: "project.delete", enabled: online
                 ) {
                     store.run {

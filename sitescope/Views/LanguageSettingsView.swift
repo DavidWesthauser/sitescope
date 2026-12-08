@@ -22,8 +22,6 @@ struct LanguageSettingsView: View {
                     ) { model.select(language.code) }
                     .accessibilityIdentifier("language.\(language.code)")
                 }
-            } footer: {
-                Text("The app switches right away. Dates and system texts follow the next time sitescope opens.")
             }
         }
         .navigationTitle("Language")

@@ -22,15 +22,11 @@ struct DrawingListView: View {
                     .deleteDisabled(!editable)
                 }
                 .onDelete { delete($0) }
-            } footer: {
-                if editable { Text("Swipe left on a drawing to delete it. To move one, open the room in AR.") }
             }
         }
         .overlay {
             if drawings.isEmpty {
-                ContentUnavailableView(
-                    "No Drawings", systemImage: "scribble",
-                    description: Text("Drawings added in AR appear here."))
+                ContentUnavailableView("No Drawings", systemImage: "scribble")
             }
         }
         .navigationTitle("Drawings")

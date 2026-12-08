@@ -45,7 +45,8 @@ struct DeleteSection: View {
     let title: String
     let name: String
     let message: String
-    let footer: String
+    /// Only when deleting isn't possible right now (offline).
+    let footer: String?
     let identifier: String
     var enabled = true
     let delete: () -> Void
@@ -66,7 +67,7 @@ struct DeleteSection: View {
                     Text(message.localized + " " + "This can’t be undone.".localized)
                 }
         } footer: {
-            Text(footer.localized)
+            if let footer { Text(footer.localized) }
         }
     }
 }

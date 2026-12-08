@@ -381,6 +381,13 @@ extension SpatialTests {
         XCTAssertEqual(progress.nextStep, .mapping)
         progress.mapComplete = true
         XCTAssertEqual(progress.nextStep, .ready)
+        // Few feature points (a plain wall) never block scanning surfaces; they are asked for only at the end.
+        progress.featureCount = 3
+        progress.checklist.walls = 1
+        XCTAssertEqual(progress.nextStep, .walls(found: 1))
+        progress.checklist.walls = 3
+        XCTAssertEqual(progress.nextStep, .findDetail)
+        progress.featureCount = ScanProgress.minimumFeatureCount
         XCTAssertTrue(progress.canFinish)
         XCTAssertEqual(progress.stage, 3)
         XCTAssertEqual(progress.horizontalCount, 1)

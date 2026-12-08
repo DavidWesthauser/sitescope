@@ -33,10 +33,7 @@ struct SettingsView: View {
             } header: {
                 Text("Account")
             } footer: {
-                Text(
-                    store.isOnline
-                        ? "Others see your name on projects you share. You sign in with your email."
-                        : "Your name can be changed when you’re online.")
+                if !store.isOnline { Text("Your name can be changed when you’re online.") }
             }
             Section {
                 if SyncStatusText.isVisible(store) {
@@ -106,12 +103,6 @@ struct SettingsView: View {
                 }
             } header: {
                 Text("Scanning")
-            } footer: {
-                Text(
-                    ARScenePreferences.meshSupported
-                        ? "While scanning, feature points show what the iPhone recognizes and the mesh shows the scanned shape; few points mean a thin scan. With the mesh, lines follow the real surface. Changes apply the next time AR opens."
-                        : "While scanning, feature points show what the iPhone recognizes; few points mean a thin scan."
-                )
             }
             Section {
                 LabeledContent("Version", value: Self.version)

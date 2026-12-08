@@ -66,8 +66,6 @@ struct HouseView: View {
                 }
             } header: {
                 Text("Rooms")
-            } footer: {
-                if level.canContribute { Text("Rooms can also be added offline; they upload later.") }
             }
             CommentsSection(scope: .house(project, house))
             PeopleSection(
@@ -78,7 +76,7 @@ struct HouseView: View {
                 DeleteSection(
                     title: "Delete House", name: house.name,
                     message: "This deletes the house with its rooms, scans and drawings for everyone.",
-                    footer: online ? "Removes the house for everyone with access." : "Deleting needs a connection.",
+                    footer: online ? nil : "Deleting needs a connection.",
                     identifier: "house.delete", enabled: online
                 ) {
                     store.run {

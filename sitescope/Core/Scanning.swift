@@ -83,12 +83,14 @@ public struct ScanProgress: Equatable, Sendable {
     /// The next thing to do, always one: the first unmet requirement in scanning order.
     public var nextStep: ScanStep {
         if !normalTracking { return .startMoving }
-        if !hasUsefulFeatures { return .findDetail }
+        // Flat walls and floors have few feature points, yet they are what the scan captures; ARKit reports real
+        // tracking trouble itself. Detail matters for the saved map, so it is asked for last, before finishing.
         if !checklist.floor { return .floor }
         if checklist.walls < ScanChecklist.requiredWalls { return .walls(found: checklist.walls) }
         if coverage.positions.count < 3 { return .positions(visited: coverage.positions.count) }
         if coverage.headings.count < 4 { return .directions }
         if !mapReady || !mapComplete { return .mapping }
+        if !hasUsefulFeatures { return .findDetail }
         if stableSeconds < 2 { return .holdStill }
         return canFinish ? .ready : .holdStill
     }

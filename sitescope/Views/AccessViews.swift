@@ -71,7 +71,7 @@ private struct PersonAccessView: View {
                         Text("They lose access to “\(scope.name)” unless it is shared with them another way.")
                     }
             } footer: {
-                Text(store.isOnline ? "They can be added again later." : "Changing access needs a connection.")
+                if !store.isOnline { Text("Changing access needs a connection.") }
             }
         }
         .navigationTitle(name)
