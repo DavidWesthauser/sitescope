@@ -152,6 +152,7 @@ extension ARController {
         var descriptor = MeshDescriptor(name: "Smooth independent stroke")
         descriptor.positions = MeshBuffers.Positions(tube.positions)
         descriptor.primitives = .triangles(tube.indices)
+        // A mesh RealityKit cannot build is not drawn; the drawing stays saved and in the list.
         if let mesh = try? MeshResource.generate(from: [descriptor]) {
             let model = ModelEntity(mesh: mesh, materials: [UnlitMaterial(color: color)])
             model.name = name
@@ -181,6 +182,7 @@ extension ARController {
         var material = UnlitMaterial()
         material.color = .init(tint: .white, texture: .init(texture))
         material.blending = .transparent(opacity: .init(floatLiteral: 1))
+        // A mesh RealityKit cannot build is not drawn; the drawing stays saved and in the list.
         if let mesh = try? MeshResource.generate(from: [descriptor]) {
             entity.addChild(ModelEntity(mesh: mesh, materials: [material]))
         }
@@ -198,6 +200,7 @@ extension ARController {
         var descriptor = MeshDescriptor(name: "Arrowhead")
         descriptor.positions = MeshBuffers.Positions([arrow.tip, arrow.left, arrow.right])
         descriptor.primitives = .triangles([0, 1, 2, 0, 2, 1])
+        // A mesh RealityKit cannot build is not drawn; the drawing stays saved and in the list.
         if let mesh = try? MeshResource.generate(from: [descriptor]) {
             entity.addChild(ModelEntity(mesh: mesh, materials: [UnlitMaterial(color: color)]))
         }

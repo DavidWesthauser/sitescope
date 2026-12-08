@@ -8,11 +8,11 @@ import UIKit
 /// By default walls and floor are cleaned up (`RoomShell`); the menu also shows the surfaces as scanned, and the
 /// export takes what is shown.
 struct RoomModelView: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     let room: Room
     /// Set by previews, which have no signed-in store.
     var drawings: [Annotation]?
-    @StateObject private var viewModel = RoomModelViewModel()
+    @State private var viewModel = RoomModelViewModel()
     /// Shows the surfaces exactly as scanned instead of the cleaned-up room (`RoomShell`).
     @State private var asScanned = false
 
@@ -175,6 +175,6 @@ private struct RoomModelContainer: UIViewRepresentable {
         NavigationStack {
             RoomModelView(room: RoomModelFixture.room, drawings: RoomModelFixture.drawings)
         }
-        .environmentObject(Store())
+        .environment(Store())
     }
 #endif

@@ -40,6 +40,7 @@ extension ARController {
                     return
                 }
                 guard self.draft.isEmpty else { return }
+                // A camera pose that is not valid counts as not steady: the user is asked to hold still and lock again.
                 guard let current = self.view.session.currentFrame,
                     let before = try? Pose(frame.camera.transform), let after = try? Pose(current.camera.transform),
                     CameraCaptureQuality.isSteady(from: before, to: after)

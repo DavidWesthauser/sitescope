@@ -9,45 +9,45 @@ import SwiftUI
 /// - online only: creating, renaming and deleting projects and houses, renaming and deleting rooms, project and
 ///   house images, sharing, the responsible person, comments.
 /// Sign-in is required. The actions are grouped in the `Store+…` files.
-@MainActor final class Store: ObservableObject {
-    @Published private(set) var projects: [Project] = []
-    @Published private(set) var houses: [House] = []
-    @Published private(set) var rooms: [Room] = []
+@MainActor @Observable final class Store {
+    private(set) var projects: [Project] = []
+    private(set) var houses: [House] = []
+    private(set) var rooms: [Room] = []
     /// The drawings of every room on the phone; screens filter by room.
-    @Published private(set) var annotations: [Annotation] = []
-    @Published private(set) var profiles: [Profile] = []
-    @Published private(set) var isAdmin = false
-    @Published private(set) var signedIn = false
-    @Published private(set) var isOnline = true
-    @Published private(set) var isSyncing = false
+    private(set) var annotations: [Annotation] = []
+    private(set) var profiles: [Profile] = []
+    private(set) var isAdmin = false
+    private(set) var signedIn = false
+    private(set) var isOnline = true
+    private(set) var isSyncing = false
     /// Counts changes to who has access or is responsible, so screens that list people load them again.
-    @Published private(set) var accessVersion = 0
-    @Published private(set) var lastSync: Date?
+    private(set) var accessVersion = 0
+    private(set) var lastSync: Date?
     /// Why part of the server could not be read in the last sync, if anything.
-    @Published private(set) var syncProblem: String?
-    @Published private(set) var notices: [SyncNotice] = []
-    @Published private(set) var outbox: [OutboxItem] = []
-    @Published private(set) var levels: [String: Int] = [:]
+    private(set) var syncProblem: String?
+    private(set) var notices: [SyncNotice] = []
+    private(set) var outbox: [OutboxItem] = []
+    private(set) var levels: [String: Int] = [:]
     /// Raised when an image changes, so views reload it.
-    @Published private(set) var imageVersion = 0
+    private(set) var imageVersion = 0
     /// The images loaded for the screens, by path; nil entries are places without an image.
-    @Published private(set) var loadedImages: [String: Data] = [:]
+    private(set) var loadedImages: [String: Data] = [:]
     /// True while user actions run (`run`).
-    @Published private(set) var busy = false
+    private(set) var busy = false
     /// The message of the last failed action, shown in an alert until `dismissError`.
-    @Published private(set) var error: String?
+    private(set) var error: String?
     /// After a password reset link: the person is signed in and chooses a new password.
-    @Published private(set) var choosingNewPassword = false
+    private(set) var choosingNewPassword = false
     /// A notice after an email link, e.g. that the email is confirmed.
-    @Published private(set) var authNotice: String?
+    private(set) var authNotice: String?
 
     // The services. Readable by the `Store+…` extensions; views only call the store's methods.
-    private(set) var backend: Backend?
-    private(set) var remote: (any RemoteService)?
-    private(set) var local: LocalRepository?
-    private(set) var storage: LocalDataStore?
-    private(set) var engine: SyncEngine?
-    private(set) var images: ImageStoring?
+    @ObservationIgnored private(set) var backend: Backend?
+    @ObservationIgnored private(set) var remote: (any RemoteService)?
+    @ObservationIgnored private(set) var local: LocalRepository?
+    @ObservationIgnored private(set) var storage: LocalDataStore?
+    @ObservationIgnored private(set) var engine: SyncEngine?
+    @ObservationIgnored private(set) var images: ImageStoring?
     private let connectivity: Connectivity
     /// Where account folders live; tests pass their own.
     private let dataRoot: URL?
@@ -167,7 +167,7 @@ import SwiftUI
     // MARK: Actions and errors
 
     /// Actions waiting for the one that is running.
-    private var queuedOperations: [@MainActor () async throws -> Void] = []
+    @ObservationIgnored private var queuedOperations: [@MainActor () async throws -> Void] = []
     /// Runs user actions one at a time, in order. An action started while another runs waits for it instead of
     /// being dropped. `busy` stays true until the queue is empty; a failing action reports its error and the next
     /// one still runs.

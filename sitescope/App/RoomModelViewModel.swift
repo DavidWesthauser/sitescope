@@ -9,16 +9,16 @@ struct SharedFiles: Identifiable {
 
 /// The state of the 3D view (T-009): the pinned photos as textures, the RealityKit scene and the export. The file
 /// contents are built in `RoomExport`; this writes them to a temporary folder for the share sheet.
-@MainActor final class RoomModelViewModel: ObservableObject {
+@MainActor @Observable final class RoomModelViewModel {
     enum ExportFormat { case usdz, obj }
 
     /// Photo textures by path; nil while they load.
-    @Published private(set) var textures: [String: TextureResource]?
-    @Published private(set) var exporting = false
+    private(set) var textures: [String: TextureResource]?
+    private(set) var exporting = false
     /// The exported files; the share sheet clears it when it closes.
-    @Published var shared: SharedFiles?
+    var shared: SharedFiles?
     /// The scene of the 3D view, made once by the view's container. Not published: it changes no state on screen.
-    private(set) var scene: RoomModelScene?
+    @ObservationIgnored private(set) var scene: RoomModelScene?
 
     /// The scene for the container: made on first use, updated afterwards.
     func scene(for model: RoomModel, textures: [String: TextureResource]) -> RoomModelScene {

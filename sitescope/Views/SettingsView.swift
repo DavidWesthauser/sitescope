@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Settings: your name and account, sync, appearance, help and the app version; signing out last.
 struct SettingsView: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     @AppStorage(AppearancePreference.storageKey) private var appearance = AppearancePreference.system
     @AppStorage(ARScenePreferences.featurePointsKey) private var featurePoints = true
     @AppStorage(ARScenePreferences.lidarMeshKey) private var lidarMesh = true

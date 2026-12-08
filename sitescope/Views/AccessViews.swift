@@ -3,7 +3,7 @@ import SwiftUI
 /// One person with access granted exactly here: what they can do, making them responsible, and removing their
 /// access. All of it needs level 3 and the network; the server decides (DATABASE_API.md).
 private struct PersonAccessView: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     @Environment(\.dismiss) private var dismiss
     let scope: AccessScope
     let grant: AccessGrant
@@ -141,7 +141,7 @@ private struct PersonAccessView: View {
 /// Adds a person by email with a role. Granting again changes the role. Errors show inside the sheet, because an
 /// alert from the app's root cannot appear over it.
 struct AddPersonView: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     @Environment(\.dismiss) private var dismiss
     let scope: AccessScope
     @State private var email = ""
@@ -210,7 +210,7 @@ struct AddPersonView: View {
 /// house's), and everyone it is shared with here and what they can do. Tapping a person changes their role, makes
 /// them responsible or removes their access. Add People in the navigation bar adds people. Changes need the network.
 struct PeopleSection: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     let scope: AccessScope
     let current: UUID?
     let canChange: Bool
@@ -290,7 +290,7 @@ extension View {
 }
 
 private struct ShareButton: ViewModifier {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     let scope: AccessScope
     let canShare: Bool
     let kind: String
@@ -319,7 +319,7 @@ private struct ShareButton: ViewModifier {
 /// Chooses the new responsible person among the members of the project. Handing it over always asks first, and
 /// says so plainly when you hand over your own responsibility.
 struct ResponsiblePicker: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     @Environment(\.dismiss) private var dismiss
     let scope: AccessScope
     let current: UUID?

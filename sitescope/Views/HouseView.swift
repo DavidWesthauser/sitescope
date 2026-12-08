@@ -5,7 +5,7 @@ import SwiftUI
 /// it and changes the image. Members add rooms, also offline; editing, adding people and deleting need the house's
 /// responsible person and a connection; handing it over needs the project's responsible person.
 struct HouseView: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     @Environment(\.dismiss) private var dismiss
     let houseID: UUID
     @State private var adding = false

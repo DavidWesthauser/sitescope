@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 @main struct SitescopeApp: App {
-    @StateObject private var store = Store()
+    @State private var store = Store()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppearancePreference.storageKey) private var appearance = AppearancePreference.system
     /// The language chosen in the app; empty follows the iPhone.
@@ -27,7 +27,7 @@ import UIKit
                     SignInView()
                 }
             }
-            .environmentObject(store)
+            .environment(store)
             // A chosen language applies at once: SwiftUI texts read the locale, plain strings `LanguageOverride`.
             // A new identity redraws every screen, so no text stays in the old language; the project list then
             // reopens Settings > Language (`LanguageOverride.takeReopenRequest`).
@@ -48,7 +48,7 @@ import UIKit
                 isPresented: Binding(
                     get: { store.choosingNewPassword }, set: { if !$0 { store.cancelNewPassword() } })
             ) {
-                NewPasswordView().environmentObject(store)
+                NewPasswordView().environment(store)
             }
             .alert(
                 "Done",

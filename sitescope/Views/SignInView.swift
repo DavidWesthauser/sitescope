@@ -3,7 +3,7 @@ import SwiftUI
 /// Sign-in and registration. Nothing else is reachable until someone is signed in; afterwards the app also works
 /// offline with the saved session.
 struct SignInView: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     private enum Mode: String, CaseIterable, Identifiable {
         case signIn = "Sign In"
         case register = "Create Account"

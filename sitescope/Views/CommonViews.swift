@@ -77,7 +77,7 @@ struct DeleteSection: View {
 /// Take Photo (when there is a camera) and Remove. Images are scaled to at most 1600 px and stored as JPEG in the
 /// storage-bucket. The screen loads the image (`loadsImage`); this row only shows it.
 struct ImageHeader: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     @Environment(\.editMode) private var editMode
     let scope: AccessScope
     let canEdit: Bool
@@ -293,7 +293,7 @@ private struct ImageTile: View {
 
 /// A list row: icon, title and a secondary line, with the record's sync state at the trailing edge.
 struct RecordRow: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     let title: String
     let subtitle: String
     let systemImage: String

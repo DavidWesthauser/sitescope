@@ -4,7 +4,7 @@ import simd
 
 /// An editing snapshot of the actual camera view. Gestures still produce room-space 3D geometry.
 struct FrozenDrawingView: View {
-    @ObservedObject var ar: ARController
+    var ar: ARController
     let frame: FrozenDrawingFrame
     /// Shared because a CIContext is costly to create. Intermediates are not cached to limit memory use.
     private static let imageContext = CIContext(options: [.cacheIntermediates: false])

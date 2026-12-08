@@ -7,6 +7,7 @@ import simd
 extension ARController {
     /// Raycast hit that is safe to place on: the plane must be settled and the hit within the 0.15–5 m range.
     func hit(_ point: CGPoint) -> simd_float4x4? {
+        // A plane ARKit reports with an invalid transform is not safe to place on, so it counts as no hit.
         guard trackingNormal else { return nil }
         guard let query = view.makeRaycastQuery(from: point, allowing: .existingPlaneGeometry, alignment: .any),
             let result = view.session.raycast(query).first,
@@ -31,6 +32,7 @@ extension ARController {
         }
         let distance = simd_distance(camera.transform.columns.3.xyz, result.worldTransform.columns.3.xyz)
         let settled =
+            // An invalid plane transform means the plane is not settled yet.
             (try? Pose(plane.transform)).map {
                 placementSurfaceIsReady(id: plane.identifier, pose: $0, at: view.session.currentFrame?.timestamp ?? 0)
             } ?? false
@@ -178,6 +180,7 @@ extension ARController {
             lockPlane(point: hit.columns.3.xyz, normal: hit.columns.1.xyz, camera: camera)
         }
         guard let drawingPlane else { return }
+        // A plane that no longer makes a valid pose after re-alignment gets no point; the next touch tries again.
         guard let sessionPlane = try? Pose(alignment.matrix * drawingPlane.matrix),
             let position = DrawingGeometry.intersection(ray, plane: sessionPlane)
         else { return }
@@ -195,6 +198,7 @@ extension ARController {
     private func knownSurfaces(_ alignment: Pose) -> [SurfacePatch] {
         let roomFromSession = simd_inverse(alignment.matrix)
         let live = detectedSurfaces.values.compactMap { patch -> SurfacePatch? in
+            // A surface without a valid pose in room coordinates is left out of the check.
             guard let pose = try? Pose(roomFromSession * patch.pose.matrix) else { return nil }
             var moved = patch
             moved.pose = pose
@@ -207,10 +211,12 @@ extension ARController {
     func lockPlane(point: SIMD3<Float>, normal: SIMD3<Float>, camera: ARCamera) {
         guard let alignment = localization.roomToSession else { return }
         let right = simd_inverse(camera.viewMatrix(for: .portrait)).columns.0.xyz
+        // No plane fits a degenerate hit (e.g. the camera looks along the surface): nothing is locked, the user draws again.
         guard
             let plane = try? DrawingGeometry.plane(
                 at: point, normal: normal, camera: camera.transform.columns.3.xyz, preferredRight: right)
         else { return }
+        // An invalid pose leaves no locked plane, so the point is not placed rather than placed wrongly.
         drawingPlane = try? Pose(simd_inverse(alignment.matrix) * plane.matrix)
     }
     func appendPoint(_ point: Point3) {

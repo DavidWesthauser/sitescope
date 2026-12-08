@@ -15,7 +15,7 @@ struct CameraView: UIViewRepresentable {
 }
 /// Keeps the phone awake while AR is open and confirms scan/recognition milestones with haptics.
 private struct ARSessionFeedback: ViewModifier {
-    @ObservedObject var ar: ARController
+    @Bindable var ar: ARController
     func body(content: Content) -> some View {
         content
             // Scans take minutes; auto-lock would pause AR mid-scan.
@@ -36,11 +36,11 @@ private struct CameraAimPreference: PreferenceKey {
 }
 /// Full-screen AR flow for one room: scanning a map, drawing and placing tasks, and walking saved tasks.
 struct ARScreen: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var typeSize
-    @StateObject private var ar: ARController
+    @State private var ar: ARController
     let manager: Bool
     private let startSession: Bool
     private var room: Room { ar.room }
@@ -62,13 +62,13 @@ struct ARScreen: View {
     init(room: Room, mode: ARMode, manager: Bool) {
         self.manager = manager
         startSession = true
-        _ar = StateObject(wrappedValue: ARController(room: room, mode: mode))
+        _ar = State(initialValue: ARController(room: room, mode: mode))
     }
     // Tests inject deterministic states without starting a camera or inventing maps in real flows.
     init(controller: ARController, manager: Bool) {
         self.manager = manager
         startSession = false
-        _ar = StateObject(wrappedValue: controller)
+        _ar = State(initialValue: controller)
     }
     private var statusTitle: String {
         if !ar.trackingNormal && ar.ready { return ar.trackingIssue.title }

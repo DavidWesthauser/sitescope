@@ -3,7 +3,7 @@ import SwiftUI
 /// Administration for admins (docs/DATABASE_API.md): activate or deactivate people. Who is an admin is set in the
 /// Supabase dashboard; the app cannot change it.
 struct AdministrationView: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
 
     var body: some View {
         List {
@@ -38,7 +38,7 @@ struct AdministrationView: View {
 
 /// One person: active state.
 private struct PersonView: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     let profileID: UUID
     private var profile: Profile? { store.profiles.first { $0.user_id == profileID } }
 

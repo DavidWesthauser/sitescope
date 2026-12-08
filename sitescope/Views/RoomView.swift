@@ -8,7 +8,7 @@ import SwiftUI
 /// connection; removing the image, deleting and adding people need level 3; handing the room over needs level 3 on
 /// its house.
 struct RoomView: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     @Environment(\.dismiss) private var dismiss
     let roomID: UUID
     @State private var arMode: ARMode?
@@ -111,10 +111,10 @@ struct RoomView: View {
                         }
                     }
             }
-            .environmentObject(store)
+            .environment(store)
         }
         .fullScreenCover(item: $arMode) { mode in
-            ARScreen(room: room, mode: mode, manager: level.canContribute).environmentObject(store)
+            ARScreen(room: room, mode: mode, manager: level.canContribute).environment(store)
         }
     }
 

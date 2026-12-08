@@ -533,7 +533,7 @@
             return Store(offlineFileURL: file)
         }
         private func snapshot(_ content: AnyView, store: Store, name: String, size: CGSize) async throws {
-            let host = UIHostingController(rootView: content.environmentObject(store))
+            let host = UIHostingController(rootView: content.environment(store))
             let window = UIWindow(frame: CGRect(origin: .zero, size: size))
             if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene { window.windowScene = scene }
             window.frame = CGRect(origin: .zero, size: size)

@@ -26,7 +26,7 @@ struct SyncBadge: View {
 
 /// The sync state for the Sync section in Settings, only while there is something to say.
 struct SyncStatusText: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
 
     /// Whether the line has anything to show.
     static func isVisible(_ store: Store) -> Bool {
@@ -51,7 +51,7 @@ struct SyncStatusText: View {
 /// problem. It names what failed and says what happens next (HIG Feedback). Offline, everything waits on the phone;
 /// online, rooms the server refused are listed by name with a Retry button.
 struct SyncStatusSection: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     /// The rooms this screen is about; nil for all of them.
     var rooms: Set<UUID>?
 
@@ -105,7 +105,7 @@ struct SyncStatusSection: View {
 
 /// What sync resolved on the user's behalf (T-008: no change is dropped silently), until they dismiss it.
 struct SyncNoticesSection: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     var body: some View {
         if !store.notices.isEmpty {
             Section {
@@ -131,7 +131,7 @@ struct SyncNoticesSection: View {
 
 /// "Retry Upload" for context menus of rows the server refused.
 struct RetryMenuButton: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     let key: RecordKey
     var body: some View {
         if case .failed = store.syncState(of: key) {

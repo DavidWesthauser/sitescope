@@ -6,7 +6,7 @@ import SwiftUI
 /// edits, adds houses, adds people and deletes; only an admin hands a project over. Changes need a connection
 /// (projects have no changes_count); offline the project is read-only.
 struct ProjectView: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     @Environment(\.dismiss) private var dismiss
     let projectID: UUID
     @State private var adding = false

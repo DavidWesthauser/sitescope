@@ -3,7 +3,7 @@ import SwiftUI
 /// The projects the signed-in user is part of. Empty until they create one or someone shares one with them.
 /// The root of the navigation: project → house → room. Readable offline; creating a project needs a connection.
 struct ProjectListView: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     @State private var path: [Route] = []
     @State private var query = ""
     @State private var creating = false

@@ -13,98 +13,98 @@ struct FrozenDrawingFrame {
 }
 
 /// All session callbacks are delivered on the main queue. Views never invent spatial positions.
-@MainActor final class ARController: NSObject, ObservableObject, @preconcurrency ARSessionDelegate {
+@MainActor @Observable final class ARController: NSObject, @preconcurrency ARSessionDelegate {
     /// Feature points also show while searching for the room, so a change of state updates the scan visuals.
-    @Published var localization = Localization() {
+    var localization = Localization() {
         didSet { if oldValue.state != localization.state { applySceneOptions() } }
     }
-    @Published var guidance = "Preparing camera…"
-    @Published var trackingNormal = false
-    @Published private(set) var trackingIssue: TrackingIssue = .initializing
-    @Published var targetReady = false
-    @Published var viewCapture = ViewCaptureRequest()
+    var guidance = "Preparing camera…"
+    var trackingNormal = false
+    private(set) var trackingIssue: TrackingIssue = .initializing
+    var targetReady = false
+    var viewCapture = ViewCaptureRequest()
     var lockingView: Bool { viewCapture.isPending }
-    @Published var mapped = false
-    @Published var draft: [Point3] = []
-    @Published var lineDraft = FreehandDraft()
-    @Published var draftImage: UIImage?
-    @Published var imageWidth: Float = 0.4 { didSet { renderDraft() } }
+    var mapped = false
+    var draft: [Point3] = []
+    var lineDraft = FreehandDraft()
+    var draftImage: UIImage?
+    var imageWidth: Float = 0.4 { didSet { renderDraft() } }
     /// Quarter turns of the photo being placed, counter-clockwise on its surface; saved as part of its pose.
-    @Published var imageQuarterTurns = 0 { didSet { renderDraft() } }
+    var imageQuarterTurns = 0 { didSet { renderDraft() } }
     /// The draft photo's turn about its surface normal (the plane's z axis).
     var imageRotation: simd_float4x4 {
         simd_float4x4(simd_quatf(angle: Float(imageQuarterTurns % 4) * .pi / 2, axis: SIMD3(0, 0, 1)))
     }
-    var imageData: Data?
-    var draftImageTexture: TextureResource?
-    var imageTextures: [String: TextureResource] = [:]
+    @ObservationIgnored var imageData: Data?
+    @ObservationIgnored var draftImageTexture: TextureResource?
+    @ObservationIgnored var imageTextures: [String: TextureResource] = [:]
     var cachedImageTextureCount: Int { imageTextures.count }
-    var imageLoadGeneration = UUID()
-    var draftImageRequest = ViewCaptureRequest()
-    @Published var loadingSavedImages = false
+    @ObservationIgnored var imageLoadGeneration = UUID()
+    @ObservationIgnored var draftImageRequest = ViewCaptureRequest()
+    var loadingSavedImages = false
     /// Saved image instructions shown as outlines because the texture budget is full.
-    @Published var hiddenImageCount = 0
+    var hiddenImageCount = 0
     /// Textures are at most 1024 px per side (~5 MB with mipmaps), so this bounds image memory to roughly 170 MB.
     static let maximumImageTextures = 32
-    @Published var imageLoading = false
-    @Published var saveScanGuide = true
-    var lastDraftRender: CFTimeInterval = 0
-    var aimPoint: CGPoint?
+    var imageLoading = false
+    var saveScanGuide = true
+    @ObservationIgnored var lastDraftRender: CFTimeInterval = 0
+    @ObservationIgnored var aimPoint: CGPoint?
     var imageHeight: Float { imageWidth * Float((draftImage?.size.height ?? 1) / (draftImage?.size.width ?? 1)) }
-    @Published private(set) var draftText = "" { didSet { renderDraft() } }
-    @Published var frozenFrame: FrozenDrawingFrame?
-    @Published var drawingPlane: Pose?  // roomFromDrawingPlane; immutable for this stroke.
-    @Published var selected: Annotation?
+    private(set) var draftText = "" { didSet { renderDraft() } }
+    var frozenFrame: FrozenDrawingFrame?
+    var drawingPlane: Pose?  // roomFromDrawingPlane; immutable for this stroke.
+    var selected: Annotation?
     /// The message shown in the AR screen's alert; set through `report`, cleared through `dismissError`.
-    @Published private(set) var error: String?
-    @Published var ready = false
+    private(set) var error: String?
+    var ready = false
     /// Session is configured by hand in `reset`/`resume`, so each run explicitly chooses fresh or saved-map tracking.
     let view = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
-    var room: Room
+    @ObservationIgnored var room: Room
     /// Feature points and the mesh are scan visuals, so they change with the mode.
-    @Published var mode: ARMode { didSet { applySceneOptions() } }
+    var mode: ARMode { didSet { applySceneOptions() } }
     /// True after Finish turns a fresh scan into drawing: alignment comes from this scan, not from recognizing a saved one.
-    @Published var scannedThisSession = false
-    @Published var scan = ScanProgress()
-    @Published var surfaceTarget = "Find a surface"
+    var scannedThisSession = false
+    var scan = ScanProgress()
+    var surfaceTarget = "Find a surface"
     var targetedSurface: UUID? { didSet { if oldValue != targetedSurface { refreshSurfaceColors() } } }
-    @Published var tool: AnnotationKind = .line { didSet { renderDraft() } }
+    var tool: AnnotationKind = .line { didSet { renderDraft() } }
     /// The shape the area tool draws; changing it reshapes the drawn one.
-    @Published var shape: DrawingShape = .rectangle { didSet { reshape() } }
+    var shape: DrawingShape = .rectangle { didSet { reshape() } }
     /// The drag of the shape being drawn, on the drawing plane (plane-local x, y); `shapeDragging` while a finger
     /// is down, so a tap places a small shape instead.
-    var shapeDrag: (start: SIMD2<Float>, end: SIMD2<Float>)?
-    var shapeDragging = false
-    @Published var showSurfaceGuides = true { didSet { refreshSurfaceVisuals() } }
-    var detectedSurfaces: [UUID: SurfacePatch] = [:]
+    @ObservationIgnored var shapeDrag: (start: SIMD2<Float>, end: SIMD2<Float>)?
+    @ObservationIgnored var shapeDragging = false
+    var showSurfaceGuides = true { didSet { refreshSurfaceVisuals() } }
+    @ObservationIgnored var detectedSurfaces: [UUID: SurfacePatch] = [:]
     /// The scan step the user is on; they move on themselves (`ScanStage`).
-    @Published var scanStage: ScanStage = .level { didSet { renderScanGuides() } }
+    var scanStage: ScanStage = .level { didSet { renderScanGuides() } }
     /// Floor and walls found so far, recomputed about once a second from all detected surfaces.
-    var checklist = ScanChecklist()
-    var lastChecklistUpdate: TimeInterval = 0
+    @ObservationIgnored var checklist = ScanChecklist()
+    @ObservationIgnored var lastChecklistUpdate: TimeInterval = 0
     /// Where the scan started (camera position at the first normal tracking), the centre of the direction markers.
-    var scanOrigin: SIMD3<Float>?
-    var scanGuides: AnchorEntity?
-    var scanGuideKey: [Int]?
-    var surfaceEntities: [UUID: AnchorEntity] = [:]
-    var surfaceStability: [UUID: SurfaceStability] = [:]
-    var placementStability: [UUID: SurfaceStability] = [:]
-    var placementTimes: [UUID: TimeInterval] = [:]
-    var renderedPatches: [UUID: SurfacePatch] = [:]
-    var outlineFade: AnimationResource?
+    @ObservationIgnored var scanOrigin: SIMD3<Float>?
+    @ObservationIgnored var scanGuides: AnchorEntity?
+    @ObservationIgnored var scanGuideKey: [Int]?
+    @ObservationIgnored var surfaceEntities: [UUID: AnchorEntity] = [:]
+    @ObservationIgnored var surfaceStability: [UUID: SurfaceStability] = [:]
+    @ObservationIgnored var placementStability: [UUID: SurfaceStability] = [:]
+    @ObservationIgnored var placementTimes: [UUID: TimeInterval] = [:]
+    @ObservationIgnored var renderedPatches: [UUID: SurfacePatch] = [:]
+    @ObservationIgnored var outlineFade: AnimationResource?
     /// Written once in init and read only in deinit, so the nonisolated deinit cannot race with it.
-    nonisolated(unsafe) private var memoryObserver: NSObjectProtocol?
-    @Published private(set) var renderingReduced = false
+    @ObservationIgnored nonisolated(unsafe) private var memoryObserver: NSObjectProtocol?
+    private(set) var renderingReduced = false
     var cachedSurfaceCount: Int { detectedSurfaces.count }
-    private var lastProgressUpdate: TimeInterval = 0
-    private var lastMiniatureUpdate: TimeInterval = 0
-    private var coverage = ScanCoverage()
-    var annotations: [Annotation] = []
-    var savedMap: ARWorldMap?
-    var normalSince: TimeInterval?
-    var startedAt = Date()
-    var content: AnchorEntity?
-    var preview: AnchorEntity?
+    @ObservationIgnored private var lastProgressUpdate: TimeInterval = 0
+    @ObservationIgnored private var lastMiniatureUpdate: TimeInterval = 0
+    @ObservationIgnored private var coverage = ScanCoverage()
+    @ObservationIgnored var annotations: [Annotation] = []
+    @ObservationIgnored var savedMap: ARWorldMap?
+    @ObservationIgnored var normalSince: TimeInterval?
+    @ObservationIgnored var startedAt = Date()
+    @ObservationIgnored var content: AnchorEntity?
+    @ObservationIgnored var preview: AnchorEntity?
     struct RenderedContent {
         struct Key: Equatable {
             let annotations: [Annotation]
@@ -114,13 +114,13 @@ struct FrozenDrawingFrame {
         let key: Key
         let anchor: AnchorEntity
     }
-    var renderedContent: RenderedContent?
-    var stopped = false
-    var running = false
-    private var restoredSentinel = false
-    var interrupted = false
-    private var tapRecognizer: UITapGestureRecognizer?
-    var mapSave = MapSaveTransaction()
+    @ObservationIgnored var renderedContent: RenderedContent?
+    @ObservationIgnored var stopped = false
+    @ObservationIgnored var running = false
+    @ObservationIgnored private var restoredSentinel = false
+    @ObservationIgnored var interrupted = false
+    @ObservationIgnored private var tapRecognizer: UITapGestureRecognizer?
+    @ObservationIgnored var mapSave = MapSaveTransaction()
     #if DEBUG
         let debug = ARDebugMonitor()
         private var debugObserver: AnyCancellable?
@@ -161,7 +161,7 @@ struct FrozenDrawingFrame {
     }
     /// True when the device cannot run world tracking at all (for example the simulator). Drives the alert title
     /// instead of comparing message text; it never changes back because such a device never starts AR.
-    @Published private(set) var isUnsupported = false
+    private(set) var isUnsupported = false
     /// Loads annotations and the saved map before AR starts. Failures set `error` and keep the task list usable
     /// instead of blocking the screen, because tasks do not need AR.
     func prepare(repository: DataRepository) async {

@@ -7,7 +7,7 @@ import SwiftUI
 /// voice messages are files in the storage-bucket (`image_path`, `audio_path`). Laid out like YouTube's comments:
 /// avatar, name and time, the text, Reply and a menu; replies fold out under their comment.
 struct CommentsView: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     let scope: AccessScope
     @State private var comments: [Comment] = []
     @State private var loaded = false
@@ -23,8 +23,8 @@ struct CommentsView: View {
     @State private var takingPhoto = false
     /// Top-level comments whose replies are shown.
     @State private var expanded: Set<UUID> = []
-    @StateObject private var recorder = VoiceRecorder()
-    @StateObject private var player = VoicePlayer()
+    @State private var recorder = VoiceRecorder()
+    @State private var player = VoicePlayer()
     private static var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     var body: some View {
@@ -347,7 +347,7 @@ struct CommentsView: View {
 /// A place's comments as a card, like under a YouTube video: "Comments" with their number and the newest comment;
 /// tapping opens all of them in a sheet. Read again when the sheet closes, so new comments show.
 struct CommentsSection: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     let scope: AccessScope
     @State private var comments: [Comment]?
     @State private var showing = false
@@ -402,7 +402,7 @@ struct CommentsSection: View {
             }
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-            .environmentObject(store)
+            .environment(store)
         }
     }
 
@@ -439,7 +439,7 @@ struct CommentAvatar: View {
 
 /// The voice message about to be posted: play it back before sending.
 private struct CommentDraftVoice: View {
-    @ObservedObject var player: VoicePlayer
+    var player: VoicePlayer
     let data: Data
     var body: some View {
         let playing = player.playing == "draft"

@@ -3,7 +3,7 @@ import SwiftUI
 /// The drawings of a room as a list, so they can be removed without opening AR. Members swipe to delete or use
 /// Edit; deleting works offline and syncs with the room. View-only people see the list without delete.
 struct DrawingListView: View {
-    @EnvironmentObject var store: Store
+    @Environment(Store.self) var store
     let roomID: UUID
     let editable: Bool
 
