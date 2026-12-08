@@ -45,6 +45,9 @@ final class WorkflowTests: XCTestCase {
             app.secureTextFields["auth.password"].typeText(password)
             app.buttons["auth.submit"].tap()
         }
+        // iOS may offer to save the password after signing in; it would cover the next alert.
+        let notNow = app.buttons["Not Now"].firstMatch
+        if notNow.waitForExistence(timeout: 3) { notNow.tap() }
         let title = "UITest-" + String(UUID().uuidString.prefix(8))
         create(in: app, button: "projects.new", name: title)
         open(title, in: app)

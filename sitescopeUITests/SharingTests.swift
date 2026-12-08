@@ -22,6 +22,9 @@ final class SharingTests: XCTestCase {
             app.secureTextFields["auth.password"].typeText(password)
             app.buttons["auth.submit"].tap()
         }
+        // iOS may offer to save the password after signing in; it would cover the next alert.
+        let notNow = app.buttons["Not Now"].firstMatch
+        if notNow.waitForExistence(timeout: 3) { notNow.tap() }
         let title = "UITest-Share-" + String(UUID().uuidString.prefix(8))
         let new = app.buttons["projects.new"]
         XCTAssertTrue(new.waitForExistence(timeout: 20))
