@@ -4,7 +4,7 @@ import UIKit
 
 /// A scanned room as a 3D model, anywhere and offline, without the camera (T-009). Shows the saved surfaces and the
 /// drawings where AR places them (`RoomModel`). One finger turns, two fingers move, pinching zooms, a double tap
-/// or Reset View goes back to the start.
+/// or Reset View goes back to the start. Pinned photos are loaded first, so the model appears complete at once.
 struct RoomModelView: View {
     @EnvironmentObject var store: Store
     let room: Room
@@ -13,6 +13,8 @@ struct RoomModelView: View {
     @State private var scene: RoomModelScene?
     @State private var shared: SharedFiles?
     @State private var exporting = false
+    /// Photo textures by path; nil while they load.
+    @State private var textures: [String: TextureResource]?
 
     var body: some View {
         let model = RoomModel(
@@ -22,24 +24,27 @@ struct RoomModelView: View {
                 ContentUnavailableView(
                     "No Scan Yet", systemImage: "cube.transparent",
                     description: Text("Scan “\(room.name)” on an iPhone to see it in 3D."))
+            } else if let textures = textures ?? (model.images.isEmpty ? [:] : nil) {
+                RoomModelContainer(model: model, textures: textures, scene: $scene)
+                    .ignoresSafeArea(edges: .bottom)
+                    .accessibilityElement()
+                    .accessibilityLabel("3D model of “\(room.name)”")
+                    .accessibilityHint("Drag to turn, pinch to zoom, two fingers to move.")
+                    .safeAreaInset(edge: .bottom) {
+                        Text("Drag to turn · Pinch to zoom · Two fingers to move")
+                            .font(.footnote).foregroundStyle(.secondary)
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .background(.regularMaterial, in: Capsule())
+                            .padding(.bottom, 8)
+                            .accessibilityHidden(true)
+                    }
             } else {
-                RoomModelContainer(
-                    model: model, repository: drawings == nil ? try? store.requireRepository() : nil, scene: $scene
-                )
-                .ignoresSafeArea(edges: .bottom)
-                .accessibilityElement()
-                .accessibilityLabel("3D model of “\(room.name)”")
-                .accessibilityHint("Drag to turn, pinch to zoom, two fingers to move.")
-                .safeAreaInset(edge: .bottom) {
-                    Text("Drag to turn · Pinch to zoom · Two fingers to move")
-                        .font(.footnote).foregroundStyle(.secondary)
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(.regularMaterial, in: Capsule())
-                        .padding(.bottom, 8)
-                        .accessibilityHidden(true)
-                }
+                ProgressView("Loading photos…")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color(.systemGroupedBackground))
             }
         }
+        .task(id: model.images.map(\.path)) { await loadTextures(for: model) }
         .navigationTitle(room.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -64,6 +69,23 @@ struct RoomModelView: View {
     }
 
     private enum ExportFormat { case usdz, obj }
+
+    /// Loads every pinned photo before the model is shown; one that can't be loaded is left out. Photos already
+    /// loaded stay, so a new drawing doesn't reload them.
+    private func loadTextures(for model: RoomModel) async {
+        var loaded = textures ?? [:]
+        let repository = drawings == nil ? try? store.requireRepository() : nil
+        if let repository {
+            for path in Set(model.images.map(\.path)) where loaded[path] == nil {
+                guard let data = try? await repository.downloadAsset(path: path),
+                    let texture = try? await SpatialImageAsset.loadTexture(data)
+                else { continue }
+                loaded[path] = texture
+            }
+        }
+        guard !Task.isCancelled else { return }
+        textures = loaded
+    }
 
     /// Writes the files to a temporary folder and opens the share sheet. USDZ includes the pinned photos as
     /// textures (from the phone's copy, downloaded if needed); a photo that can't be loaded is left out.
@@ -123,16 +145,16 @@ private struct ShareSheet: UIViewControllerRepresentable {
 
 private struct RoomModelContainer: UIViewRepresentable {
     let model: RoomModel
-    let repository: DataRepository?
+    let textures: [String: TextureResource]
     @Binding var scene: RoomModelScene?
 
     func makeUIView(context: Context) -> ARView {
-        let built = RoomModelScene(model: model, repository: repository)
+        let built = RoomModelScene(model: model, textures: textures)
         DispatchQueue.main.async { scene = built }
         return built.view
     }
     func updateUIView(_ view: ARView, context: Context) {
-        scene?.update(model)
+        scene?.update(model, textures: textures)
     }
 }
 
@@ -143,12 +165,11 @@ private struct RoomModelContainer: UIViewRepresentable {
     private let content = AnchorEntity(world: .zero)
     private var model: RoomModel
     private var orbit: OrbitCamera
-    private let repository: DataRepository?
-    private var imageLoading: Task<Void, Never>?
+    private var textures: [String: TextureResource]
 
-    init(model: RoomModel, repository: DataRepository?) {
+    init(model: RoomModel, textures: [String: TextureResource] = [:]) {
         self.model = model
-        self.repository = repository
+        self.textures = textures
         orbit = OrbitCamera(framing: model.bounds ?? RoomModel.Bounds(lower: .zero, upper: .zero))
         super.init()
         let cameraAnchor = AnchorEntity(world: .zero)
@@ -164,9 +185,11 @@ private struct RoomModelContainer: UIViewRepresentable {
         }
     }
 
-    func update(_ new: RoomModel) {
-        guard new != model else { return }
+    func update(_ new: RoomModel, textures newTextures: [String: TextureResource]? = nil) {
+        let texturesChanged = newTextures.map { Set($0.keys) != Set(textures.keys) } ?? false
+        guard new != model || texturesChanged else { return }
         model = new
+        if let newTextures { textures = newTextures }
         build()
     }
 
@@ -187,7 +210,9 @@ private struct RoomModelContainer: UIViewRepresentable {
         add(model.edges, color: .systemGray, opacity: 1)
         // The same colour as drawings in AR.
         add(model.drawings, color: .systemCyan, opacity: 1)
-        loadImages()
+        for image in model.images {
+            if let texture = textures[image.path] { addImage(texture, image) }
+        }
     }
 
     private func add(_ mesh: TriangleMesh, color base: UIColor, opacity: Float) {
@@ -199,21 +224,6 @@ private struct RoomModelContainer: UIViewRepresentable {
         var material = UnlitMaterial(color: color(base))
         if opacity < 1 { material.blending = .transparent(opacity: .init(floatLiteral: opacity)) }
         content.addChild(ModelEntity(mesh: resource, materials: [material]))
-    }
-
-    /// Photos are files on the phone (or downloaded once); until one loads, its frame shows where it is.
-    private func loadImages() {
-        imageLoading?.cancel()
-        guard let repository, !model.images.isEmpty else { return }
-        let images = model.images
-        imageLoading = Task { [weak self] in
-            for image in images {
-                guard let data = try? await repository.downloadAsset(path: image.path),
-                    let texture = try? await SpatialImageAsset.loadTexture(data), !Task.isCancelled
-                else { continue }
-                self?.addImage(texture, image)
-            }
-        }
     }
 
     /// A double-sided textured quad, like the AR screen draws pinned photos.

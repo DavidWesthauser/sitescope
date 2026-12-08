@@ -162,11 +162,11 @@ struct ARScreen: View {
         .confirmationDialog(
             mode == .mapping
                 ? "Leave this unsaved scan?"
-                : (ar.draft.isEmpty
-                    ? "Close AR? Saved drawings will be kept." : "Discard unsaved drawing and close AR?"),
+                : "Discard unsaved drawing and close AR?",
             isPresented: $closing, titleVisibility: .visible
         ) {
-            Button("Close AR", role: ar.draft.isEmpty && mode != .mapping ? nil : .destructive) { dismiss() }
+            // Only shown while something unsaved would be lost (`requestClose`).
+            Button(mode == .mapping ? "Discard Scan" : "Discard and Close", role: .destructive) { dismiss() }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.png, .jpeg]) { result in
             do {
@@ -225,6 +225,10 @@ struct ARScreen: View {
             Button("Cancel", role: .cancel) {}
         }
     }
+    /// Closes right away when nothing would be lost; asks first while a scan or a drawing is unsaved.
+    private func requestClose() {
+        if mode != .mapping && ar.draft.isEmpty && replacing == nil { dismiss() } else { closing = true }
+    }
     private var drawingTitle: String {
         switch ar.selected?.kind {
         case .area: return "Marked Area"
@@ -274,7 +278,15 @@ struct ARScreen: View {
             }.ignoresSafeArea().allowsHitTesting(false)
             VStack(spacing: 12) {
                 HStack {
-                    Button("Cancel") { closing = true }.frame(minWidth: 44, minHeight: 44).accessibilityLabel("Close")
+                    Button {
+                        requestClose()
+                    } label: {
+                        Text("Cancel").padding(.horizontal, 14).frame(minHeight: 36)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityHint("Leaves the scan without saving it.")
+                    .accessibilityIdentifier("scan.cancel")
                     Spacer()
                     Button {
                         saveRoom()
@@ -378,14 +390,19 @@ struct ARScreen: View {
     }
     // MARK: Drawing and walkthrough controls
 
-    /// Close, the room name and a menu with everything that is rarely needed, like Apple's Markup.
+    /// Done (back to the room), the room name and a menu with everything that is rarely needed, like Markup.
     private var topBar: some View {
         HStack(spacing: 8) {
             Button {
-                closing = true
+                requestClose()
             } label: {
-                Image(systemName: "xmark").font(.title3.weight(.semibold)).frame(minWidth: 44, minHeight: 44)
-            }.accessibilityLabel("Close")
+                Text("Done").font(.body.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 36)
+                    .background(.tint.opacity(0.25), in: Capsule())
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Closes AR and goes back to the room.")
+            .accessibilityIdentifier("ar.done")
             Text(room.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
             Menu {

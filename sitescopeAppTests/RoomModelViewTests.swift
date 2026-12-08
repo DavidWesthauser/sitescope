@@ -16,7 +16,7 @@
             XCTAssertFalse(model.floors.isEmpty)
             XCTAssertFalse(model.walls.isEmpty)
             XCTAssertFalse(model.drawings.isEmpty)
-            let scene = RoomModelScene(model: model, repository: nil)
+            let scene = RoomModelScene(model: model)
             scene.view.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
             let content = try XCTUnwrap(Array(scene.view.scene.anchors).last)
             XCTAssertEqual(content.children.count, 4, "Floors, walls, edges and drawings")
@@ -24,7 +24,7 @@
         }
 
         func testResetReturnsTheCameraToTheStartAfterRedraws() throws {
-            let scene = RoomModelScene(model: fixture, repository: nil)
+            let scene = RoomModelScene(model: fixture)
             let camera = try XCTUnwrap(scene.view.scene.anchors.first?.children.first)
             let start = camera.position(relativeTo: nil)
             scene.update(RoomModel(surfaces: RoomModelFixture.room.surfaces ?? [], drawings: []))

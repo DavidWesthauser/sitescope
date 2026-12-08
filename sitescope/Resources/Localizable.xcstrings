@@ -1023,26 +1023,6 @@
         }
       }
     },
-    "Close AR" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AR schließen"
-          }
-        }
-      }
-    },
-    "Close AR? Saved drawings will be kept." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AR schließen? Gespeicherte Zeichnungen bleiben erhalten."
-          }
-        }
-      }
-    },
     "Comments" : {
       "localizations" : {
         "de" : {
@@ -5158,6 +5138,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deine Projekte bleiben für die nächste Anmeldung auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "Loading photos…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos werden geladen …"
+          }
+        }
+      }
+    },
+    "Closes AR and goes back to the room." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließt AR und kehrt zum Raum zurück."
+          }
+        }
+      }
+    },
+    "Leaves the scan without saving it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlässt den Scan, ohne ihn zu sichern."
+          }
+        }
+      }
+    },
+    "Discard Scan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan verwerfen"
+          }
+        }
+      }
+    },
+    "Discard and Close" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwerfen und schließen"
           }
         }
       }
