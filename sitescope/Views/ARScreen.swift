@@ -419,19 +419,7 @@ struct ARScreen: View {
                     .background(.ultraThinMaterial, in: Capsule()).frame(maxWidth: 320)
                     .accessibilityLabel(ar.guidance)
                     .animation(.easeInOut(duration: 0.2), value: scanCoachTitle)
-                    HStack(spacing: 6) {
-                        ForEach(0..<4, id: \.self) { heading in
-                            let progress = ar.scan.coverage.directionProgress[heading]
-                            GeometryReader { geometry in
-                                Capsule().fill(.white.opacity(0.25))
-                                    .overlay(alignment: .leading) {
-                                        Capsule().fill(.mint).frame(width: geometry.size.width * progress)
-                                            .animation(.linear(duration: 0.25), value: progress)
-                                    }
-                            }.frame(height: 4)
-                                .accessibilityLabel("View \(heading+1): \(progress >= 1 ? "recorded" : "pending")")
-                        }
-                    }.frame(maxWidth: 180).accessibilityElement(children: .combine)
+                    ScanDirectionCompass(coverage: ar.scan.coverage, yaw: ar.scan.cameraYaw)
                     if ar.scan.normalTracking && ar.scan.hasUsefulFeatures {
                         Text("Pause briefly at each view · \(min(ar.scan.coverage.positions.count,3))/3 positions")
                             .font(.caption).shadow(color: .black, radius: 2).multilineTextAlignment(.center)

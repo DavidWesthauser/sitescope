@@ -99,12 +99,10 @@ extension ARController {
     func beginStroke() { if !lockingView && tool == .line && !lineDraft.isDrawing { lineDraft.begin() } }
     func endStroke() {
         if tool == .line {
-            #if DEBUG
-                // Drags never report single misses; say once per stroke why a mesh stroke left nothing behind.
-                if lineDraft.isDrawing, (lineDraft.strokes.last?.count ?? 0) < 2, frozenFrame == nil, drawsOnMesh {
-                    error = "No mesh here yet. Move slowly so the LiDAR mesh can fill in, then draw again."
-                }
-            #endif
+            // Drags never report single misses; say once per stroke why a mesh stroke left nothing behind.
+            if lineDraft.isDrawing, (lineDraft.strokes.last?.count ?? 0) < 2, frozenFrame == nil, drawsOnMesh {
+                error = "No mesh here yet. Move slowly so the LiDAR mesh can fill in, then draw again."
+            }
             lineDraft.end()
             draft = lineDraft.points
             renderDraft()
@@ -131,13 +129,11 @@ extension ARController {
             )
         }
         guard let ray = rayAt(point) else { return }
-        #if DEBUG
-            // A locked view keeps today's plane: the live mesh can change after the snapshot was taken.
-            if tool == .line, frozenFrame == nil, drawsOnMesh {
-                captureMeshPoint(point, rayAt: rayAt, camera: camera, alignment: alignment)
-                return
-            }
-        #endif
+        // A locked view keeps today's plane: the live mesh can change after the snapshot was taken.
+        if tool == .line, frozenFrame == nil, drawsOnMesh {
+            captureMeshPoint(point, rayAt: rayAt, camera: camera, alignment: alignment)
+            return
+        }
         if drawingPlane == nil {
             guard let hit = hit(point) else {
                 if reportMiss { error = "No surface here yet. Scan another angle, or use measured-distance placement." }
@@ -388,46 +384,50 @@ extension ARController {
     }
 }
 
-#if DEBUG
-    /// Developer-only mesh drawing (T-021 trial). Freehand points land on the LiDAR scene mesh; the locked plane
-    /// still supplies the annotation's pose and tube orientation, so the saved format is unchanged.
-    extension ARController {
-        /// Mirrors the developer toggles onto the view. The mesh only gets collision shapes, which the mesh
-        /// raycast needs, while mesh drawing is switched on.
-        func applyDebugSettings() {
-            let settings = ARDebugSettings.shared
-            view.debugOptions = settings.debugOptions
-            view.environment.sceneUnderstanding.options = settings.drawsOnMesh ? [.collision] : []
+/// Scan visuals and mesh drawing. With the LiDAR mesh on (`ARScenePreferences`), freehand points land on the scene
+/// mesh; the locked plane still supplies the annotation's pose and tube orientation, so the saved format is unchanged.
+extension ARController {
+    /// Feature points and the mesh show while scanning only. The mesh gets collision shapes, which the mesh raycast
+    /// for drawing needs, whenever the session has one.
+    func applySceneOptions() {
+        var options: ARView.DebugOptions = []
+        if mode == .mapping {
+            if ARScenePreferences.featurePoints { options.insert(.showFeaturePoints) }
+            if sessionHasMesh { options.insert(.showSceneUnderstanding) }
         }
-        /// The toggle alone is not enough: the mesh only exists once a session was started with it.
-        var drawsOnMesh: Bool {
-            ARDebugSettings.shared.drawsOnMesh
-                && (view.session.configuration as? ARWorldTrackingConfiguration)?.sceneReconstruction.contains(.mesh)
-                    == true
-        }
-        private func meshSurface(_ ray: SpatialRay) -> (point: SIMD3<Float>, normal: SIMD3<Float>)? {
-            guard
-                let hit = view.scene.raycast(
-                    origin: ray.origin, direction: ray.direction, length: 5, query: .nearest, mask: .sceneUnderstanding
-                ).first
-            else { return nil }
-            return DrawingGeometry.surfacePoint(hit: hit.position, normal: hit.normal, viewer: ray.origin)
-        }
-        /// Points over a mesh hole are skipped instead of falling back to the plane, which would make the stroke
-        /// jump. The first point fixes the plane only where the mesh normal agrees with four neighbours 8 pt away.
-        func captureMeshPoint(
-            _ point: CGPoint, rayAt: (CGPoint) -> SpatialRay?, camera: ARCamera, alignment: Pose
-        ) {
-            guard let surface = rayAt(point).flatMap(meshSurface) else { return }
-            if drawingPlane == nil {
-                let neighbours = [CGPoint(x: -8, y: 0), CGPoint(x: 8, y: 0), CGPoint(x: 0, y: -8), CGPoint(x: 0, y: 8)]
-                    .compactMap { rayAt(CGPoint(x: point.x + $0.x, y: point.y + $0.y)).flatMap(meshSurface)?.normal }
-                guard let normal = DrawingGeometry.consistentNormal([surface.normal] + neighbours, minimumCount: 4)
-                else { return }
-                lockPlane(point: surface.point, normal: normal, camera: camera)
-                guard drawingPlane != nil else { return }
-            }
-            appendPoint(Point3((simd_inverse(alignment.matrix) * SIMD4(surface.point, 1)).xyz))
-        }
+        #if DEBUG
+            options.formUnion(ARDebugSettings.shared.debugOptions)
+        #endif
+        view.debugOptions = options
+        view.environment.sceneUnderstanding.options = sessionHasMesh ? [.collision] : []
     }
-#endif
+    /// The setting alone is not enough: the mesh only exists once a session was started with it.
+    var sessionHasMesh: Bool {
+        (view.session.configuration as? ARWorldTrackingConfiguration)?.sceneReconstruction.contains(.mesh) == true
+    }
+    var drawsOnMesh: Bool { sessionHasMesh }
+    private func meshSurface(_ ray: SpatialRay) -> (point: SIMD3<Float>, normal: SIMD3<Float>)? {
+        guard
+            let hit = view.scene.raycast(
+                origin: ray.origin, direction: ray.direction, length: 5, query: .nearest, mask: .sceneUnderstanding
+            ).first
+        else { return nil }
+        return DrawingGeometry.surfacePoint(hit: hit.position, normal: hit.normal, viewer: ray.origin)
+    }
+    /// Points over a mesh hole are skipped instead of falling back to the plane, which would make the stroke
+    /// jump. The first point fixes the plane only where the mesh normal agrees with four neighbours 8 pt away.
+    func captureMeshPoint(
+        _ point: CGPoint, rayAt: (CGPoint) -> SpatialRay?, camera: ARCamera, alignment: Pose
+    ) {
+        guard let surface = rayAt(point).flatMap(meshSurface) else { return }
+        if drawingPlane == nil {
+            let neighbours = [CGPoint(x: -8, y: 0), CGPoint(x: 8, y: 0), CGPoint(x: 0, y: -8), CGPoint(x: 0, y: 8)]
+                .compactMap { rayAt(CGPoint(x: point.x + $0.x, y: point.y + $0.y)).flatMap(meshSurface)?.normal }
+            guard let normal = DrawingGeometry.consistentNormal([surface.normal] + neighbours, minimumCount: 4)
+            else { return }
+            lockPlane(point: surface.point, normal: normal, camera: camera)
+            guard drawingPlane != nil else { return }
+        }
+        appendPoint(Point3((simd_inverse(alignment.matrix) * SIMD4(surface.point, 1)).xyz))
+    }
+}

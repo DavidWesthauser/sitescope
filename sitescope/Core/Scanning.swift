@@ -78,6 +78,22 @@ public struct ScanCoverage: Equatable, Sendable {
         }
     }
 
+    /// The signed turn (radians, positive = to the left) from a camera yaw to the middle of the nearest direction
+    /// not recorded yet, or nil once all four are. Yaw is `atan2(forward.x, forward.z)`, as in `observe`, so the
+    /// four directions are the 90-degree sectors starting at -π.
+    public func turnToMissingDirection(fromYaw yaw: Float) -> Float? {
+        guard yaw.isFinite else { return nil }
+        let quarter = Float.pi / 2
+        return (0..<4).filter { !headings.contains($0) }
+            .map { heading -> Float in
+                let centre = (Float(heading) + 0.5) * quarter - .pi
+                var turn = (centre - yaw).truncatingRemainder(dividingBy: 2 * .pi)
+                if turn > .pi { turn -= 2 * .pi } else if turn < -.pi { turn += 2 * .pi }
+                return turn
+            }
+            .min { abs($0) < abs($1) }
+    }
+
     /// Only a continuous reliable pause qualifies a view. Tracking loss preserves completed views.
     /// A forward vector under 0.3 m horizontal length (camera pointing near up or down) has no usable heading.
     public mutating func observe(position: SIMD3<Float>, forward: SIMD3<Float>, reliable: Bool, at time: TimeInterval) {

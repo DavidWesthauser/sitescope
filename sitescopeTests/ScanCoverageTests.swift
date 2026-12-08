@@ -162,4 +162,30 @@ final class ScanCoverageTests: XCTestCase {
         coverage.observe(position: SIMD3(-0.3, 0, 0), forward: forward, reliable: true, at: 0.8)
         XCTAssertEqual(coverage.positions.count, 1)
     }
+
+    func testTurnPointsToTheNearestMissingDirection() throws {
+        var coverage = ScanCoverage()
+        // Nothing recorded: the nearest direction middle is 45 degrees away.
+        XCTAssertEqual(abs(try XCTUnwrap(coverage.turnToMissingDirection(fromYaw: 0))), .pi / 4, accuracy: 0.0001)
+        // Facing +z (yaw 0) records the sector [0, π/2); the nearest missing one is to the right, centred at -π/4.
+        pause(&coverage, at: 0)
+        XCTAssertEqual(coverage.headings, [2])
+        XCTAssertEqual(try XCTUnwrap(coverage.turnToMissingDirection(fromYaw: 0)), -.pi / 4, accuracy: 0.0001)
+        // Turns wrap around: from just below π the missing sector centred at 3π/4 is a small left turn back.
+        XCTAssertEqual(
+            try XCTUnwrap(coverage.turnToMissingDirection(fromYaw: .pi - 0.1)), 3 * .pi / 4 - (.pi - 0.1),
+            accuracy: 0.0001)
+        XCTAssertNil(coverage.turnToMissingDirection(fromYaw: .nan))
+    }
+
+    func testNoTurnOnceEveryDirectionIsRecorded() {
+        var coverage = ScanCoverage()
+        for i in 0..<4 {
+            let angle = Float(i) * .pi / 2 + 0.2
+            pause(
+                &coverage, position: SIMD3(Float(i) * 0.6, 0, 0), forward: SIMD3(sin(angle), 0, cos(angle)),
+                at: Double(i) * 2)
+        }
+        XCTAssertNil(coverage.turnToMissingDirection(fromYaw: 1))
+    }
 }

@@ -51,7 +51,8 @@ struct FrozenDrawingFrame {
     /// Session is configured by hand in `reset`/`resume`, so each run explicitly chooses fresh or saved-map tracking.
     let view = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
     var room: Room
-    @Published var mode: ARMode
+    /// Feature points and the mesh are scan visuals, so they change with the mode.
+    @Published var mode: ARMode { didSet { applySceneOptions() } }
     /// True after Finish turns a fresh scan into drawing: alignment comes from this scan, not from recognizing a saved one.
     @Published var scannedThisSession = false
     @Published var scan = ScanProgress()
@@ -117,9 +118,9 @@ struct FrozenDrawingFrame {
         view.addGestureRecognizer(tap)
         tapRecognizer = tap
         view.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragged(_:))))
+        applySceneOptions()
         #if DEBUG
-            applyDebugSettings()
-            debugObserver = ARDebugSettings.shared.changed.sink { [weak self] in self?.applyDebugSettings() }
+            debugObserver = ARDebugSettings.shared.changed.sink { [weak self] in self?.applySceneOptions() }
         #endif
         memoryObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
@@ -198,11 +199,7 @@ struct FrozenDrawingFrame {
         config.initialWorldMap = map
         // No depth stream or environment probes: nothing reads them, and both cost GPU time every frame.
         config.environmentTexturing = .none
-        #if DEBUG
-            if ARDebugSettings.shared.sceneMesh && ARDebugSettings.shared.meshSupported {
-                config.sceneReconstruction = .mesh
-            }
-        #endif
+        if ARScenePreferences.lidarMesh { config.sceneReconstruction = .mesh }
         return config
     }
     /// Starts a session from scratch: tracking and anchors are dropped so the new origin is never mixed with the old one.
@@ -233,6 +230,7 @@ struct FrozenDrawingFrame {
         running = true
         interrupted = false
         view.session.run(config, options: [.resetTracking, .removeExistingAnchors])
+        applySceneOptions()
     }
     /// The sentinel anchor marks this room's origin; a saved map is only accepted if it still contains it.
     func startMapping() {
