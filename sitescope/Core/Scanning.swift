@@ -44,8 +44,10 @@ public struct ScanChecklist: Equatable, Sendable {
     public var floorProgress: Double = 0
     /// How much of the ceiling is captured, 0 to 1.
     public var ceilingProgress: Double = 0
-    /// Floor or ceiling, whichever is further.
-    public var levelProgress: Double { max(floorProgress, ceilingProgress) }
+    /// Swept walls end at the same height: the wall-ceiling edge was seen, which fixes the ceiling.
+    public var ceilingFromWalls = false
+    /// Floor or ceiling, whichever is further; the edge where walls meet the ceiling counts as a full ceiling.
+    public var levelProgress: Double { ceilingFromWalls ? 1 : max(floorProgress, ceilingProgress) }
     /// Share of the twelve sectors closed by walls, 0 to 1.
     public var wallCoverage: Double = 0
     /// Where to look next for the walls: a wall seen but not swept high enough, else the middle of the largest
@@ -68,6 +70,7 @@ public struct ScanChecklist: Equatable, Sendable {
     public init(surfaces: [SurfacePatch], center: SIMD3<Float>) {
         floorProgress = min(1, Double(RoomShell.floorArea(surfaces) / Self.floorArea))
         ceilingProgress = min(1, Double(RoomShell.ceilingArea(surfaces) / Self.floorArea))
+        ceilingFromWalls = RoomShell.edgeHeight(surfaces, top: true) != nil
         let segments = RoomShell.wallSegments(surfaces)
         let plan = SIMD2(center.x, center.z)
         var closed = Array(repeating: false, count: Self.sectors)

@@ -12,13 +12,17 @@ public enum RoomExport {
         let opacity: Float
     }
     static let floor = Look(name: "Floor", color: SIMD3(0.55, 0.55, 0.58), opacity: 0.75)
+    static let ceiling = Look(name: "Ceiling", color: SIMD3(0.85, 0.85, 0.87), opacity: 0.35)
     static let wall = Look(name: "Wall", color: SIMD3(0.72, 0.72, 0.75), opacity: 0.55)
     static let edge = Look(name: "Edge", color: SIMD3(0.35, 0.35, 0.38), opacity: 1)
     static let drawing = Look(name: "Drawing", color: SIMD3(0.2, 0.68, 0.9), opacity: 1)
 
     private static func parts(_ model: RoomModel) -> [(Look, TriangleMesh)] {
-        [(floor, model.floors), (wall, model.walls), (edge, model.edges), (drawing, model.drawings)]
-            .filter { !$0.1.isEmpty }
+        [
+            (floor, model.floors), (wall, model.walls), (ceiling, model.ceilings), (edge, model.edges),
+            (drawing, model.drawings),
+        ]
+        .filter { !$0.1.isEmpty }
     }
 
     /// The four corners of a pinned photo in room coordinates, counter-clockwise from bottom left, slightly in

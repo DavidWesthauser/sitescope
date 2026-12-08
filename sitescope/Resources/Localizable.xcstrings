@@ -5530,16 +5530,6 @@
         }
       }
     },
-    "Turn to the orange marker: there is no wall there yet. Sweep slowly along its edge at the floor or at the ceiling, then over its height and into the corners. Edges, sockets and pictures make a plain wall findable." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dreh dich zur orangen Markierung: dort fehlt noch eine Wand. Schwenke langsam an ihrer Kante zum Boden oder zur Decke entlang, dann über die Höhe und in die Ecken. Kanten, Steckdosen und Bilder machen eine glatte Wand auffindbar."
-          }
-        }
-      }
-    },
     "Turn to the orange marker: there is no wall there yet. Sweep slowly along where it meets the floor, then up to the ceiling and into the corners. Edges, sockets and pictures make a plain wall findable." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6329,6 +6319,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ nicht hochgeladen"
+          }
+        }
+      }
+    },
+    "Turn to the orange marker: there is no wall there yet. Sweep slowly over its height, up into the edge with the ceiling – that edge also gives the ceiling height – and into the corners. Edges, sockets and pictures make a plain wall findable." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreh dich zur orangen Markierung: dort fehlt noch eine Wand. Schwenke langsam über ihre Höhe bis in die Kante zur Decke – diese Kante liefert auch die Deckenhöhe – und in die Ecken. Kanten, Steckdosen und Bilder machen eine glatte Wand auffindbar."
           }
         }
       }

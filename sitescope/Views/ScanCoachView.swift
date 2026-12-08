@@ -120,7 +120,7 @@ struct ScanCoachView: View {
             case .walls:
                 return progress.checklist.target?.kind == .sweepUp
                     ? "Turn to the orange marker. Only a strip of this wall was seen: sweep slowly over its whole height, from the floor up or from the ceiling down, until it turns green."
-                    : "Turn to the orange marker: there is no wall there yet. Sweep slowly along its edge at the floor or at the ceiling, then over its height and into the corners. Edges, sockets and pictures make a plain wall findable."
+                    : "Turn to the orange marker: there is no wall there yet. Sweep slowly over its height, up into the edge with the ceiling – that edge also gives the ceiling height – and into the corners. Edges, sockets and pictures make a plain wall findable."
             case .positions:
                 return
                     "Walk at least half a metre, for example to another corner of the room, and stop there for a moment."

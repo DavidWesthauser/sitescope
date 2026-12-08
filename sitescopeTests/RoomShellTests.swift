@@ -176,4 +176,22 @@ final class ScanChecklistTests: XCTestCase {
         XCTAssertEqual(target.kind, .sweepUp)
         XCTAssertEqual(target.point.z, -2, accuracy: 0.01)
     }
+
+    func testWallsEndingTogetherGiveTheCeilingAndFloor() throws {
+        // North and east walls, both seen from 0 to 2 m: their shared top is the wall-ceiling edge.
+        let walls = [try room()[0], try room()[2]]
+        let list = ScanChecklist(surfaces: walls, center: SIMD3(0, 1.4, 0))
+        XCTAssertTrue(list.ceilingFromWalls)
+        XCTAssertTrue(list.floor, "The ceiling edge is the height reference")
+        XCTAssertEqual(RoomShell.edgeHeight(walls, top: true) ?? 0, 2, accuracy: 0.001)
+        // One wall alone isn't trusted.
+        XCTAssertNil(RoomShell.edgeHeight([try room()[0]], top: true))
+        // Cleaned: floor from the shared bottoms, a faint ceiling over the outline at 2 m.
+        let cleaned = RoomShell.clean(walls)
+        let ceiling = try XCTUnwrap(cleaned.first(where: \.isCeiling))
+        XCTAssertEqual(RoomShell.level(of: ceiling), 2, accuracy: 0.001)
+        XCTAssertTrue(cleaned.contains { !$0.vertical && !$0.isCeiling && abs(RoomShell.level(of: $0)) < 0.001 })
+        let model = RoomModel(surfaces: cleaned, drawings: [])
+        XCTAssertFalse(model.ceilings.isEmpty)
+    }
 }

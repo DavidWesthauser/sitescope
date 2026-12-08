@@ -9,6 +9,8 @@ public struct RoomModel: Equatable, Sendable {
     public var walls = TriangleMesh()
     /// Floors, tables and other horizontal surfaces.
     public var floors = TriangleMesh()
+    /// Ceilings, drawn faint so the room stays visible from above.
+    public var ceilings = TriangleMesh()
     /// The outline of every surface, so overlapping surfaces stay readable.
     public var edges = TriangleMesh()
     /// Lines, areas and the frames of images.
@@ -45,7 +47,13 @@ public struct RoomModel: Equatable, Sendable {
     public init(surfaces: [SurfacePatch], drawings: [Annotation]) {
         for patch in surfaces {
             guard let fill = Self.fill(patch) else { continue }
-            if patch.vertical { walls.append(fill) } else { floors.append(fill) }
+            if patch.vertical {
+                walls.append(fill)
+            } else if patch.isCeiling {
+                ceilings.append(fill)
+            } else {
+                floors.append(fill)
+            }
             let normal = patch.pose.matrix.columns.1.xyz
             if let outline = TubeMesh.path(Self.closed(patch.worldVertices), normal: normal, radius: Self.edgeRadius) {
                 edges.append(outline)

@@ -29,15 +29,24 @@ public enum RoomShell {
     /// The cleaned surfaces, or the input unchanged when no floor was found (nothing to stand the walls on).
     public static func clean(_ surfaces: [SurfacePatch]) -> [SurfacePatch] {
         let horizontal = surfaces.filter { !$0.vertical && !$0.isCeiling }
-        let measuredCeiling = ceilingHeight(surfaces)
-        // Without a floor (a bed in the way), the floor is estimated from the ceiling.
-        guard let floorY = floorHeight(horizontal) ?? measuredCeiling.map({ $0 - 2.5 }) else { return surfaces }
+        // The ceiling: a scanned ceiling surface, else where swept walls end together (the wall-ceiling edge).
+        let measuredCeiling = ceilingHeight(surfaces) ?? edgeHeight(surfaces, top: true)
+        // Without a floor (a bed in the way): where the walls start together, else 2.5 m below the ceiling.
+        guard
+            let floorY = floorHeight(horizontal) ?? edgeHeight(surfaces, top: false)
+                ?? measuredCeiling.map({ $0 - 2.5 })
+        else { return surfaces }
         var walls = mergeWalls(surfaces.filter(\.vertical).compactMap(wall))
         walls.removeAll { $0.width < minimumWallWidth }
         let tops = walls.map(\.top).sorted()
-        let observedTop =
-            measuredCeiling ?? (tops.isEmpty ? floorY + 2.5 : tops[min(tops.count - 1, tops.count * 9 / 10)])
-        let ceiling = floorY + min(max(observedTop - floorY, ceilingRange.lowerBound), ceilingRange.upperBound)
+        // A measured ceiling is used as is; a guessed one stays within normal room heights.
+        let ceiling: Float
+        if let measuredCeiling, measuredCeiling - floorY >= 1.5 {
+            ceiling = measuredCeiling
+        } else {
+            let observedTop = tops.isEmpty ? floorY + 2.5 : tops[min(tops.count - 1, tops.count * 9 / 10)]
+            ceiling = floorY + min(max(observedTop - floorY, ceilingRange.lowerBound), ceilingRange.upperBound)
+        }
 
         var result: [SurfacePatch] = []
         var footprint: [SIMD2<Float>] = []
@@ -67,6 +76,14 @@ public enum RoomShell {
             if let floor = patch(hull.map { SIMD3($0.x, floorY, $0.y) }, pose: pose, vertical: false) {
                 result.insert(floor, at: 0)
             }
+            // The ceiling over the same outline, when its height is known.
+            if measuredCeiling != nil {
+                pose.columns.3 = SIMD4(0, ceiling, 0, 1)
+                if var top = patch(hull.map { SIMD3($0.x, ceiling, $0.y) }, pose: pose, vertical: false) {
+                    top.ceiling = true
+                    result.append(top)
+                }
+            }
         }
         // Tables, beds and shelves: raised, below the ceiling.
         result += horizontal.filter {
@@ -93,6 +110,17 @@ public enum RoomShell {
             let b = base + wall.along * wall.upper
             return WallSegment(start: SIMD2(a.x, a.z), end: SIMD2(b.x, b.z), bottom: wall.bottom, top: wall.top)
         }
+    }
+    /// Where swept walls end together: their tops (`top`) or bottoms, when at least two walls seen 1.2 m high or
+    /// more agree within 15 cm. One wall alone isn't trusted: without LiDAR, ARKit can overshoot a plane's edge.
+    public static func edgeHeight(_ surfaces: [SurfacePatch], top: Bool) -> Float? {
+        let edges = wallSegments(surfaces).filter { $0.height >= 1.2 && $0.width >= 0.4 }
+            .map { top ? $0.top : $0.bottom }.sorted()
+        guard edges.count >= 2 else { return nil }
+        let median = edges[edges.count / 2]
+        let agreeing = edges.filter { abs($0 - median) <= 0.15 }
+        guard agreeing.count >= 2 else { return nil }
+        return agreeing.reduce(0, +) / Float(agreeing.count)
     }
     /// The height of the ceiling: the largest ceiling surface's level, nil when none was seen.
     public static func ceilingHeight(_ surfaces: [SurfacePatch]) -> Float? {
