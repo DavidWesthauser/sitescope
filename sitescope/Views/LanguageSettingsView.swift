@@ -1,44 +1,48 @@
 import SwiftUI
 
-/// The languages sitescope speaks and the one in use, with the way to change it in Settings (Apple's per-app
-/// language). All state comes from `LanguageSettingsModel`.
+/// Choose the app's language, or follow the iPhone. The choice applies at once. All state and actions are in
+/// `LanguageSettingsModel`; this view only shows them.
 struct LanguageSettingsView: View {
     @State private var model = LanguageSettingsModel()
 
     var body: some View {
         Form {
             Section {
+                row(
+                    title: Text("iPhone Language"),
+                    subtitle: model.selection == nil ? model.current.map { Text(verbatim: $0.nativeName) } : nil,
+                    selected: model.selection == nil
+                ) { model.select(nil) }
+                .accessibilityIdentifier("language.system")
                 ForEach(model.languages) { language in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: language.nativeName)
-                            if let name = model.localizedName(of: language) {
-                                Text(verbatim: name).font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        }
-                        Spacer()
-                        if language == model.current {
-                            Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityHidden(true)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(language == model.current ? .isSelected : [])
+                    row(
+                        title: Text(verbatim: language.nativeName),
+                        subtitle: model.localizedName(of: language).map { Text(verbatim: $0) },
+                        selected: model.selection == language.code
+                    ) { model.select(language.code) }
+                    .accessibilityIdentifier("language.\(language.code)")
                 }
-            } header: {
-                Text("App Language")
             } footer: {
-                Text(
-                    "sitescope uses the language set for it in Settings, or your iPhone’s language. Changing it restarts the app; nothing is lost."
-                )
-            }
-            if model.canChange {
-                Section {
-                    Button("Change in Settings", systemImage: "gear") { model.openSettings() }
-                        .accessibilityIdentifier("language.openSettings")
-                }
+                Text("The app switches right away. Dates and system texts follow the next time sitescope opens.")
             }
         }
         .navigationTitle("Language")
+    }
+
+    private func row(title: Text, subtitle: Text?, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    title.foregroundStyle(.primary)
+                    if let subtitle { subtitle.font(.subheadline).foregroundStyle(.secondary) }
+                }
+                Spacer()
+                if selected { Image(systemName: "checkmark").foregroundStyle(.tint).fontWeight(.semibold) }
+            }
+            .contentShape(Rectangle())
+            .frame(minHeight: 44)
+        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

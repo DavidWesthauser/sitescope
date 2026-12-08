@@ -145,7 +145,26 @@ extension ARController {
         guard let sessionPlane = try? Pose(alignment.matrix * drawingPlane.matrix),
             let position = DrawingGeometry.intersection(ray, plane: sessionPlane)
         else { return }
-        appendPoint(Point3((simd_inverse(alignment.matrix) * SIMD4(position, 1)).xyz))
+        let roomPoint = (simd_inverse(alignment.matrix) * SIMD4(position, 1)).xyz
+        // The plane is endless; only points on the detected wall or floor it came from count.
+        guard DrawingGeometry.isOnSurface(roomPoint, plane: drawingPlane, surfaces: knownSurfaces(alignment)) else {
+            if reportMiss && tool != .line {
+                error = "That’s off the surface. Place it on the detected wall or floor."
+            }
+            return
+        }
+        appendPoint(Point3(roomPoint))
+    }
+    /// The surfaces of the saved scan plus the ones detected in this session, in room coordinates.
+    private func knownSurfaces(_ alignment: Pose) -> [SurfacePatch] {
+        let roomFromSession = simd_inverse(alignment.matrix)
+        let live = detectedSurfaces.values.compactMap { patch -> SurfacePatch? in
+            guard let pose = try? Pose(roomFromSession * patch.pose.matrix) else { return nil }
+            var moved = patch
+            moved.pose = pose
+            return moved
+        }
+        return (room.surfaces ?? []) + live
     }
     /// Stores the drawing plane in room coordinates (inverse(sessionFromRoom) × session plane), so it stays fixed
     /// to the room when ARKit re-aligns the session.
@@ -316,6 +335,7 @@ extension ARController {
         if frozenFrame == nil { drawingPlane = nil }
         if let preview { view.scene.removeAnchor(preview) }
         preview = nil
+        imageQuarterTurns = 0
     }
     /// Stores points relative to the first draft point in the drawing plane's frame, so the annotation moves with
     /// its surface rather than with the session origin. Throws unless the room is aligned and the shape validates.
@@ -325,6 +345,8 @@ extension ARController {
         }
         var matrix = drawingPlane?.matrix ?? matrix_identity_float4x4
         matrix.columns.3 = SIMD4(first.vector, 1)
+        // A photo keeps its turn in the pose; its points are just the centre, so they don't change.
+        if kind == .image { matrix = matrix * imageRotation }
         let inverse = simd_inverse(matrix)
         let paths =
             kind == .line
@@ -387,14 +409,15 @@ extension ARController {
 /// Scan visuals and mesh drawing. With the LiDAR mesh on (`ARScenePreferences`), freehand points land on the scene
 /// mesh; the locked plane still supplies the annotation's pose and tube orientation, so the saved format is unchanged.
 extension ARController {
-    /// Feature points and the mesh show while scanning only. The mesh gets collision shapes, which the mesh raycast
-    /// for drawing needs, whenever the session has one.
+    /// Feature points show while scanning and recognizing, the mesh while scanning. The mesh gets collision shapes,
+    /// which the mesh raycast for drawing needs, whenever the session has one.
     func applySceneOptions() {
         var options: ARView.DebugOptions = []
-        if mode == .mapping {
-            if ARScenePreferences.featurePoints { options.insert(.showFeaturePoints) }
-            if sessionHasMesh { options.insert(.showSceneUnderstanding) }
+        // Feature points while scanning and while searching for the room: recognition matches the same points.
+        if ARScenePreferences.featurePoints && (mode == .mapping || localization.state != .aligned) {
+            options.insert(.showFeaturePoints)
         }
+        if mode == .mapping && sessionHasMesh { options.insert(.showSceneUnderstanding) }
         #if DEBUG
             options.formUnion(ARDebugSettings.shared.debugOptions)
         #endif

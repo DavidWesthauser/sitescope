@@ -1,19 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "–" : {
-      "shouldTranslate" : false
-    },
-    "“%@” not uploaded" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ nicht hochgeladen"
-          }
-        }
-      }
-    },
     "%@ %lld" : {
       "localizations" : {
         "en" : {
@@ -77,6 +64,16 @@
         }
       }
     },
+    "%@ m" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ m"
+          }
+        }
+      }
+    },
     "%lld" : {
       "shouldTranslate" : false
     },
@@ -134,6 +131,7 @@
       }
     },
     "%lld of 4 directions recorded. %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -156,16 +154,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Räume"
-          }
-        }
-      }
-    },
-    "1 · Find detail" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 · Details suchen"
           }
         }
       }
@@ -224,6 +212,16 @@
         }
       }
     },
+    "1 · Find detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 · Details suchen"
+          }
+        }
+      }
+    },
     "2 · Move gently" : {
       "localizations" : {
         "de" : {
@@ -244,22 +242,22 @@
         }
       }
     },
-    "3D model of “%@”" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3D-Modell von „%@“"
-          }
-        }
-      }
-    },
     "3D Model with Photos (USDZ)" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "3D-Modell mit Fotos (USDZ)"
+          }
+        }
+      }
+    },
+    "3D model of “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D-Modell von „%@“"
           }
         }
       }
@@ -381,6 +379,70 @@
         }
       }
     },
+    "AR Not Available" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AR nicht verfügbar"
+          }
+        }
+      }
+    },
+    "AR guidance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AR-Hinweis"
+          }
+        }
+      }
+    },
+    "AR interrupted. Recover alignment after returning." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AR unterbrochen. Stelle die Ausrichtung nach der Rückkehr wieder her."
+          }
+        }
+      }
+    },
+    "AR isn’t available on this device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AR ist auf diesem Gerät nicht verfügbar"
+          }
+        }
+      }
+    },
+    "AR unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AR nicht verfügbar"
+          }
+        }
+      }
+    },
+    "ARKit could not produce a map." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ARKit konnte keine Karte erstellen."
+          }
+        }
+      }
+    },
     "About" : {
       "localizations" : {
         "de" : {
@@ -417,16 +479,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hinzufügen"
-          }
-        }
-      }
-    },
-    "Add a Comment" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kommentar schreiben"
           }
         }
       }
@@ -501,8 +553,38 @@
         }
       }
     },
-    "Add the Supabase URL and publishable key to Secrets.xcconfig and build again." : {
+    "Add a Comment" : {
       "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommentar schreiben"
+          }
+        }
+      }
+    },
+    "Add a comment…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommentar hinzufügen …"
+          }
+        }
+      }
+    },
+    "Add a reply…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort hinzufügen …"
+          }
+        }
+      }
+    },
+    "Add the Supabase URL and publishable key to Secrets.xcconfig and build again." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -575,6 +657,7 @@
       }
     },
     "All four directions recorded" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -606,7 +689,6 @@
       }
     },
     "Anchor origins" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -617,6 +699,7 @@
       }
     },
     "App Language" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -636,59 +719,6 @@
         }
       }
     },
-    "AR guidance" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AR-Hinweis"
-          }
-        }
-      }
-    },
-    "AR interrupted. Recover alignment after returning." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AR unterbrochen. Stelle die Ausrichtung nach der Rückkehr wieder her."
-          }
-        }
-      }
-    },
-    "AR isn’t available on this device" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AR ist auf diesem Gerät nicht verfügbar"
-          }
-        }
-      }
-    },
-    "AR Not Available" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AR nicht verfügbar"
-          }
-        }
-      }
-    },
-    "AR unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AR nicht verfügbar"
-          }
-        }
-      }
-    },
     "Area" : {
       "localizations" : {
         "de" : {
@@ -699,23 +729,22 @@
         }
       }
     },
-    "ARKit could not produce a map." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ARKit konnte keine Karte erstellen."
-          }
-        }
-      }
-    },
     "Arrow" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pfeil"
+          }
+        }
+      }
+    },
+    "As Scanned" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie gescannt"
           }
         }
       }
@@ -752,17 +781,6 @@
         }
       }
     },
-    "Can add and edit rooms, scans and drawings." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kann Räume, Scans und Zeichnungen hinzufügen und bearbeiten."
-          }
-        }
-      }
-    },
     "Can Do" : {
       "localizations" : {
         "de" : {
@@ -784,6 +802,17 @@
         }
       }
     },
+    "Can add and edit rooms, scans and drawings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kann Räume, Scans und Zeichnungen hinzufügen und bearbeiten."
+          }
+        }
+      }
+    },
     "Can view everything, but not change it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -791,17 +820,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kann alles sehen, aber nichts ändern."
-          }
-        }
-      }
-    },
-    "Can’t be stored online yet." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kann noch nicht online gespeichert werden."
           }
         }
       }
@@ -837,6 +855,17 @@
         }
       }
     },
+    "Can’t be stored online yet." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kann noch nicht online gespeichert werden."
+          }
+        }
+      }
+    },
     "Capture a point after aligning the room." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -859,6 +888,7 @@
       }
     },
     "Change in Settings" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -930,6 +960,16 @@
         }
       }
     },
+    "Check Your Email" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe deine E-Mails"
+          }
+        }
+      }
+    },
     "Check the image, its size and position on the surface." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -941,16 +981,6 @@
         }
       }
     },
-    "Check Your Email" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prüfe deine E-Mails"
-          }
-        }
-      }
-    },
     "Check your email to confirm your account, then sign in." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -958,17 +988,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bestätige deinen Account über die E-Mail und melde dich dann an."
-          }
-        }
-      }
-    },
-    "Choose a photo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wähle ein Foto"
           }
         }
       }
@@ -989,6 +1008,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Foto aus Dateien wählen"
+          }
+        }
+      }
+    },
+    "Choose a photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle ein Foto"
+          }
+        }
+      }
+    },
+    "Cleaned Up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereinigt"
           }
         }
       }
@@ -1014,11 +1054,22 @@
       }
     },
     "Close" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schließen"
+          }
+        }
+      }
+    },
+    "Closes AR and goes back to the room." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließt AR und kehrt zum Raum zurück."
           }
         }
       }
@@ -1029,6 +1080,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kommentare"
+          }
+        }
+      }
+    },
+    "Comments Need a Connection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommentare brauchen eine Verbindung"
           }
         }
       }
@@ -1053,12 +1114,12 @@
         }
       }
     },
-    "Comments Need a Connection" : {
+    "Comments need a connection." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kommentare brauchen eine Verbindung"
+            "value" : "Kommentare brauchen eine Verbindung."
           }
         }
       }
@@ -1086,7 +1147,6 @@
       }
     },
     "Copy readout" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1158,16 +1218,6 @@
         }
       }
     },
-    "Create a project, or wait until someone shares one with you." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erstelle ein Projekt oder warte, bis jemand eines mit dir teilt."
-          }
-        }
-      }
-    },
     "Create Account" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1189,22 +1239,22 @@
         }
       }
     },
+    "Create a project, or wait until someone shares one with you." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle ein Projekt oder warte, bis jemand eines mit dir teilt."
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Löschen"
-          }
-        }
-      }
-    },
-    "Delete “%@”?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ löschen?"
           }
         }
       }
@@ -1272,6 +1322,16 @@
         }
       }
     },
+    "Delete “%@”?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ löschen?"
+          }
+        }
+      }
+    },
     "Deleting needs a connection." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1304,7 +1364,6 @@
       }
     },
     "Developer options" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1320,6 +1379,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Richtungen"
+          }
+        }
+      }
+    },
+    "Discard Scan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan verwerfen"
+          }
+        }
+      }
+    },
+    "Discard and Close" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwerfen und schließen"
           }
         }
       }
@@ -1663,6 +1742,16 @@
         }
       }
     },
+    "Good detail – hold still" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gute Details – ruhig halten"
+          }
+        }
+      }
+    },
     "Hand Over" : {
       "localizations" : {
         "de" : {
@@ -1911,6 +2000,16 @@
         }
       }
     },
+    "Keep Searching" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter suchen"
+          }
+        }
+      }
+    },
     "Keep drawing, or save" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1929,16 +2028,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bewege dich weiter ruhig, bis Flächen erkannt sind und das Tracking stabil ist."
-          }
-        }
-      }
-    },
-    "Keep Searching" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weiter suchen"
           }
         }
       }
@@ -1970,6 +2059,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diesen ungesicherten Scan verlassen?"
+          }
+        }
+      }
+    },
+    "Leaves the scan without saving it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlässt den Scan, ohne ihn zu sichern."
           }
         }
       }
@@ -2025,7 +2124,6 @@
       }
     },
     "Live readout" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2061,6 +2159,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Foto wird geladen"
+          }
+        }
+      }
+    },
+    "Loading photos…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos werden geladen …"
           }
         }
       }
@@ -2137,16 +2245,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In jede Richtung schauen"
-          }
-        }
-      }
-    },
-    "m" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "m"
           }
         }
       }
@@ -2229,6 +2327,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meter, gesichert beim Tippen auf „Fertig“. Leer lassen, wenn unbekannt."
+          }
+        }
+      }
+    },
+    "Model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modell"
           }
         }
       }
@@ -2392,6 +2500,56 @@
         }
       }
     },
+    "No Drawings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Zeichnungen"
+          }
+        }
+      }
+    },
+    "No LiDAR required" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein LiDAR nötig"
+          }
+        }
+      }
+    },
+    "No Other Members" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine weiteren Mitglieder"
+          }
+        }
+      }
+    },
+    "No Projects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Projekte"
+          }
+        }
+      }
+    },
+    "No Scan Yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch kein Scan"
+          }
+        }
+      }
+    },
     "No description" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2399,16 +2557,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Beschreibung"
-          }
-        }
-      }
-    },
-    "No Drawings" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Zeichnungen"
           }
         }
       }
@@ -2443,16 +2591,6 @@
         }
       }
     },
-    "No LiDAR required" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kein LiDAR nötig"
-          }
-        }
-      }
-    },
     "No mesh here yet. Move slowly so the LiDAR mesh can fill in, then draw again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2460,16 +2598,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hier gibt es noch kein Mesh. Bewege dich langsam, damit sich das LiDAR-Mesh füllt, und zeichne dann erneut."
-          }
-        }
-      }
-    },
-    "No Other Members" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine weiteren Mitglieder"
           }
         }
       }
@@ -2490,16 +2618,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kein Projekt passt zu „%@“. Zum Erstellen eines Projekts ist eine Verbindung nötig."
-          }
-        }
-      }
-    },
-    "No Projects" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Projekte"
           }
         }
       }
@@ -2531,16 +2649,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noch keine Räume."
-          }
-        }
-      }
-    },
-    "No Scan Yet" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noch kein Scan"
           }
         }
       }
@@ -2621,22 +2729,22 @@
         }
       }
     },
-    "Offline" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offline"
-          }
-        }
-      }
-    },
     "OK" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "Offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline"
           }
         }
       }
@@ -2724,7 +2832,6 @@
       }
     },
     "Performance" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2815,7 +2922,6 @@
       }
     },
     "Plane geometry" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3003,16 +3109,6 @@
         }
       }
     },
-    "Remove “%@”?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ entfernen?"
-          }
-        }
-      }
-    },
     "Remove Access" : {
       "localizations" : {
         "de" : {
@@ -3043,6 +3139,16 @@
         }
       }
     },
+    "Remove Voice Message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprachnachricht entfernen"
+          }
+        }
+      }
+    },
     "Remove the image?" : {
       "localizations" : {
         "de" : {
@@ -3053,12 +3159,12 @@
         }
       }
     },
-    "Remove Voice Message" : {
+    "Remove “%@”?" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sprachnachricht entfernen"
+            "value" : "„%@“ entfernen?"
           }
         }
       }
@@ -3107,7 +3213,6 @@
       }
     },
     "Render statistics" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3187,22 +3292,22 @@
         }
       }
     },
-    "Restart and discard this unsaved scan?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neu starten und diesen ungesicherten Scan verwerfen?"
-          }
-        }
-      }
-    },
     "Restart Recognition" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erkennung neu starten"
+          }
+        }
+      }
+    },
+    "Restart and discard this unsaved scan?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu starten und diesen ungesicherten Scan verwerfen?"
           }
         }
       }
@@ -3278,6 +3383,27 @@
         }
       }
     },
+    "Room Name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raumname"
+          }
+        }
+      }
+    },
+    "Room Not Available" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum nicht verfügbar"
+          }
+        }
+      }
+    },
     "Room anchor missing from map. Restart mapping." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3328,27 +3454,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raumkarte gesichert"
-          }
-        }
-      }
-    },
-    "Room Name" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raumname"
-          }
-        }
-      }
-    },
-    "Room Not Available" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raum nicht verfügbar"
           }
         }
       }
@@ -3438,12 +3543,12 @@
         }
       }
     },
-    "Save a viewpoint photo" : {
+    "Rotate Photo" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ansichtsfoto sichern"
+            "value" : "Foto drehen"
           }
         }
       }
@@ -3454,6 +3559,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeichnung sichern"
+          }
+        }
+      }
+    },
+    "Save a viewpoint photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansichtsfoto sichern"
           }
         }
       }
@@ -3521,12 +3636,22 @@
         }
       }
     },
-    "Scan “%@” on an iPhone to see it in 3D." : {
+    "Scan More Surfaces" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scanne „%@“ mit einem iPhone, um ihn in 3D zu sehen."
+            "value" : "Weitere Flächen scannen"
+          }
+        }
+      }
+    },
+    "Scan Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum scannen"
           }
         }
       }
@@ -3547,16 +3672,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scanne von mehreren Positionen in alle Richtungen und schau dann auf bereits erfasste Details zurück. Die Fortschrittsanzeigen leiten dich; sie garantieren keine vollständige Abdeckung."
-          }
-        }
-      }
-    },
-    "Scan More Surfaces" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weitere Flächen scannen"
           }
         }
       }
@@ -3613,16 +3728,6 @@
         }
       }
     },
-    "Scan Room" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raum scannen"
-          }
-        }
-      }
-    },
     "Scan the room before drawing in it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3644,12 +3749,32 @@
         }
       }
     },
+    "Scan “%@” on an iPhone to see it in 3D." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanne „%@“ mit einem iPhone, um ihn in 3D zu sehen."
+          }
+        }
+      }
+    },
     "Scanning" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scannen"
+          }
+        }
+      }
+    },
+    "Scanning Tips" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipps zum Scannen"
           }
         }
       }
@@ -3684,23 +3809,22 @@
         }
       }
     },
-    "Scanning Tips" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tipps zum Scannen"
-          }
-        }
-      }
-    },
     "Scene" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Szene"
+          }
+        }
+      }
+    },
+    "Search Projects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekte durchsuchen"
           }
         }
       }
@@ -3712,16 +3836,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Suche läuft weiter. Geh zu einem gescannten Bereich und schau auf bekannte Details."
-          }
-        }
-      }
-    },
-    "Search Projects" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Projekte durchsuchen"
           }
         }
       }
@@ -3820,16 +3934,6 @@
         }
       }
     },
-    "Sign in or create an account" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melde dich an oder erstelle einen Account"
-          }
-        }
-      }
-    },
     "Sign Out" : {
       "localizations" : {
         "de" : {
@@ -3846,6 +3950,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abmelden?"
+          }
+        }
+      }
+    },
+    "Sign in or create an account" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich an oder erstelle einen Account"
           }
         }
       }
@@ -3871,29 +3985,6 @@
         }
       }
     },
-    "sitescope" : {
-      "shouldTranslate" : false
-    },
-    "sitescope uses the camera and motion sensors to map visual details. Good lighting and overlapping viewpoints help it find the room again." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sitescope nutzt Kamera und Bewegungssensoren, um sichtbare Details zu erfassen. Gutes Licht und sich überlappende Blickwinkel helfen beim Wiederfinden des Raums."
-          }
-        }
-      }
-    },
-    "sitescope uses the language set for it in Settings, or your iPhone’s language. Changing it restarts the app; nothing is lost." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sitescope verwendet die dafür in den Einstellungen gewählte Sprache oder die Sprache deines iPhone. Ein Wechsel startet die App neu; nichts geht verloren."
-          }
-        }
-      }
-    },
     "Slow down and keep the phone steady. Fast turns and shaking blur the details used for tracking." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3912,6 +4003,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schau langsam erneut auf erfasste Details, damit ARKit die Raumkarte verbinden kann."
+          }
+        }
+      }
+    },
+    "Some detail – look at textured spots" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenig Details – auf strukturierte Stellen schauen"
           }
         }
       }
@@ -4143,6 +4244,16 @@
         }
       }
     },
+    "The app switches right away. Dates and system texts follow the next time sitescope opens." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die App wechselt sofort. Datumsangaben und Systemtexte folgen beim nächsten Öffnen von sitescope."
+          }
+        }
+      }
+    },
     "The email or password is wrong." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4208,17 +4319,6 @@
         }
       }
     },
-    "The room’s scan can’t be used. Ask the person responsible to scan the room again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Scan des Raums ist nicht nutzbar. Bitte die verantwortliche Person, den Raum erneut zu scannen."
-          }
-        }
-      }
-    },
     "The room's scan is not available." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4226,6 +4326,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Scan des Raums ist nicht verfügbar."
+          }
+        }
+      }
+    },
+    "The room’s scan can’t be used. Ask the person responsible to scan the room again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Scan des Raums ist nicht nutzbar. Bitte die verantwortliche Person, den Raum erneut zu scannen."
           }
         }
       }
@@ -4424,6 +4535,17 @@
         }
       }
     },
+    "This iPhone can’t scan or show rooms in AR. Use an iPhone with a camera that supports AR." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone kann Räume nicht scannen oder in AR zeigen. Nutze ein iPhone mit AR-fähiger Kamera."
+          }
+        }
+      }
+    },
     "This image could not be loaded (maximum 30 MB)." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4453,17 +4575,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Bild konnte nicht gelesen werden. Nutze eine PNG- oder JPEG-Datei."
-          }
-        }
-      }
-    },
-    "This iPhone can’t scan or show rooms in AR. Use an iPhone with a camera that supports AR." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses iPhone kann Räume nicht scannen oder in AR zeigen. Nutze ein iPhone mit AR-fähiger Kamera."
           }
         }
       }
@@ -4550,6 +4661,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser Sicherungsversuch hat Karte und Foto schon aufgenommen. Starte den Scan neu, um die Fotowahl zu ändern."
+          }
+        }
+      }
+    },
+    "Too little detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu wenig Details"
           }
         }
       }
@@ -4796,6 +4917,17 @@
         }
       }
     },
+    "View Only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur ansehen"
+          }
+        }
+      }
+    },
     "View in 3D" : {
       "localizations" : {
         "de" : {
@@ -4827,23 +4959,22 @@
         }
       }
     },
-    "View Only" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nur ansehen"
-          }
-        }
-      }
-    },
     "Visible detail" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sichtbare Details"
+          }
+        }
+      }
+    },
+    "Visible detail: %lld of 4" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichtbare Details: %lld von 4"
           }
         }
       }
@@ -4879,8 +5010,7 @@
         }
       }
     },
-    "Waiting to upload" : {
-      "extractionState" : "manual",
+    "Waiting to Upload" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4890,7 +5020,8 @@
         }
       }
     },
-    "Waiting to Upload" : {
+    "Waiting to upload" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4996,6 +5127,7 @@
       }
     },
     "Width %@ m" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5006,7 +5138,6 @@
       }
     },
     "World origin" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5054,39 +5185,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Du bist dann nicht mehr verantwortlich für „%@“ und verlierst hier eventuell Rechte."
-          }
-        }
-      }
-    },
-    "You’re offline" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du bist offline"
-          }
-        }
-      }
-    },
-    "You’re offline. Connect to the internet to sign in." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du bist offline. Verbinde dich mit dem Internet, um dich anzumelden."
-          }
-        }
-      }
-    },
-    "You’re offline. This needs a connection." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du bist offline. Dafür ist eine Verbindung nötig."
           }
         }
       }
@@ -5142,52 +5240,345 @@
         }
       }
     },
-    "Loading photos…" : {
+    "You’re offline" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fotos werden geladen …"
+            "value" : "Du bist offline"
           }
         }
       }
     },
-    "Closes AR and goes back to the room." : {
+    "You’re offline. Connect to the internet to sign in." : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schließt AR und kehrt zum Raum zurück."
+            "value" : "Du bist offline. Verbinde dich mit dem Internet, um dich anzumelden."
           }
         }
       }
     },
-    "Leaves the scan without saving it." : {
+    "You’re offline. This needs a connection." : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verlässt den Scan, ohne ihn zu sichern."
+            "value" : "Du bist offline. Dafür ist eine Verbindung nötig."
           }
         }
       }
     },
-    "Discard Scan" : {
+    "iPhone Language" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scan verwerfen"
+            "value" : "iPhone-Sprache"
           }
         }
       }
     },
-    "Discard and Close" : {
+    "m" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwerfen und schließen"
+            "value" : "m"
+          }
+        }
+      }
+    },
+    "sitescope" : {
+      "shouldTranslate" : false
+    },
+    "sitescope uses the camera and motion sensors to map visual details. Good lighting and overlapping viewpoints help it find the room again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sitescope nutzt Kamera und Bewegungssensoren, um sichtbare Details zu erfassen. Gutes Licht und sich überlappende Blickwinkel helfen beim Wiederfinden des Raums."
+          }
+        }
+      }
+    },
+    "sitescope uses the language set for it in Settings, or your iPhone’s language. Changing it restarts the app; nothing is lost." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sitescope verwendet die dafür in den Einstellungen gewählte Sprache oder die Sprache deines iPhone. Ein Wechsel startet die App neu; nichts geht verloren."
+          }
+        }
+      }
+    },
+    "–" : {
+      "shouldTranslate" : false
+    },
+    "“%@” not uploaded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ nicht hochgeladen"
+          }
+        }
+      }
+    },
+    "Responsible: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verantwortlich: %@"
+          }
+        }
+      }
+    },
+    "Upload failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
+    "%lld of 4" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von 4"
+          }
+        }
+      }
+    },
+    "%lld of 3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von 3"
+          }
+        }
+      }
+    },
+    "%lld nearby" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in der Nähe"
+          }
+        }
+      }
+    },
+    "1 reply" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Antwort"
+          }
+        }
+      }
+    },
+    "%lld replies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Antworten"
+          }
+        }
+      }
+    },
+    "You" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du"
+          }
+        }
+      }
+    },
+    "Voice Message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprachnachricht"
+          }
+        }
+      }
+    },
+    "That’s off the surface. Place it on the detected wall or floor." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das liegt außerhalb der Fläche. Platziere es auf der erkannten Wand oder dem Boden."
+          }
+        }
+      }
+    },
+    "You see this project because something inside it is shared with you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du siehst dieses Projekt, weil etwas darin mit dir geteilt ist."
+          }
+        }
+      }
+    },
+    "You can view this project. Only %@ can change it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst dieses Projekt ansehen. Nur %@ kann es ändern."
+          }
+        }
+      }
+    },
+    "You can add and edit rooms here. Only %@ can rename, share or delete this project." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst hier Räume hinzufügen und bearbeiten. Nur %@ kann dieses Projekt umbenennen, teilen oder löschen."
+          }
+        }
+      }
+    },
+    "%@ is responsible for this project. You manage it as the person responsible above it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist für dieses Projekt verantwortlich. Du verwaltest es als verantwortliche Person darüber."
+          }
+        }
+      }
+    },
+    "You see this house because something inside it is shared with you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du siehst dieses Haus, weil etwas darin mit dir geteilt ist."
+          }
+        }
+      }
+    },
+    "You can view this house. Only %@ can change it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst dieses Haus ansehen. Nur %@ kann es ändern."
+          }
+        }
+      }
+    },
+    "You can add and edit rooms here. Only %@ can rename, share or delete this house." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst hier Räume hinzufügen und bearbeiten. Nur %@ kann dieses Haus umbenennen, teilen oder löschen."
+          }
+        }
+      }
+    },
+    "%@ is responsible for this house. You manage it as the person responsible above it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist für dieses Haus verantwortlich. Du verwaltest es als verantwortliche Person darüber."
+          }
+        }
+      }
+    },
+    "You see this room because something inside it is shared with you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du siehst diesen Raum, weil etwas darin mit dir geteilt ist."
+          }
+        }
+      }
+    },
+    "You can view this room. Only %@ can change it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst diesen Raum ansehen. Nur %@ kann ihn ändern."
+          }
+        }
+      }
+    },
+    "You can add and edit rooms here. Only %@ can rename, share or delete this room." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst hier Räume hinzufügen und bearbeiten. Nur %@ kann diesen Raum umbenennen, teilen oder löschen."
+          }
+        }
+      }
+    },
+    "%@ is responsible for this room. You manage it as the person responsible above it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist für diesen Raum verantwortlich. Du verwaltest ihn als verantwortliche Person darüber."
+          }
+        }
+      }
+    },
+    "You can edit this room, its scan and drawings. Only %@ can delete or share it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst diesen Raum, seinen Scan und seine Zeichnungen bearbeiten. Nur %@ kann ihn löschen oder teilen."
           }
         }
       }

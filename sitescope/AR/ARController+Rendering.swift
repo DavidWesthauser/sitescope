@@ -64,7 +64,7 @@ extension ARController {
                 let root = Entity()
                 var pose = drawingPlane?.matrix ?? matrix_identity_float4x4
                 pose.columns.3 = SIMD4(first.vector, 1)
-                root.transform = Transform(matrix: pose)
+                root.transform = Transform(matrix: pose * imageRotation)
                 addImage(texture, width: imageWidth, height: imageHeight, to: root)
                 anchor.addChild(root)
             }
@@ -173,8 +173,9 @@ extension ARController {
             SIMD3(-width / 2, -height / 2, 0.002), SIMD3(width / 2, -height / 2, 0.002),
             SIMD3(width / 2, height / 2, 0.002), SIMD3(-width / 2, height / 2, 0.002),
         ])
+        // Texture v runs up, as in USD: the bottom corners get v = 0, so the photo stands upright (matches the export).
         descriptor.textureCoordinates = MeshBuffers.TextureCoordinates([
-            SIMD2(0, 1), SIMD2(1, 1), SIMD2(1, 0), SIMD2(0, 0),
+            SIMD2(0, 0), SIMD2(1, 0), SIMD2(1, 1), SIMD2(0, 1),
         ])
         descriptor.primitives = .triangles([0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2])
         var material = UnlitMaterial()

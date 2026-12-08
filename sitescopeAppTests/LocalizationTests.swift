@@ -14,7 +14,20 @@
             let model = LanguageSettingsModel()
             XCTAssertEqual(model.languages.first?.code, "en")
             XCTAssertTrue(model.languages.contains { $0.code == "de" })
-            XCTAssertTrue(model.canChange)
+        }
+
+        func testChoosingALanguageAppliesToPlainTextsAndCanGoBack() {
+            let model = LanguageSettingsModel(selection: nil, systemPreferred: ["en"])
+            defer { model.select(nil) }
+            XCTAssertEqual(model.current?.code, "en")
+            model.select("de")
+            XCTAssertEqual(model.selection, "de")
+            XCTAssertEqual(model.current?.code, "de")
+            XCTAssertEqual("Projects".localized, "Projekte")
+            XCTAssertEqual(String(format: "Responsible: %@".localized, "Lea"), "Verantwortlich: Lea")
+            model.select(nil)
+            XCTAssertNil(LanguageOverride.code)
+            XCTAssertEqual("Projects".localized, "Projects")
         }
 
         func testSwiftUIAndPlainTextsAreTranslated() throws {

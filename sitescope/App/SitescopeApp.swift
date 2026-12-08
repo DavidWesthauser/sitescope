@@ -5,6 +5,8 @@ import UIKit
     @StateObject private var store = Store()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppearancePreference.storageKey) private var appearance = AppearancePreference.system
+    /// The language chosen in the app; empty follows the iPhone.
+    @AppStorage(LanguageOverride.storageKey) private var language = ""
     init() {
         // HIG (Text fields): show a Clear button at the trailing end of single-line text fields.
         UITextField.appearance().clearButtonMode = .whileEditing
@@ -26,6 +28,8 @@ import UIKit
                 }
             }
             .environmentObject(store)
+            // A chosen language applies at once: SwiftUI texts read the locale, plain strings `LanguageOverride`.
+            .environment(\.locale, language.isEmpty ? .autoupdatingCurrent : Locale(identifier: language))
             .appAppearance(appearance)
             .alert(
                 "Couldn’t Complete the Action",

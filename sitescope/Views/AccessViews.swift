@@ -394,17 +394,19 @@ enum AccessLevelText {
     /// What the caller may do here and, if not everything, who decides the rest.
     /// Nil when the caller may do everything here, so no footer repeats what the People row already says.
     static func footer(_ level: AccessLevel, scope: String, responsible: String, isMine: Bool) -> String? {
+        // One catalog sentence per place ("project", "house", "room"), so other languages can inflect it.
+        func sentence(_ english: String) -> String { String(format: english.localized, responsible) }
         switch level {
-        case .none: return "You see this \(scope) because something inside it is shared with you."
-        case .external: return "You can view this \(scope). Only \(responsible) can change it."
+        case .none: return "You see this \(scope) because something inside it is shared with you.".localized
+        case .external: return sentence("You can view this \(scope). Only %@ can change it.")
         case .member:
             return scope == "room"
-                ? "You can edit this room, its scan and drawings. Only \(responsible) can delete or share it."
-                : "You can add and edit rooms here. Only \(responsible) can rename, share or delete this \(scope)."
+                ? sentence("You can edit this room, its scan and drawings. Only %@ can delete or share it.")
+                : sentence("You can add and edit rooms here. Only %@ can rename, share or delete this \(scope).")
         case .responsible:
             return isMine
                 ? nil
-                : "\(responsible) is responsible for this \(scope). You manage it as the person responsible above it."
+                : sentence("%@ is responsible for this \(scope). You manage it as the person responsible above it.")
         case .admin: return nil
         }
     }

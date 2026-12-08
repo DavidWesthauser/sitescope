@@ -17,9 +17,9 @@ struct SyncBadge: View {
     }
     static func text(for state: ItemSyncState) -> String {
         switch state {
-        case .synced: return "Up to date"
-        case .waiting: return "Waiting to upload"
-        case .failed(let reason): return "Upload failed: \(reason)"
+        case .synced: return "Up to date".localized
+        case .waiting: return "Waiting to upload".localized
+        case .failed(let reason): return String(format: "Upload failed: %@".localized, reason.localized)
         }
     }
 }

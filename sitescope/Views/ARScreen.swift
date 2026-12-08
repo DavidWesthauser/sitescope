@@ -338,12 +338,18 @@ struct ARScreen: View {
                     Form {
                         Section("Scan progress") {
                             LabeledContent("Room map", value: ar.scan.mapReady ? "Ready" : "Building")
-                            LabeledContent("Directions", value: "\(ar.scan.coverage.headings.count) of 4")
-                            LabeledContent("Positions", value: "\(min(ar.scan.coverage.positions.count,3)) of 3")
+                            LabeledContent(
+                                "Directions",
+                                value: String(format: "%lld of 4".localized, ar.scan.coverage.headings.count))
+                            LabeledContent(
+                                "Positions",
+                                value: String(format: "%lld of 3".localized, min(ar.scan.coverage.positions.count, 3)))
                             LabeledContent(
                                 "Visible detail",
                                 value: ar.scan.hasUsefulFeatures ? "Enough for this view" : "Find more texture")
-                            LabeledContent("Surface outlines", value: "\(ar.scan.surfaces.count) nearby")
+                            LabeledContent(
+                                "Surface outlines",
+                                value: String(format: "%lld nearby".localized, ar.scan.surfaces.count))
                             Text(
                                 "Pause for about a second at each textured view. Each bar records a viewing direction, not a completed wall. Visit three positions at least 0.5 m apart. The miniature shows detected patches, not proof of complete room coverage."
                             ).font(.footnote).foregroundStyle(.secondary)
@@ -458,6 +464,7 @@ struct ARScreen: View {
             .font(.subheadline.weight(.semibold))
             if ar.localization.state != .aligned {
                 Text(ar.guidance.localized).font(.caption).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                if ar.mapAvailable { DetailSignal(level: ar.scan.detailLevel) }
             }
             // Like Apple's relocalization sample, show the saved view right away instead of behind a button.
             if ar.localization.state != .aligned, room.scan_guide_jpeg != nil {
@@ -572,12 +579,19 @@ struct ARScreen: View {
         HStack(spacing: 10) {
             if let image = ar.draftImage {
                 Image(uiImage: image).resizable().scaledToFit().frame(width: 36, height: 32).accessibilityHidden(true)
-                Text("Width \(ar.imageWidth, format: .number.precision(.fractionLength(2))) m")
+                Text("\(ar.imageWidth, format: .number.precision(.fractionLength(2))) m")
                     .font(.subheadline.monospacedDigit())
                 Spacer(minLength: 4)
                 let maximum = min(Float(3), 3 / Float(image.size.height / image.size.width))
                 Stepper("Photo width", value: $ar.imageWidth, in: min(0.05, maximum)...maximum, step: 0.05)
                     .labelsHidden().fixedSize()
+                Button {
+                    ar.imageQuarterTurns += 1
+                } label: {
+                    Image(systemName: "rotate.left").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Rotate Photo")
+                .accessibilityIdentifier("drawing.rotate")
             }
         }
         .padding(.horizontal, 14).frame(minHeight: 44).background(.regularMaterial, in: Capsule())
@@ -701,4 +715,31 @@ struct ARScreen: View {
                 store.annotations.filter { $0.room_id == room.id }, repository: store.requireRepository())
         } catch { ar.error = error.localizedDescription }
     }
+}
+
+/// How much trackable detail the camera sees, as signal bars. Recognition needs the details the scan saved, so
+/// more bars mean a better chance; the yellow feature points on screen are the same details.
+private struct DetailSignal: View {
+    let level: Int
+    var body: some View {
+        HStack(spacing: 8) {
+            HStack(alignment: .bottom, spacing: 3) {
+                ForEach(0..<4, id: \.self) { bar in
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(bar < level ? AnyShapeStyle(color) : AnyShapeStyle(.white.opacity(0.25)))
+                        .frame(width: 5, height: CGFloat(6 + bar * 4))
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: level)
+            Text(
+                level >= 3
+                    ? "Good detail – hold still"
+                    : level >= 1 ? "Some detail – look at textured spots" : "Too little detail"
+            )
+            .font(.caption.weight(.medium))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Visible detail: \(level) of 4"))
+    }
+    private var color: Color { level >= 3 ? .mint : level >= 1 ? .yellow : .orange }
 }

@@ -38,6 +38,12 @@ public struct ScanProgress: Equatable, Sendable {
     public var verticalCount: Int { surfaces.filter(\.vertical).count }
     public var horizontalCount: Int { surfaces.count - verticalCount }
     public var hasUsefulFeatures: Bool { featureCount >= Self.minimumFeatureCount }
+    /// How much trackable detail the camera sees now, 0 to 4, like signal bars. Recognizing a room needs the same
+    /// kind of detail the scan saved, so this is shown while searching. Quantized so the UI only updates on a change.
+    public var detailLevel = 0
+    public static func detailLevel(featureCount: Int) -> Int {
+        [20, 60, 120, 250].filter { featureCount >= $0 }.count
+    }
     /// Readiness gates: all must hold, so a room is never finished on a single signal.
     /// The 2 s stability window keeps a briefly good frame from ending the scan.
     public var canFinish: Bool {

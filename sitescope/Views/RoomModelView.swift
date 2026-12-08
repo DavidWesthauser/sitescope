@@ -5,6 +5,8 @@ import UIKit
 /// A scanned room as a 3D model, anywhere and offline, without the camera (T-009). Shows the saved surfaces and the
 /// drawings where AR places them (`RoomModel`). One finger turns, two fingers move, pinching zooms, a double tap
 /// or Reset View goes back to the start. Pinned photos are loaded first, so the model appears complete at once.
+/// By default walls and floor are cleaned up (`RoomShell`); the menu also shows the surfaces as scanned, and the
+/// export takes what is shown.
 struct RoomModelView: View {
     @EnvironmentObject var store: Store
     let room: Room
@@ -13,12 +15,16 @@ struct RoomModelView: View {
     @State private var scene: RoomModelScene?
     @State private var shared: SharedFiles?
     @State private var exporting = false
+    /// Shows the surfaces exactly as scanned instead of the cleaned-up room (`RoomShell`).
+    @State private var asScanned = false
     /// Photo textures by path; nil while they load.
     @State private var textures: [String: TextureResource]?
 
     var body: some View {
+        let surfaces = room.surfaces ?? []
         let model = RoomModel(
-            surfaces: room.surfaces ?? [], drawings: drawings ?? store.annotations.filter { $0.room_id == room.id })
+            surfaces: asScanned ? surfaces : RoomShell.clean(surfaces),
+            drawings: drawings ?? store.annotations.filter { $0.room_id == room.id })
         Group {
             if model.isEmpty {
                 ContentUnavailableView(
@@ -55,10 +61,16 @@ struct RoomModelView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Button("3D Model with Photos (USDZ)", systemImage: "cube") { export(model, as: .usdz) }
-                        Button("Mesh Only (OBJ)", systemImage: "square.grid.3x3") { export(model, as: .obj) }
+                        Picker("Model", selection: $asScanned) {
+                            Label("Cleaned Up", systemImage: "cube").tag(false)
+                            Label("As Scanned", systemImage: "square.3.layers.3d").tag(true)
+                        }
+                        Section("Export") {
+                            Button("3D Model with Photos (USDZ)", systemImage: "cube") { export(model, as: .usdz) }
+                            Button("Mesh Only (OBJ)", systemImage: "square.grid.3x3") { export(model, as: .obj) }
+                        }
                     } label: {
-                        if exporting { ProgressView() } else { Label("Export", systemImage: "square.and.arrow.up") }
+                        if exporting { ProgressView() } else { Label("More", systemImage: "ellipsis.circle") }
                     }
                     .disabled(exporting)
                     .accessibilityIdentifier("model.export")
@@ -234,8 +246,9 @@ private struct RoomModelContainer: UIViewRepresentable {
         descriptor.positions = MeshBuffers.Positions([
             SIMD3(-w, -h, 0.003), SIMD3(w, -h, 0.003), SIMD3(w, h, 0.003), SIMD3(-w, h, 0.003),
         ])
+        // Bottom corners at v = 0, as in AR and the USDZ export.
         descriptor.textureCoordinates = MeshBuffers.TextureCoordinates([
-            SIMD2(0, 1), SIMD2(1, 1), SIMD2(1, 0), SIMD2(0, 0),
+            SIMD2(0, 0), SIMD2(1, 0), SIMD2(1, 1), SIMD2(0, 1),
         ])
         descriptor.primitives = .triangles([0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2])
         var material = UnlitMaterial()

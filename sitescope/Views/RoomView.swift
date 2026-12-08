@@ -12,6 +12,9 @@ struct RoomView: View {
     @Environment(\.dismiss) private var dismiss
     let roomID: UUID
     @State private var arMode: ARMode?
+    /// The 3D view opens full screen: turning the model starts at the screen edge, where a pushed screen would
+    /// go back instead.
+    @State private var showing3D = false
     @State private var height = ""
     @State private var length = ""
     @State private var width = ""
@@ -99,6 +102,18 @@ struct RoomView: View {
         .onChange(of: editingDimension) { _, editing in if !editing { saveDetails(of: room) } }
         .onChange(of: status) { _, _ in saveDetails(of: room) }
         .onDisappear { saveDetails(of: room) }
+        .fullScreenCover(isPresented: $showing3D) {
+            NavigationStack {
+                RoomModelView(room: room)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button("Done") { showing3D = false }.fontWeight(.semibold)
+                                .accessibilityIdentifier("model.done")
+                        }
+                    }
+            }
+            .environmentObject(store)
+        }
         .fullScreenCover(item: $arMode) { mode in
             ARScreen(room: room, mode: mode, manager: level.canContribute).environmentObject(store)
         }
@@ -160,12 +175,8 @@ struct RoomView: View {
             }
             // The 3D model needs no camera, so it also opens on phones without AR and offline.
             if !(room.surfaces ?? []).isEmpty || store.annotations.contains(where: { $0.room_id == room.id }) {
-                NavigationLink {
-                    RoomModelView(room: room)
-                } label: {
-                    Label("View in 3D", systemImage: "cube")
-                }
-                .accessibilityIdentifier("room.view3D")
+                Button("View in 3D", systemImage: "cube") { showing3D = true }
+                    .accessibilityIdentifier("room.view3D")
             }
             let drawings = store.annotations.filter { $0.room_id == room.id }
             if !drawings.isEmpty {

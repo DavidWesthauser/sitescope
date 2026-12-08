@@ -33,7 +33,8 @@ struct ProjectListView: View {
                     NavigationLink(value: Route.project(project.id)) {
                         RecordRow(
                             title: project.name,
-                            subtitle: "Responsible: \(store.shownName(of: project.responsible_id))",
+                            subtitle: String(
+                                format: "Responsible: %@".localized, store.shownName(of: project.responsible_id)),
                             systemImage: "building.2", state: .synced, scope: .project(project))
                     }
                 }

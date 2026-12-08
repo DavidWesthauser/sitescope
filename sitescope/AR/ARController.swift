@@ -14,7 +14,10 @@ struct FrozenDrawingFrame {
 
 /// All session callbacks are delivered on the main queue. Views never invent spatial positions.
 @MainActor final class ARController: NSObject, ObservableObject, @preconcurrency ARSessionDelegate {
-    @Published var localization = Localization()
+    /// Feature points also show while searching for the room, so a change of state updates the scan visuals.
+    @Published var localization = Localization() {
+        didSet { if oldValue.state != localization.state { applySceneOptions() } }
+    }
     @Published var guidance = "Preparing camera…"
     @Published var trackingNormal = false
     @Published private(set) var trackingIssue: TrackingIssue = .initializing
@@ -26,6 +29,12 @@ struct FrozenDrawingFrame {
     @Published var lineDraft = FreehandDraft()
     @Published var draftImage: UIImage?
     @Published var imageWidth: Float = 0.4 { didSet { renderDraft() } }
+    /// Quarter turns of the photo being placed, counter-clockwise on its surface; saved as part of its pose.
+    @Published var imageQuarterTurns = 0 { didSet { renderDraft() } }
+    /// The draft photo's turn about its surface normal (the plane's z axis).
+    var imageRotation: simd_float4x4 {
+        simd_float4x4(simd_quatf(angle: Float(imageQuarterTurns % 4) * .pi / 2, axis: SIMD3(0, 0, 1)))
+    }
     var imageData: Data?
     var draftImageTexture: TextureResource?
     var imageTextures: [String: TextureResource] = [:]
@@ -349,7 +358,9 @@ struct FrozenDrawingFrame {
             // Only threshold crossings matter to the UI. Quantizing keeps `scan` equal between ticks so SwiftUI stays idle.
             let stable = normal ? Double(frame.timestamp - (normalSince ?? frame.timestamp)) : 0
             progress.stableSeconds = min(2, (stable * 2).rounded(.down) / 2)
-            progress.featureCount = min(frame.rawFeaturePoints?.points.count ?? 0, ScanProgress.minimumFeatureCount)
+            let features = frame.rawFeaturePoints?.points.count ?? 0
+            progress.featureCount = min(features, ScanProgress.minimumFeatureCount)
+            progress.detailLevel = ScanProgress.detailLevel(featureCount: features)
             let visible = ScanRenderingBudget.visiblePatches(
                 Array(detectedSurfaces.values), camera: frame.camera.transform.columns.3.xyz,
                 maximum: renderingReduced ? 12 : 24)
