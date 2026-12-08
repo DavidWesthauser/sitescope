@@ -14,17 +14,19 @@ Stand: 8. Dezember 2026. Details und Nachweise: [docs/STATUS.md](docs/STATUS.md)
 
 ### Vereinbarte projektspezifische MUST-HAVEs
 
+Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt Entwicklung mobiler Apps“.
+
 | ID | Anforderung | Stand | Was es gibt, was fehlt |
 |---|---|---|---|
-| M1 | Raumnotizen erstellen, bearbeiten, speichern und löschen, lokal und auf einem Server | 🟡 | Zeichnungen, Beschreibung, Maße und Status werden auf dem iPhone angelegt, geändert und gelöscht und auf den Server hochgeladen. Mit zwei iPhones noch nicht geprüft |
-| M2 | Nachträgliches Hochladen von offline Erstelltem | 🟡 | Änderungen warten in einer Warteschlange auf dem iPhone und gehen hoch, sobald es online ist, beim Zurückkehren in die App oder beim Aktualisieren; Konflikte werden pro Feld zusammengeführt. Mit einem Fake-Server getestet, noch nicht mit zwei iPhones gegen das gehostete Projekt |
-| M3 | Raumnotizen als AR-Ansicht vor Ort und als 3D-Ansicht | 🟡 | Geführter Scan, Zeichnen in AR, AR-Rundgang, 3D-Ansicht ohne Kamera. Auf einem iPhone 12 mini benutzt; Messungen und ein iPhone mit LiDAR stehen noch aus |
-| M4 | Accounts und ihre Dateien auf einem Backend | 🟡 | Accounts, Datensätze, Scans und Bilder liegen im gehosteten Supabase-Projekt. Mit zwei iPhones noch nicht geprüft |
-| M5 | Rollen mit Rechten zum Lesen, Schreiben und Löschen | 🟡 | Admin, verantwortlich, Mitglied und extern, vergeben pro Projekt, Haus oder Raum und durch Row-Level-Security auf dem Server durchgesetzt. Im Simulator geprüft; Admin-Screens und automatische Datenbanktests fehlen |
-| M6 | Anmelden mit Benutzername und Passwort | 🟡 | E-Mail und Passwort. Ob der Anmeldename die E-Mail bleibt, ist noch offen |
+| M1 | Erstellen, Bearbeiten, Speichern sowie Löschen (lokal und auf einem Server) von digitalen Raumnotizen | 🟡 | Zeichnungen, Beschreibung, Maße und Status werden auf dem iPhone angelegt, geändert und gelöscht und auf den Server hochgeladen. Mit zwei iPhones noch nicht geprüft |
+| M2 | Nachträgliches Hochladen von Dateien, nachdem ein User eine Datei erstellt hat, während sein Gerät keinen Internetzugang hatte | 🟡 | Änderungen warten in einer Warteschlange auf dem iPhone und gehen hoch, sobald es online ist, beim Zurückkehren in die App oder beim Aktualisieren; Konflikte werden pro Feld zusammengeführt. Mit einem Fake-Server getestet, noch nicht mit zwei iPhones gegen das gehostete Projekt |
+| M3 | Aufrufen von digitalen Raumnotizen als AR-Ansicht (vor Ort) sowie als 3D-Ansicht | 🟡 | Geführter Scan, Zeichnen in AR, AR-Rundgang, 3D-Ansicht ohne Kamera. Auf einem iPhone 12 mini benutzt; Messungen und ein iPhone mit LiDAR stehen noch aus |
+| M4 | Verwaltung von Accounts und deren Dateien auf einem Backend-Server | 🟡 | Accounts, Datensätze, Scans und Bilder liegen im gehosteten Supabase-Projekt. Mit zwei iPhones noch nicht geprüft |
+| M5 | Rollenverwaltung mit unterschiedlichen Rechten (Lesen, Schreiben, Löschen) bzgl. eines Projekts (z. B. Löschen eines Raums) | 🟡 | Admin, verantwortlich, Mitglied und extern, vergeben pro Projekt, Haus oder Raum und durch Row-Level-Security auf dem Server durchgesetzt. Einen Raum löschen darf nur, wer für ihn verantwortlich ist. Im Simulator geprüft; Admin-Screens und automatische Datenbanktests fehlen |
+| M6 | Einloggen auf einem Smartphone per Username und Passwort | 🟡 | E-Mail und Passwort. Ob der Anmeldename die E-Mail bleibt, ist noch offen |
 | M7 | Darkmode | 🟡 | Systemfarben und eigene Farben für hell, dunkel und hohen Kontrast; Einstellung **Darstellung** mit System, Hell oder Dunkel. Die AR-Screens sind nicht vollständig geprüft |
-| M8 | Kommentare mit Bild, Audio und Text zu Projekten, Häusern und Räumen | 🟡 | Kommentare mit Text, Foto und Sprachnachricht, Antworten, Löschen, Ausblenden durch Admins. Nur online; noch nicht von zwei Personen auf iPhones ausprobiert |
-| M9 | Navigierbare Struktur Projekt → Haus → Raum | 🟡 | Alle drei Ebenen, mit dem Server synchronisiert. Mit zwei iPhones noch nicht geprüft |
+| M8 | Kommentarfunktion zu Projekten, Häusern, Räumen (Bilder, Audio, Text) | 🟡 | Kommentare mit Text, Foto und Sprachnachricht, Antworten, Löschen, Ausblenden durch Admins. Nur online; noch nicht von zwei Personen auf iPhones ausprobiert |
+| M9 | Navigierbare Ordnerstruktur (Projekt – Häuser – Räume) | 🟡 | Alle drei Ebenen, mit dem Server synchronisiert. Mit zwei iPhones noch nicht geprüft |
 
 ### Allgemeine MUST-HAVEs des Kurses
 
@@ -44,9 +46,9 @@ Stand: 8. Dezember 2026. Details und Nachweise: [docs/STATUS.md](docs/STATUS.md)
 | ID | Funktion | Stand | Was gebaut ist und wo es in der App liegt |
 |---|---|---|---|
 | N1 | Spracheinstellung | 🟡 | Englisch und Deutsch, auch die Texte der Berechtigungsabfragen. **Einstellungen → Sprache** stellt die App sofort um, unabhängig von der Sprache des iPhones. Noch nicht von einem Menschen geprüft |
-| N2 | LiDAR für genaue 3D-Modelle | 🟡 | Teilweise: Auf iPhones mit LiDAR zeigt der Scan das erfasste Netz, und Linien folgen ihm. Das Netz wird nicht für die 3D-Ansicht gespeichert. Nicht auf einem Pro-iPhone getestet |
-| N3 | Export (3D-Datei, Video) | 🟡 | Teilweise: In einem Raum teilt **In 3D ansehen → Exportieren** ein 3D-Modell mit Fotos als Textur (USDZ) oder nur das Netz (OBJ) über das Teilen-Menü. Der Video-Export fehlt |
-| N4 | Zwei-Faktor-Authentifizierung | ❌ | Nicht gebaut |
+| N2 | LiDAR-Funktion nutzen zur Erstellung von präzisen 3D-Modellen eines Raums | 🟡 | Teilweise: Auf iPhones mit LiDAR zeigt der Scan das erfasste Netz, und Linien folgen ihm. Das Netz wird nicht für die 3D-Ansicht gespeichert. Nicht auf einem Pro-iPhone getestet |
+| N3 | Exportfunktion (3D-Datei, Video) | 🟡 | Teilweise: In einem Raum teilt **In 3D ansehen → Exportieren** ein 3D-Modell mit Fotos als Textur (USDZ) oder nur das Netz (OBJ) über das Teilen-Menü. Der Video-Export fehlt |
+| N4 | 2-Factor-Authentication | ❌ | Nicht gebaut |
 | — | Ansichtsfoto zum Wiedererkennen | 🟡 | Beim Scannen unter **Scan-Optionen → Ansichtsfoto sichern**. Wird der Raum wieder geöffnet, zeigt das Foto, nach welcher Ansicht man suchen soll. Seit den letzten Änderungen nicht auf einem iPhone getestet |
 
 ## Installation und Ausführung
