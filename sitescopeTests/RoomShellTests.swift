@@ -63,6 +63,23 @@ final class RoomShellTests: XCTestCase {
         XCTAssertEqual(high.filter(\.vertical).first?.worldVertices.map(\.y).max() ?? 0, 3.2, accuracy: 0.001)
     }
 
+    func testTheCeilingStandsInForAHiddenFloor() throws {
+        var pose = matrix_identity_float4x4
+        pose.columns.3 = SIMD4(0, 2.4, 0, 1)
+        let ceiling = SurfacePatch(
+            id: UUID(), pose: try Pose(pose),
+            vertices: [Point3(.zero), Point3(SIMD3(2, 0, 0)), Point3(SIMD3(2, 0, 1)), Point3(SIMD3(0, 0, 1))],
+            vertical: false, ceiling: true)
+        XCTAssertTrue(ScanChecklist(surfaces: [ceiling], center: SIMD3(0, 1.5, 0)).floor, "2 m² of ceiling")
+        XCTAssertEqual(ScanChecklist(surfaces: [ceiling], center: .zero).floorProgress, 0, "A ceiling isn't floor")
+        // Cleaned: the wall runs from the estimated floor (2.5 m below) up to the measured ceiling.
+        let cleaned = RoomShell.clean([ceiling, try wall(x0: 0, x1: 2, y0: 1, y1: 2.2)])
+        let heights = try XCTUnwrap(cleaned.first(where: \.vertical)).worldVertices.map(\.y)
+        XCTAssertEqual(heights.min() ?? 0, -0.1, accuracy: 0.001)
+        XCTAssertEqual(heights.max() ?? 0, 2.4, accuracy: 0.001)
+        XCTAssertFalse(cleaned.contains { !$0.vertical && $0.isCeiling && RoomShell.level(of: $0) < 2 })
+    }
+
     func testWithoutAFloorTheScanIsUnchanged() throws {
         let walls = [try wall(x0: 0, x1: 2, y0: 0, y1: 2)]
         XCTAssertEqual(RoomShell.clean(walls), walls)

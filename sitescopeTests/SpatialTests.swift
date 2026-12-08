@@ -372,14 +372,16 @@ extension SpatialTests {
                     at: Double(i) + offset)
             }
         }
-        // Strict: a floor, three walls and ARKit's full mapping state, not just any surface.
+        // Strict: walls all around, floor or ceiling, and ARKit's full mapping state, not just any surface.
         XCTAssertFalse(progress.canFinish)
-        XCTAssertEqual(progress.nextStep, .floor)
-        progress.checklist.floorProgress = 1
+        XCTAssertEqual(progress.nextStep, .walls, "Walls first, from the floor or from the ceiling")
         progress.checklist.wallCoverage = 0.5
         XCTAssertEqual(progress.nextStep, .walls)
         XCTAssertEqual(progress.stepProgress ?? 0, 0.5 / 0.75, accuracy: 0.001)
         progress.checklist.wallCoverage = 0.75
+        XCTAssertEqual(progress.nextStep, .floor)
+        // The ceiling is enough when the floor is hidden.
+        progress.checklist.ceilingProgress = 1
         XCTAssertEqual(progress.nextStep, .mapping)
         progress.mapComplete = true
         XCTAssertEqual(progress.nextStep, .ready)

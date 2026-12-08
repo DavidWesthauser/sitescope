@@ -75,7 +75,7 @@ struct ScanCoachView: View {
 
     private func progressLabel(_ next: ScanStep) -> LocalizedStringKey? {
         switch next {
-        case .floor: return "Floor – stay until full"
+        case .floor: return "Floor or ceiling – stay until full"
         case .walls: return "Walls around the room"
         case .directions: return "This direction – hold until full"
         default: return nil
@@ -91,7 +91,7 @@ struct ScanCoachView: View {
             switch next {
             case .startMoving: return "Move to begin"
             case .findDetail: return "Point at a detailed corner"
-            case .floor: return "Scan the floor"
+            case .floor: return "Scan the floor or the ceiling"
             case .walls:
                 return progress.checklist.target?.kind == .sweepUp ? "Sweep this wall up" : "Find the next wall"
             case .positions(let visited): return "Change your spot · \(visited) of 3"
@@ -116,11 +116,11 @@ struct ScanCoachView: View {
                     "To finish, point at a corner with things in it – furniture, a door frame, a picture. Recognizing the room later starts from views like this."
             case .floor:
                 return
-                    "Tilt the iPhone down at the floor about a metre ahead and sweep slowly left and right until it is coloured blue."
+                    "Where the floor is free, tilt down a metre ahead and sweep slowly left and right until it turns blue. If a bed or furniture is in the way, point up at the ceiling instead until it turns purple."
             case .walls:
                 return progress.checklist.target?.kind == .sweepUp
-                    ? "Turn to the orange marker. This wall was only seen low down: sweep slowly from the floor up to the ceiling until it turns green."
-                    : "Turn to the orange marker: there is no wall there yet. Sweep slowly along where it meets the floor, then up to the ceiling and into the corners. Edges, sockets and pictures make a plain wall findable."
+                    ? "Turn to the orange marker. Only a strip of this wall was seen: sweep slowly over its whole height, from the floor up or from the ceiling down, until it turns green."
+                    : "Turn to the orange marker: there is no wall there yet. Sweep slowly along its edge at the floor or at the ceiling, then over its height and into the corners. Edges, sockets and pictures make a plain wall findable."
             case .positions:
                 return
                     "Walk at least half a metre, for example to another corner of the room, and stop there for a moment."
@@ -180,7 +180,7 @@ private struct ScanGuideArrow: View {
             } else {
                 Image(systemName: "checkmark.circle.fill").symbolEffect(.pulse)
             }
-        case .scan(.floor): Image(systemName: "arrow.down.circle.fill").symbolEffect(.bounce, options: .repeating)
+        case .scan(.floor): Image(systemName: "arrow.up.and.down.circle.fill").symbolEffect(.pulse)
         case .scan(.positions): Image(systemName: "figure.walk.circle.fill").symbolEffect(.pulse)
         case .scan(.findDetail): Image(systemName: "viewfinder.circle.fill").symbolEffect(.pulse)
         case .scan(.mapping): Image(systemName: "arrow.uturn.backward.circle.fill").symbolEffect(.pulse)
@@ -197,12 +197,12 @@ private struct ScanGuideArrow: View {
             guard let turn else { return nil }
             let degrees = Int((abs(turn) * 180 / .pi / 5).rounded() * 5)
             if abs(turn) <= ScanGuideArrow.holdAngle {
-                if case .scan(.walls) = step { return "Floor to ceiling" }
+                if case .scan(.walls) = step { return "Over the whole height" }
                 return "Hold still here"
             }
             if degrees > 135 { return "Turn around" }
             return turn > 0 ? "Turn left · \(degrees)°" : "Turn right · \(degrees)°"
-        case .scan(.floor): return "Down to the floor"
+        case .scan(.floor): return "Floor or ceiling"
         default: return nil
         }
     }
@@ -234,7 +234,7 @@ private struct ScanStepsBar: View {
         let list = progress.checklist
         let coverage = progress.coverage
         return [
-            Item(title: "Floor", symbol: "square.bottomthird.inset.filled", done: list.floor),
+            Item(title: "Floor/Ceiling", symbol: "square.split.1x2", done: list.floor),
             Item(
                 title: "Walls \(Int(min(1, list.wallCoverage / ScanChecklist.requiredWallCoverage) * 100))%",
                 symbol: "rectangle.portrait", done: list.wallsComplete),

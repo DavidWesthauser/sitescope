@@ -312,7 +312,8 @@ struct ARScreen: View {
                 NavigationStack {
                     Form {
                         Section("Scan progress") {
-                            LabeledContent("Floor", value: (ar.scan.checklist.floor ? "Found" : "Missing").localized)
+                            LabeledContent(
+                                "Floor or ceiling", value: (ar.scan.checklist.floor ? "Found" : "Missing").localized)
                             LabeledContent(
                                 "Walls",
                                 value: ar.scan.checklist.wallCoverage.formatted(.percent.precision(.fractionLength(0))))

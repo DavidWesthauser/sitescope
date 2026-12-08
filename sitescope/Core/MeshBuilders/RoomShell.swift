@@ -28,12 +28,15 @@ public enum RoomShell {
 
     /// The cleaned surfaces, or the input unchanged when no floor was found (nothing to stand the walls on).
     public static func clean(_ surfaces: [SurfacePatch]) -> [SurfacePatch] {
-        let horizontal = surfaces.filter { !$0.vertical }
-        guard let floorY = floorHeight(horizontal) else { return surfaces }
+        let horizontal = surfaces.filter { !$0.vertical && !$0.isCeiling }
+        let measuredCeiling = ceilingHeight(surfaces)
+        // Without a floor (a bed in the way), the floor is estimated from the ceiling.
+        guard let floorY = floorHeight(horizontal) ?? measuredCeiling.map({ $0 - 2.5 }) else { return surfaces }
         var walls = mergeWalls(surfaces.filter(\.vertical).compactMap(wall))
         walls.removeAll { $0.width < minimumWallWidth }
         let tops = walls.map(\.top).sorted()
-        let observedTop = tops.isEmpty ? floorY + 2.5 : tops[min(tops.count - 1, tops.count * 9 / 10)]
+        let observedTop =
+            measuredCeiling ?? (tops.isEmpty ? floorY + 2.5 : tops[min(tops.count - 1, tops.count * 9 / 10)])
         let ceiling = floorY + min(max(observedTop - floorY, ceilingRange.lowerBound), ceilingRange.upperBound)
 
         var result: [SurfacePatch] = []
@@ -91,9 +94,17 @@ public enum RoomShell {
             return WallSegment(start: SIMD2(a.x, a.z), end: SIMD2(b.x, b.z), bottom: wall.bottom, top: wall.top)
         }
     }
+    /// The height of the ceiling: the largest ceiling surface's level, nil when none was seen.
+    public static func ceilingHeight(_ surfaces: [SurfacePatch]) -> Float? {
+        surfaces.filter(\.isCeiling).max { area($0) < area($1) }.map(level(of:))
+    }
+    /// The area of ceiling surfaces, in m².
+    public static func ceilingArea(_ surfaces: [SurfacePatch]) -> Float {
+        surfaces.filter(\.isCeiling).map(area).reduce(0, +)
+    }
     /// The area of horizontal surfaces at floor height (within 15 cm of `floorHeight`), in m².
     public static func floorArea(_ surfaces: [SurfacePatch]) -> Float {
-        let horizontal = surfaces.filter { !$0.vertical }
+        let horizontal = surfaces.filter { !$0.vertical && !$0.isCeiling }
         guard let floorY = floorHeight(horizontal) else { return 0 }
         return horizontal.filter { abs(level(of: $0) - floorY) < 0.15 }.map(area).reduce(0, +)
     }

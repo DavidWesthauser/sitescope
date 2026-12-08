@@ -1596,6 +1596,7 @@
       }
     },
     "Down to the floor" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1898,6 +1899,7 @@
       }
     },
     "Floor" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1907,7 +1909,28 @@
         }
       }
     },
+    "Floor or ceiling" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boden oder Decke"
+          }
+        }
+      }
+    },
+    "Floor or ceiling – stay until full" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boden oder Decke – bleib dran, bis voll"
+          }
+        }
+      }
+    },
     "Floor to ceiling" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1918,11 +1941,22 @@
       }
     },
     "Floor – stay until full" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Boden – bleib dran, bis voll"
+          }
+        }
+      }
+    },
+    "Floor/Ceiling" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boden/Decke"
           }
         }
       }
@@ -3123,6 +3157,16 @@
         }
       }
     },
+    "Over the whole height" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über die ganze Höhe"
+          }
+        }
+      }
+    },
     "Password" : {
       "localizations" : {
         "de" : {
@@ -4150,11 +4194,22 @@
       }
     },
     "Scan the floor" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Boden scannen"
+          }
+        }
+      }
+    },
+    "Scan the floor or the ceiling" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boden oder Decke scannen"
           }
         }
       }
@@ -5262,6 +5317,7 @@
       }
     },
     "Tilt the iPhone down at the floor about a metre ahead and sweep slowly left and right until it is coloured blue." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5453,7 +5509,18 @@
         }
       }
     },
+    "Turn to the orange marker. Only a strip of this wall was seen: sweep slowly over its whole height, from the floor up or from the ceiling down, until it turns green." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreh dich zur orangen Markierung. Von dieser Wand wurde nur ein Streifen erfasst: schwenke langsam über die ganze Höhe, vom Boden hoch oder von der Decke runter, bis sie grün wird."
+          }
+        }
+      }
+    },
     "Turn to the orange marker. This wall was only seen low down: sweep slowly from the floor up to the ceiling until it turns green." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5463,7 +5530,18 @@
         }
       }
     },
+    "Turn to the orange marker: there is no wall there yet. Sweep slowly along its edge at the floor or at the ceiling, then over its height and into the corners. Edges, sockets and pictures make a plain wall findable." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreh dich zur orangen Markierung: dort fehlt noch eine Wand. Schwenke langsam an ihrer Kante zum Boden oder zur Decke entlang, dann über die Höhe und in die Ecken. Kanten, Steckdosen und Bilder machen eine glatte Wand auffindbar."
+          }
+        }
+      }
+    },
     "Turn to the orange marker: there is no wall there yet. Sweep slowly along where it meets the floor, then up to the ceiling and into the corners. Edges, sockets and pictures make a plain wall findable." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5884,6 +5962,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Was soll in diesem Raum passieren?"
+          }
+        }
+      }
+    },
+    "Where the floor is free, tilt down a metre ahead and sweep slowly left and right until it turns blue. If a bed or furniture is in the way, point up at the ceiling instead until it turns purple." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo der Boden frei ist, neige das iPhone einen Meter vor dir nach unten und schwenke langsam nach links und rechts, bis er blau wird. Steht ein Bett oder Möbel im Weg, richte es stattdessen auf die Decke, bis sie lila wird."
           }
         }
       }

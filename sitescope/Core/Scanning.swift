@@ -7,12 +7,17 @@ public struct SurfacePatch: Codable, Equatable, Identifiable, Sendable {
     public var pose: Pose
     public var vertices: [Point3]
     public var vertical: Bool
-    public init(id: UUID, pose: Pose, vertices: [Point3], vertical: Bool) {
+    /// A horizontal surface overhead (ARKit's ceiling classification, or well above eye height). Nil in scans saved
+    /// before this was recorded, which reads as "not a ceiling".
+    public var ceiling: Bool?
+    public init(id: UUID, pose: Pose, vertices: [Point3], vertical: Bool, ceiling: Bool = false) {
         self.id = id
         self.pose = pose
         self.vertices = vertices
         self.vertical = vertical
+        self.ceiling = ceiling ? true : nil
     }
+    public var isCeiling: Bool { ceiling == true }
     public func validate() throws {
         guard vertices.count >= 3, vertices.count <= 2048,
             vertices.allSatisfy({ [$0.x, $0.y, $0.z].allSatisfy(\.isFinite) })
@@ -32,11 +37,15 @@ public struct ScanChecklist: Equatable, Sendable {
     /// A wall closes its sectors once seen this high (swept from low to high) and wide (m).
     public static let wallHeight: Float = 1.2
     public static let wallWidth: Float = 0.4
-    /// Floor at floor height that must be seen (m²).
+    /// Floor (at floor height) or ceiling that must be seen (m²). Either one is enough: a bed can hide the floor.
     public static let floorArea: Float = 2
 
     /// How much of the floor is captured, 0 to 1.
     public var floorProgress: Double = 0
+    /// How much of the ceiling is captured, 0 to 1.
+    public var ceilingProgress: Double = 0
+    /// Floor or ceiling, whichever is further.
+    public var levelProgress: Double { max(floorProgress, ceilingProgress) }
     /// Share of the twelve sectors closed by walls, 0 to 1.
     public var wallCoverage: Double = 0
     /// Where to look next for the walls: a wall seen but not swept high enough, else the middle of the largest
@@ -49,7 +58,8 @@ public struct ScanChecklist: Equatable, Sendable {
         public var point: SIMD3<Float>
     }
 
-    public var floor: Bool { floorProgress >= 1 }
+    /// The floor or the ceiling is captured: the room's height reference.
+    public var floor: Bool { levelProgress >= 1 }
     public var wallsComplete: Bool { wallCoverage >= Self.requiredWallCoverage }
     public var complete: Bool { floor && wallsComplete }
 
@@ -57,6 +67,7 @@ public struct ScanChecklist: Equatable, Sendable {
     /// `center` is where the scan started (x, y, z); the sectors are counted around it.
     public init(surfaces: [SurfacePatch], center: SIMD3<Float>) {
         floorProgress = min(1, Double(RoomShell.floorArea(surfaces) / Self.floorArea))
+        ceilingProgress = min(1, Double(RoomShell.ceilingArea(surfaces) / Self.floorArea))
         let segments = RoomShell.wallSegments(surfaces)
         let plan = SIMD2(center.x, center.z)
         var closed = Array(repeating: false, count: Self.sectors)
@@ -145,7 +156,7 @@ public struct ScanProgress: Equatable, Sendable {
     /// subject until this is full.
     public var stepProgress: Double? {
         switch nextStep {
-        case .floor: return checklist.floorProgress
+        case .floor: return checklist.levelProgress
         case .walls: return min(1, checklist.wallCoverage / ScanChecklist.requiredWallCoverage)
         case .directions:
             return coverage.directionProgress.enumerated().filter { !coverage.headings.contains($0.offset) }
@@ -158,8 +169,9 @@ public struct ScanProgress: Equatable, Sendable {
         if !normalTracking { return .startMoving }
         // Flat walls and floors have few feature points, yet they are what the scan captures; ARKit reports real
         // tracking trouble itself. Detail matters for the saved map, so it is asked for last, before finishing.
-        if !checklist.floor { return .floor }
+        // Walls first: they can be swept from the floor or from the ceiling. Then floor or ceiling, whichever is free.
         if !checklist.wallsComplete { return .walls }
+        if !checklist.floor { return .floor }
         if coverage.positions.count < 3 { return .positions(visited: coverage.positions.count) }
         if coverage.headings.count < 4 { return .directions }
         if !mapReady || !mapComplete { return .mapping }
