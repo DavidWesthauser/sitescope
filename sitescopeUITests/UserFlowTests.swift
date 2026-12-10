@@ -88,7 +88,9 @@ final class UserFlowTests: FakeServerTestCase {
     func testSharingAProjectLetsTheOtherPersonIn() {
         signIn(as: "manager")
         open("Demo project")
-        app.buttons["project.share"].tap()
+        let share = app.buttons["project.share"]
+        scroll(to: share)
+        share.tap()
         let email = app.textFields["access.email"]
         type("nobody@sitescope.test", into: email)
         app.buttons["access.grant"].tap()

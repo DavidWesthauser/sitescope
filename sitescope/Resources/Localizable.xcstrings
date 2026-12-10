@@ -2928,17 +2928,6 @@
         }
       }
     },
-    "Not shared with anyone here yet. Use Add People to add someone." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hier noch mit niemandem geteilt. Mit „Personen hinzufügen“ fügst du jemanden hinzu."
-          }
-        }
-      }
-    },
     "Not signed in." : {
       "extractionState" : "manual",
       "localizations" : {

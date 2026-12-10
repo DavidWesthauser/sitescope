@@ -94,7 +94,6 @@ struct HouseView: View {
         ) { rename(house, to: $0) }
         .titleSummary(counted(rooms.count, "room"))
         .loadsImage(.house(project, house), appModel: appModel)
-        .shareButton(.house(project, house), canShare: level.canManage, kind: "house")
         .refreshable { await appModel.refresh() }
         .namePrompt("New Room", placeholder: "Room Name", isPresented: $adding) { name in
             appModel.run { try await appModel.createRoom(in: house, name: name) }

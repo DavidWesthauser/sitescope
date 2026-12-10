@@ -31,7 +31,7 @@ Model → service → view model → view, as in the rest of the code:
 
 ## Screen pattern (HIG)
 
-Every list screen works the same: rows with icon, title and subtitle and a sync badge; "+" adds; the title menu renames the item on screen and Share sits in the navigation bar; Delete is the last section; rows offer retry through swipe and context menus; one name prompt for creating; deleting always asks with the item's name; empty lists show a `ContentUnavailableView` with the action; a Sync section shows what can't upload, only while something can't. Controls appear only if the caller's level allows them.
+Every list screen works the same: rows with icon, title and subtitle and a sync badge; "+" adds; Edit renames the item on screen; people are added in the People section; Delete is the last section, only while editing; rows offer retry through swipe and context menus; one name prompt for creating; deleting always asks with the item's name; empty lists show a `ContentUnavailableView` with the action; a Sync section shows what can't upload, only while something can't. Controls appear only if the caller's level allows them.
 
 ## Data model
 

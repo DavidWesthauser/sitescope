@@ -165,7 +165,7 @@ Die App ist auf Englisch und Deutsch; die Beschriftungen unten sind die deutsche
 4. **Zeichnen.** **In AR zeichnen** erkennt zuerst den Raum wieder: auf dieselben Details schauen wie beim Scan, das gespeicherte Ansichtsfoto hilft dabei. Danach Linien, Formen (Rechteck, Kreis oder Dreieck) oder Fotos auf eine Fläche zeichnen. **… → Platzierungseinstellungen** legt einen festen Abstand fest. **Fertig** speichert und führt zurück.
 5. **Raum ansehen.** **In AR ansehen** zeigt die Zeichnungen im echten Raum. **In 3D ansehen** zeigt den Raum überall als Modell; **Exportieren** teilt ihn als USDZ oder OBJ.
 6. **Kommentare.** Projekte, Häuser und Räume haben Kommentare mit Text, Foto oder Sprachnachricht und Antworten. Sie brauchen eine Internetverbindung.
-7. **Teilen.** Unter **… → Personen** an einem Projekt, Haus oder Raum Leute mit **Bearbeiten** (Räume, Scans und Zeichnungen anlegen und ändern) oder **Nur ansehen** hinzufügen. Eine Freigabe für ein Projekt oder Haus gilt für alles darin.
+7. **Teilen.** Im Abschnitt **Personen** eines Projekts, Hauses oder Raums über **Personen hinzufügen** Leute mit **Bearbeiten** (Räume, Scans und Zeichnungen anlegen und ändern) oder **Nur ansehen** hinzufügen. Eine Freigabe für ein Projekt oder Haus gilt für alles darin.
 8. **Offline.** Räume funktionieren offline. Die untere Leiste zeigt Änderungen, die warten oder nicht hochgeladen werden konnten. Eine solche Zeile nach rechts wischen oder im Menü **Erneut hochladen** wählen, um sie noch einmal zu senden. **Einstellungen** listet alle fehlgeschlagenen Änderungen.
 9. **Verwaltung.** Admins verwalten Personen unter **Einstellungen → Verwaltung**. **Einstellungen → Sprache** wechselt nur für diese App zwischen Englisch und Deutsch.
 

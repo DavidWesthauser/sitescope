@@ -87,7 +87,6 @@ struct RoomView: View {
         ) { rename(room, to: $0) }
         .titleSummary(summary(room))
         .loadsImage(scope, appModel: appModel)
-        .shareButton(scope, canShare: level.canManage, kind: "room")
         .refreshable { await appModel.refresh() }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
