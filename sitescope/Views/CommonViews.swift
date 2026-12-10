@@ -40,8 +40,10 @@ extension View {
 }
 
 /// The destructive action of a screen, alone in its last section with a footer (CONVENTIONS.md). The confirmation
-/// is attached to its button, names the item and offers Cancel.
+/// is attached to its button, names the item and offers Cancel. Only shown after tapping Edit, so nobody deletes by
+/// accident while looking around.
 struct DeleteSection: View {
+    @Environment(\.editMode) private var editMode
     let title: String
     let name: String
     let message: String
@@ -53,21 +55,21 @@ struct DeleteSection: View {
     @State private var confirming = false
 
     var body: some View {
-        // HIG (Buttons, Action sheets): keep the destructive action apart from safe ones and confirm it, because
-        // it can't be undone.
-        Section {
-            Button(title.localized, role: .destructive) { confirming = true }
-                .disabled(!enabled)
-                .accessibilityIdentifier(identifier)
-                .confirmationDialog("Delete “\(name)”?", isPresented: $confirming, titleVisibility: .visible) {
-                    Button(title.localized, role: .destructive, action: delete).accessibilityIdentifier(
-                        "\(identifier).confirm")
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text(message.localized + " " + "This can’t be undone.".localized)
-                }
-        } footer: {
-            if let footer { Text(footer.localized) }
+        if editMode?.wrappedValue == .active {
+            Section {
+                Button(title.localized, role: .destructive) { confirming = true }
+                    .disabled(!enabled)
+                    .accessibilityIdentifier(identifier)
+                    .confirmationDialog("Delete “\(name)”?", isPresented: $confirming, titleVisibility: .visible) {
+                        Button(title.localized, role: .destructive, action: delete)
+                            .accessibilityIdentifier("\(identifier).confirm")
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text(message.localized + " " + "This can’t be undone.".localized)
+                    }
+            } footer: {
+                if let footer { Text(footer.localized) }
+            }
         }
     }
 }

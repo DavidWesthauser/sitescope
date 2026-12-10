@@ -38,7 +38,11 @@ final class UserFlowTests: FakeServerTestCase {
         app.buttons["record.edit"].tap()
         XCTAssertTrue(app.navigationBars["Shower"].waitForExistence(timeout: 10))
 
+        // Deleting takes Edit first.
         let delete = app.buttons["room.delete"]
+        scrollToTheEnd()
+        XCTAssertFalse(delete.exists, "Deleting is hidden until Edit is tapped")
+        app.buttons["record.edit"].tap()
         scroll(to: delete)
         delete.tap()
         app.buttons["room.delete.confirm"].firstMatch.tap()
