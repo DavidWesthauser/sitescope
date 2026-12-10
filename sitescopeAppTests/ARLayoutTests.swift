@@ -6,6 +6,15 @@
     import RealityKit
     @testable import sitescope
 
+    extension ARViewModel {
+        /// The room was recognized, as after `recoverMap`, which needs a camera.
+        fileprivate func align() {
+            localization.propose(.identity)
+            localization.confirm(normalTracking: trackingNormal)
+            render()
+        }
+    }
+
     @MainActor final class ARLayoutTests: XCTestCase {
         private func sampleImage() -> UIImage {
             UIGraphicsImageRenderer(size: CGSize(width: 160, height: 100)).image { c in
@@ -76,13 +85,11 @@
                     ar.mapped = true
                     if name == "scan-reduced" {
                         ar.scan.renderingReduced = true
-                        ar.scan.observedSurfaceCount = 128
                     }
                 }
                 if ["draw-editor", "area-editor", "image-empty", "image-loaded", "worker-aligned"].contains(name) {
                     ar.trackingNormal = true
-                    ar.localization.propose(.identity, method: .map)
-                    ar.confirm()
+                    ar.align()
                 }
                 if name == "tracking-lost" { ar.localization.lose() }
                 if name == "motion-limited" || name == "features-limited" {
@@ -104,13 +111,15 @@
                 }  // Search timed out; "Keep searching" path.
                 for size in [CGSize(width: 375, height: 667), CGSize(width: 375, height: 812)] {
                     try await snapshot(
-                        AnyView(ARScreen(controller: ar, manager: mode != .walkthrough)), appModel: appModel,
+                        AnyView(ARScreen(viewModel: ar, manager: mode != .walkthrough, startSession: false)),
+                        appModel: appModel,
                         name: "\(name)-\(Int(size.height))", size: size)
                 }
                 if ["draw-editor", "image-loaded", "scan-partial", "scan-ready", "scan-reduced"].contains(name) {
                     try await snapshot(
                         AnyView(
-                            ARScreen(controller: ar, manager: true).environment(\.dynamicTypeSize, .accessibility1)),
+                            ARScreen(viewModel: ar, manager: true, startSession: false).environment(
+                                \.dynamicTypeSize, .accessibility1)),
                         appModel: appModel, name: "\(name)-large-text", size: CGSize(width: 375, height: 667))
                 }
                 ar.stop()
@@ -153,14 +162,36 @@
                 AnyView(NavigationStack { TrackingTipsView() }), appModel: appModel, name: "tracking-tips",
                 size: CGSize(width: 375, height: 667))
         }
-        func testFinishingAScanIsNotReportedAsRecognition() {
-            var room = Room(project_id: UUID(), house_id: UUID(), name: "Fresh scan fixture")
-            let ar = ARViewModel(room: room, mode: .mapping)
-            XCTAssertFalse(ar.scannedThisSession)
-            room.map_path = "test-only.worldmap"
-            ar.beginEditing(room)
-            XCTAssertEqual(ar.mode, .editing)
-            XCTAssertTrue(ar.scannedThisSession)  // Status reads "Room map saved", not "Room recognized".
+        /// Saving fails: the drawing someone just made stays on screen for another try.
+        func testADrawingThatCannotBeSavedIsKept() async {
+            let room = Room(project_id: UUID(), house_id: UUID(), name: "Save fixture")
+            let ar = ARViewModel(room: room, mode: .editing)  // Without storage, as when signed out.
+            let points = [Point3(.zero), Point3(SIMD3(1, 0, 0))]
+            ar.draft = points
+            await ar.saveDrawing()
+            XCTAssertEqual(ar.error, "Please sign in.")
+            XCTAssertEqual(ar.draft, points)
+            XCTAssertFalse(ar.saving)
+            XCTAssertTrue(ar.hasUnsavedWork, "Closing still asks first")
+            ar.stop()
+        }
+        func testDeletingADrawingRemovesItFromTheScreenAndThePhone() async throws {
+            let room = Room(project_id: UUID(), house_id: UUID(), name: "Delete fixture")
+            let drawings = [0, 1].map {
+                Drawing(
+                    room: room, kind: .line, pose: .identity,
+                    points: [Point3(.zero), Point3(SIMD3(1, Float($0), 0))])
+            }
+            var data = LocalData()
+            data.rooms = [room]
+            data.drawings = drawings
+            let appModel = try Self.appModel(with: data)
+            let ar = appModel.arViewModel(for: room, mode: .editing)
+            await ar.reload(drawings)
+            await ar.deleteDrawing(drawings[0])
+            XCTAssertNil(ar.error)
+            XCTAssertEqual(ar.annotations, [drawings[1]])
+            XCTAssertEqual(appModel.annotations, [drawings[1]])
             ar.stop()
         }
         func testTrackingLossEndsAnActiveStrokeWithoutDiscardingRoomData() {
@@ -185,7 +216,7 @@
         func testFailedOrSupersededImageRestoreCannotUseAnOlderDraft() async throws {
             let appModel = AppViewModel(offlineFileURL: Self.temporaryFile())
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Image fixture")
-            let ar = ARViewModel(room: room, mode: .editing)
+            let ar = appModel.arViewModel(for: room, mode: .editing)
             let data = try XCTUnwrap(sampleImage().pngData())
             try await ar.setImage(data)
             XCTAssertNotNil(ar.imageData)
@@ -193,7 +224,7 @@
             missing.image = SpatialImage(path: "missing/fixture.png", width: 0.4, height: 0.25)
             let restore = ar.beginImageRequest(clearExisting: true)
             do {
-                try await ar.restoreImageDraft(missing, repository: appModel.requireRepository(), request: restore)
+                try await ar.restoreImageDraft(missing, request: restore)
                 XCTFail("Missing image must fail")
             } catch {}
             XCTAssertNil(ar.imageData)
@@ -221,24 +252,23 @@
             var items: [Drawing] = []
             for index in 0..<2 {
                 let path = "fixture/room/\(index).png"
-                try await appModel.uploadAsset(path: path, data: data, type: "image/png")
+                try await appModel.requireLocal().uploadAsset(path: path, data: data)
                 var item = Drawing(room: room, kind: .image, pose: .identity)
                 item.image = SpatialImage(path: path, width: 0.4, height: 0.25)
                 items.append(item)
             }
-            let ar = ARViewModel(room: room, mode: .walkthrough)
+            let ar = appModel.arViewModel(for: room, mode: .walkthrough)
             ar.trackingNormal = true
-            ar.localization.propose(.identity, method: .map)
-            ar.confirm()
-            try await ar.reload(items, repository: appModel.requireRepository())
-            XCTAssertEqual(ar.cachedImageTextureCount, 2)
-            try await ar.reload([items[1]], repository: appModel.requireRepository())
-            XCTAssertEqual(ar.cachedImageTextureCount, 1)
+            ar.align()
+            await ar.reload(items)
+            XCTAssertEqual(ar.imageTextures.count, 2)
+            await ar.reload([items[1]])
+            XCTAssertEqual(ar.imageTextures.count, 1)
             ar.stop()
-            XCTAssertEqual(ar.cachedImageTextureCount, 0)
+            XCTAssertEqual(ar.imageTextures.count, 0)
             XCTAssertTrue(ar.view.scene.anchors.isEmpty)
-            try await ar.reload(items, repository: appModel.requireRepository())
-            XCTAssertEqual(ar.cachedImageTextureCount, 0)
+            await ar.reload(items)
+            XCTAssertEqual(ar.imageTextures.count, 0)
             XCTAssertTrue(ar.view.scene.anchors.isEmpty)
         }
         func testLongScanRenderingAndMemoryFallbackStayBounded() throws {
@@ -255,7 +285,7 @@
                 ar.updateSurfacePatch(
                     SurfacePatch(id: UUID(), pose: try Pose(matrix), vertices: vertices, vertical: false))
             }
-            XCTAssertEqual(ar.cachedSurfaceCount, 128)
+            XCTAssertEqual(ar.detectedSurfaces.count, 128)
             ar.renderScanSurfaces()
             XCTAssertEqual(ar.view.scene.anchors.count, 24)
             // Outline, halo and the scanning fill per patch.
@@ -269,14 +299,14 @@
             let pose = try Pose(distantPose)
             // Excluded from the nearest metadata cache.
             ar.updateSurfacePatch(SurfacePatch(id: targetID, pose: pose, vertices: vertices, vertical: false))
-            XCTAssertEqual(ar.cachedSurfaceCount, 128)
+            XCTAssertEqual(ar.detectedSurfaces.count, 128)
             XCTAssertFalse(ar.placementSurfaceIsReady(id: targetID, pose: pose, at: 0))
             XCTAssertTrue(ar.placementSurfaceIsReady(id: targetID, pose: pose, at: 0.7))
             ar.reduceScanLoad()
             XCTAssertTrue(ar.view.scene.anchors.isEmpty)
             XCTAssertTrue(ar.renderingReduced)
             XCTAssertEqual(ar.annotations, [instruction])
-            XCTAssertEqual(ar.cachedSurfaceCount, 128)
+            XCTAssertEqual(ar.detectedSurfaces.count, 128)
             ar.renderScanSurfaces()
             XCTAssertEqual(ar.view.scene.anchors.count, 12)
             // Reduced: no halo, outline and fill only.
@@ -327,7 +357,7 @@
             XCTAssertTrue(ar.placementSurfaceIsReady(id: patch.id, pose: .identity, at: 1.5))
             patch.vertices = []
             ar.updateSurfacePatch(patch)
-            XCTAssertEqual(ar.cachedSurfaceCount, 0)
+            XCTAssertEqual(ar.detectedSurfaces.count, 0)
             XCTAssertTrue(ar.view.scene.anchors.isEmpty)
             XCTAssertTrue(ar.scan.surfaces.isEmpty)
             XCTAssertFalse(ar.placementSurfaceIsReady(id: patch.id, pose: .identity, at: 1.6))
@@ -338,10 +368,9 @@
             let ar = ARViewModel(room: room, mode: .walkthrough)
             ar.updateTracking(.none)
             ar.annotations = [
-                Drawing(room: room, kind: .text, pose: .identity)
+                Drawing(room: room, kind: .line, pose: .identity, points: [Point3(.zero), Point3(SIMD3(1, 0, 0))])
             ]
-            ar.localization.propose(.identity, method: .map)
-            ar.confirm()
+            ar.align()
             XCTAssertFalse(ar.view.scene.anchors.isEmpty)
             let sentinel = ARAnchor(
                 name: "sitescope.room.\(room.coordinate_id.uuidString)", transform: matrix_identity_float4x4)
@@ -392,23 +421,22 @@
             var items: [Drawing] = []
             for index in 0..<total {
                 let path = "fixture/room/\(String(format:"%03d",index)).png"
-                try await appModel.uploadAsset(path: path, data: data, type: "image/png")
+                try await appModel.requireLocal().uploadAsset(path: path, data: data)
                 var item = Drawing(room: room, kind: .image, pose: .identity)
                 item.image = SpatialImage(path: path, width: 0.4, height: 0.25)
                 items.append(item)
             }
-            let ar = ARViewModel(room: room, mode: .walkthrough)
+            let ar = appModel.arViewModel(for: room, mode: .walkthrough)
             ar.trackingNormal = true
-            ar.localization.propose(.identity, method: .map)
-            ar.confirm()
-            try await ar.reload(items, repository: appModel.requireRepository())
-            XCTAssertEqual(ar.cachedImageTextureCount, ARViewModel.maximumImageTextures)
+            ar.align()
+            await ar.reload(items)
+            XCTAssertEqual(ar.imageTextures.count, ARViewModel.maximumImageTextures)
             XCTAssertEqual(ar.hiddenImageCount, 3)
             let content = try XCTUnwrap(ar.view.scene.anchors.first)
             // Every instruction is still placed; overflow renders as an outline.
             XCTAssertEqual(content.children.count, total)
             XCTAssertTrue(content.children.allSatisfy { !$0.children.isEmpty })
-            try await ar.reload(Array(items.prefix(2)), repository: appModel.requireRepository())
+            await ar.reload(Array(items.prefix(2)))
             XCTAssertEqual(ar.hiddenImageCount, 0)
             ar.stop()
         }
@@ -417,20 +445,18 @@
             let ar = ARViewModel(room: room, mode: .walkthrough)
             ar.updateTracking(.none)
             ar.annotations = [
-                Drawing(room: room, kind: .text, pose: .identity)
+                Drawing(room: room, kind: .line, pose: .identity, points: [Point3(.zero), Point3(SIMD3(1, 0, 0))])
             ]
-            ar.localization.propose(.identity, method: .map)
-            ar.confirm()
+            ar.align()
             let built = try XCTUnwrap(ar.view.scene.anchors.first)
             let sentinel = ARAnchor(
                 name: "sitescope.room.\(room.coordinate_id.uuidString)", transform: matrix_identity_float4x4)
             ar.session(ar.view.session, didRemove: [sentinel])
             XCTAssertTrue(ar.view.scene.anchors.isEmpty)
-            ar.localization.propose(.identity, method: .map)
-            ar.confirm()
+            ar.align()
             XCTAssertTrue(ar.view.scene.anchors.first === built)  // Recovery re-attaches; no mesh regeneration.
             ar.annotations.append(
-                Drawing(room: room, kind: .text, pose: .identity))
+                Drawing(room: room, kind: .line, pose: .identity, points: [Point3(.zero), Point3(SIMD3(1, 0, 0))]))
             ar.render()
             XCTAssertEqual(ar.view.scene.anchors.count, 1)
             XCTAssertFalse(ar.view.scene.anchors.first === built)
@@ -484,8 +510,8 @@
             try await appModel.createRoom(in: house, name: "Rendering fixture")
             var room = try XCTUnwrap(appModel.rooms.first)
             room.map_path = "test-only.worldmap"
-            try await appModel.requireRepository().publishRoom(room)
-            let ar = ARViewModel(room: room, mode: .walkthrough)
+            try await appModel.requireLocal().publishRoom(room)
+            let ar = appModel.arViewModel(for: room, mode: .walkthrough)
             ar.trackingNormal = true
             let a = [Point3(SIMD3<Float>(0, 0, 0)), Point3(SIMD3(0.3, 0, 0)), Point3(SIMD3(0.4, 0.3, 0))]
             let b = [Point3(SIMD3<Float>(2, 2, 0)), Point3(SIMD3(2.5, 2, 0))]
@@ -495,23 +521,22 @@
             try await ar.setImage(sampleImage().pngData()!)
             let path = "\(project.id.uuidString.lowercased())/\(room.id.uuidString.lowercased())/fixture.png"
             let bytes = try XCTUnwrap(ar.imageData)
-            try await appModel.uploadAsset(path: path, data: bytes, type: "image/png")
+            try await appModel.requireLocal().uploadAsset(path: path, data: bytes)
             var image = Drawing(
                 room: room, kind: .image, pose: .identity, points: [Point3(.zero)])
             image.image = SpatialImage(path: path, width: 0.4, height: 0.25)
-            try await appModel.saveDrawing(image, room: room)
-            try await appModel.saveDrawing(drawing, room: room)
+            try await appModel.requireLocal().saveDrawing(image, in: room)
+            try await appModel.requireLocal().saveDrawing(drawing, in: room)
             // After a relaunch, the phone's copy still has both drawings and the photo.
             let reopened = AppViewModel(offlineFileURL: file)
             XCTAssertEqual(reopened.annotations.first(where: { $0.id == image.id }), image)
             XCTAssertEqual(reopened.annotations.first(where: { $0.id == drawing.id })?.strokes?.count, 2)
-            let restoredBytes = try await reopened.requireRepository().downloadAsset(path: path)
+            let restoredBytes = try await reopened.requireLocal().downloadAsset(path: path)
             XCTAssertEqual(restoredBytes, bytes)
             let restored = try await SpatialImageAsset.prepare(restoredBytes)
             XCTAssertEqual(restored.image.size, ar.draftImage?.size)
-            ar.localization.propose(.identity, method: .map)
-            ar.confirm()
-            try await ar.reload([drawing, image], repository: appModel.requireRepository())
+            ar.align()
+            await ar.reload([drawing, image])
             let roots = ar.view.scene.anchors.flatMap { Array($0.children) }
             // Two disconnected tube meshes.
             XCTAssertEqual(roots.first(where: { $0.name == drawing.id.uuidString })?.children.count, 2)

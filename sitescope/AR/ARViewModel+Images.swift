@@ -33,9 +33,9 @@ extension ARViewModel {
         imageWidth = min(0.4, 3 / Float(asset.image.size.height / asset.image.size.width))
         renderDraft()
     }
-    func restoreImageDraft(_ item: Drawing, repository: DataRepository, request: UUID) async throws {
+    func restoreImageDraft(_ item: Drawing, request: UUID) async throws {
         guard let image = item.image else { return }
-        let data = try await repository.downloadAsset(path: image.path)
+        let data = try await requireRepository().downloadAsset(path: image.path)
         try await setImage(data, request: request)
         guard imageRequestIsCurrent(request) else { throw CancellationError() }
         imageWidth = image.width

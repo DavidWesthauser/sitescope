@@ -118,18 +118,9 @@ extension AppViewModel {
         try await requireLocal().updateRoomDetails(room)
     }
 
-    // MARK: Drawings (used by the AR screen)
+    // MARK: Drawings
 
-    func loadAnnotations(_ room: Room) async throws {
-        // The phone's copy is always current; nothing to load.
-    }
-    func saveDrawing(_ item: Drawing, room: Room) async throws {
-        try await requireLocal().saveDrawing(item, in: room)
-    }
     func deleteDrawing(_ item: Drawing) async throws {
         try await requireLocal().deleteDrawing(item)
-    }
-    func uploadAsset(path: String, data: Data, type: String) async throws {
-        try await requireLocal().uploadAsset(path: path, data: data, type: type)
     }
 }

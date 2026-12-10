@@ -29,21 +29,6 @@ public struct House: Codable, Identifiable, Equatable, Sendable {
         self.responsible_id = responsible_id
     }
 }
-/// Printed marker used to recover room alignment; width and height are in metres.
-public struct Marker: Codable, Equatable, Sendable {
-    public var id: UUID
-    public var image_path: String
-    public var width: Double
-    public var height: Double
-    public var room_from_marker: Pose
-    public init(id: UUID, image_path: String, width: Double, height: Double, room_from_marker: Pose) {
-        self.id = id
-        self.image_path = image_path
-        self.width = width
-        self.height = height
-        self.room_from_marker = room_from_marker
-    }
-}
 /// Building progress of a room (`rooms.status`).
 public enum RoomStatus: String, Codable, CaseIterable, Identifiable, Sendable {
     case planned
@@ -81,9 +66,6 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
     public var map_path: String?
     /// Optional human-visible scene photo for revisiting a scan, never a localization marker.
     public var scan_guide_jpeg: String?
-    public var marker: Marker?
-    public var reference_points: [Point3] = []
-    public var reference_notes: String = ""
     public var surfaces: [SurfacePatch]?
     public init(id: UUID = UUID(), project_id: UUID, house_id: UUID, name: String) {
         self.id = id
@@ -93,8 +75,7 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
     }
     private enum CodingKeys: String, CodingKey {
         case id, project_id, house_id, name, height, length, width, area, status, description, responsible_id
-        case spatial_version, coordinate_id, map_path, scan_guide_jpeg, marker, reference_points, reference_notes
-        case surfaces
+        case spatial_version, coordinate_id, map_path, scan_guide_jpeg, surfaces
     }
     /// Rows from older databases lack columns; missing ones keep their defaults.
     public init(from decoder: Decoder) throws {
@@ -114,9 +95,6 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
         coordinate_id = try c.decodeIfPresent(UUID.self, forKey: .coordinate_id) ?? id
         map_path = try c.decodeIfPresent(String.self, forKey: .map_path)
         scan_guide_jpeg = try c.decodeIfPresent(String.self, forKey: .scan_guide_jpeg)
-        marker = try c.decodeIfPresent(Marker.self, forKey: .marker)
-        reference_points = try c.decodeIfPresent([Point3].self, forKey: .reference_points) ?? []
-        reference_notes = try c.decodeIfPresent(String.self, forKey: .reference_notes) ?? ""
         surfaces = try c.decodeIfPresent([SurfacePatch].self, forKey: .surfaces)
     }
     /// Rejects malformed or oversized records before they are stored or sent. The scan guide must be a
@@ -132,18 +110,7 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
                 throw SpatialError.invalidGeometry
             }
         }
-        // Two reference points are the manual alignment input; zero means no manual reference was taken.
-        guard spatial_version == 1, reference_points.count == 0 || reference_points.count == 2,
-            reference_points.allSatisfy({ [$0.x, $0.y, $0.z].allSatisfy(\.isFinite) }),
-            marker.map({ $0.width.isFinite && $0.height.isFinite && $0.width >= 0.05 && $0.width <= 2 && $0.height > 0 }
-            ) ?? true
-        else { throw SpatialError.incompatibleVersion }
-        if reference_points.count == 2 {
-            guard !reference_notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                throw SpatialError.invalidGeometry
-            }
-            _ = try AlignmentMath.manual(room: reference_points, session: reference_points)
-        }
+        guard spatial_version == 1 else { throw SpatialError.incompatibleVersion }
         guard (surfaces?.count ?? 0) <= 128 else { throw SpatialError.invalidGeometry }
         if let surfaces {
             for surface in surfaces {

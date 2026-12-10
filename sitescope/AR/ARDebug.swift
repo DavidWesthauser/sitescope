@@ -78,12 +78,10 @@
 
     /// Small button on the AR screen that opens the developer panel, plus the optional live readout.
     struct ARDebugOverlay: View {
-        var ar: ARViewModel
         @Bindable private var settings = ARDebugSettings.shared
         private var monitor: ARDebugMonitor
         @State private var open = false
         init(ar: ARViewModel) {
-            self.ar = ar
             monitor = ar.debug
         }
         var body: some View {

@@ -190,10 +190,6 @@ import SwiftUI
     func report(_ message: String) { error = message }
     func dismissError() { error = nil }
 
-    /// The storage for the AR screen, which hands it to its own view model.
-    func requireRepository() throws -> DataRepository {
-        try requireLocal()
-    }
     func requireLocal() throws -> LocalRepository {
         guard let local else { throw AppError.message("Please sign in.") }
         return local

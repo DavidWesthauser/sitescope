@@ -90,8 +90,4 @@ public enum AccessScope: Equatable, Sendable {
     public var cacheKey: String {
         [project.id, houseID, roomID].map { $0?.uuidString.lowercased() ?? "-" }.joined(separator: "/")
     }
-    /// Grants made exactly on this scope; inherited ones are listed where they were made.
-    public func contains(_ grant: AccessGrant) -> Bool {
-        grant.project_id == project.id && grant.house_id == houseID && grant.room_id == roomID
-    }
 }

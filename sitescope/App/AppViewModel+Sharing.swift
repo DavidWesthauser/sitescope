@@ -4,9 +4,6 @@ import Foundation
 extension AppViewModel {
     // MARK: Comments
 
-    func commentCount(on scope: AccessScope) async throws -> Int {
-        try await requireOnline().commentCount(on: scope)
-    }
     func comments(on scope: AccessScope) async throws -> [Comment] {
         try await requireOnline().comments(on: scope)
     }

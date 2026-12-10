@@ -35,13 +35,13 @@ extension ARScreen {
                                 in: Capsule()
                             )
                             .frame(minHeight: 44)
-                    }.disabled(!ar.scan.canSave || saving).opacity(ar.scan.canSave && !saving ? 1 : 0.5)
+                    }.disabled(!ar.scan.canSave || ar.saving).opacity(ar.scan.canSave && !ar.saving ? 1 : 0.5)
                         .accessibilityIdentifier("scan.finish")
                         .animation(.easeInOut(duration: 0.25), value: ar.scan.canFinish)
                 }.font(.body).buttonStyle(.plain).shadow(color: .black.opacity(0.5), radius: 3, y: 1)
                 ScanCoachView(
                     progress: ar.scan, stage: $ar.scanStage, trackingIssue: ar.trackingIssue, ready: ar.ready,
-                    saving: saving, finish: saveRoom, showOptions: { showingScanOptions = true }
+                    saving: ar.saving, finish: saveRoom, showOptions: { showingScanOptions = true }
                 )
                 .background {
                     // Mapping places nothing, but the aim point keeps the surface readout centred.

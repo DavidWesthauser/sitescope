@@ -38,7 +38,6 @@ struct FrozenDrawingFrame {
     @ObservationIgnored var imageData: Data?
     @ObservationIgnored var draftImageTexture: TextureResource?
     @ObservationIgnored var imageTextures: [String: TextureResource] = [:]
-    var cachedImageTextureCount: Int { imageTextures.count }
     @ObservationIgnored var imageLoadGeneration = UUID()
     @ObservationIgnored var draftImageRequest = ViewCaptureRequest()
     var loadingSavedImages = false
@@ -51,7 +50,6 @@ struct FrozenDrawingFrame {
     @ObservationIgnored var lastDraftRender: CFTimeInterval = 0
     @ObservationIgnored var aimPoint: CGPoint?
     var imageHeight: Float { imageWidth * Float((draftImage?.size.height ?? 1) / (draftImage?.size.width ?? 1)) }
-    private(set) var draftText = "" { didSet { renderDraft() } }
     var frozenFrame: FrozenDrawingFrame?
     var drawingPlane: Pose?  // roomFromDrawingPlane; immutable for this stroke.
     var selected: Drawing?
@@ -61,6 +59,12 @@ struct FrozenDrawingFrame {
     /// Session is configured by hand in `reset`/`resume`, so each run explicitly chooses fresh or saved-map tracking.
     let view = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
     @ObservationIgnored var room: Room
+    /// The phone's storage; nil when nobody is signed in.
+    @ObservationIgnored private let repository: DataRepository?
+    /// A drawing or the room is being saved.
+    var saving = false
+    /// The saved drawing being placed again; the next save replaces it.
+    var replacing: Drawing?
     /// Feature points and the mesh are scan visuals, so they change with the mode.
     var mode: ARMode { didSet { applySceneOptions() } }
     /// True after Finish turns a fresh scan into drawing: alignment comes from this scan, not from recognizing a saved one.
@@ -95,7 +99,6 @@ struct FrozenDrawingFrame {
     /// Written once in init and read only in deinit, so the nonisolated deinit cannot race with it.
     @ObservationIgnored nonisolated(unsafe) private var memoryObserver: NSObjectProtocol?
     private(set) var renderingReduced = false
-    var cachedSurfaceCount: Int { detectedSurfaces.count }
     @ObservationIgnored var lastProgressUpdate: TimeInterval = 0
     @ObservationIgnored var lastMiniatureUpdate: TimeInterval = 0
     @ObservationIgnored var coverage = ScanCoverage()
@@ -126,8 +129,9 @@ struct FrozenDrawingFrame {
         private var debugObserver: AnyCancellable?
     #endif
 
-    init(room: Room, mode: ARMode) {
+    init(room: Room, mode: ARMode, repository: DataRepository? = nil) {
         self.room = room
+        self.repository = repository
         self.mode = mode
         super.init()
         showSurfaceGuides = mode == .mapping
@@ -164,8 +168,9 @@ struct FrozenDrawingFrame {
     private(set) var isUnsupported = false
     /// Loads annotations and the saved map before AR starts. Failures set `error` and keep the task list usable
     /// instead of blocking the screen, because tasks do not need AR.
-    func prepare(repository: DataRepository) async {
+    func prepare() async {
         do {
+            let repository = try requireRepository()
             guard ARWorldTrackingConfiguration.isSupported else {
                 isUnsupported = true
                 throw AppError.message(
@@ -206,7 +211,7 @@ struct FrozenDrawingFrame {
                 guidance = "This room has no scan. Ask the person responsible to scan it again."
             }
             if mode != .mapping {
-                await loadImageTextures(repository: repository)
+                await loadImageTextures()
                 if !stopped { render() }
             }
         } catch {
@@ -285,15 +290,9 @@ struct FrozenDrawingFrame {
         startedAt = Date()
         guidance = "Search continues. Move to a scanned area and look at familiar details."
     }
-    /// Called after the user confirms the room is the one they expect. Drawings render only once localization is `.aligned`.
-    func confirm() {
-        localization.confirm(normalTracking: trackingNormal)
-        if localization.state == .aligned {
-            render()
-            renderDraft()
-            refreshSurfaceVisuals()
-            guidance = "Room recognized. Saved drawings are visible."
-        }
+    func requireRepository() throws -> DataRepository {
+        guard let repository else { throw AppError.message("Please sign in.") }
+        return repository
     }
     /// Shows an error in the AR screen's alert.
     func report(_ error: Error) { self.error = error.localizedDescription }

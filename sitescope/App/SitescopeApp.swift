@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 @main struct SitescopeApp: App {
-    @State private var appModel = AppViewModel()
+    @State private var appModel = Self.makeAppModel()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppearancePreference.storageKey) private var appearance = AppearancePreference.system
     /// The language chosen in the app; empty follows the iPhone.
@@ -16,6 +16,13 @@ import UIKit
                 UIView.setAnimationsEnabled(false)
             }
         #endif
+    }
+    private static func makeAppModel() -> AppViewModel {
+        #if DEBUG
+            /// UI tests run against a server in memory instead of Supabase.
+            if let model = FakeSupabase.viewModel(arguments: ProcessInfo.processInfo.arguments) { return model }
+        #endif
+        return AppViewModel()
     }
     var body: some Scene {
         WindowGroup {

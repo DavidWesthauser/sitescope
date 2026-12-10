@@ -104,7 +104,7 @@ struct RoomView: View {
         .onDisappear { saveDetails(of: room) }
         .fullScreenCover(isPresented: $showing3D) {
             NavigationStack {
-                Room3DView(room: room)
+                Room3DView(room: room, viewModel: appModel.room3DViewModel())
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
                             Button("Done") { showing3D = false }.fontWeight(.semibold)
@@ -115,7 +115,7 @@ struct RoomView: View {
             .environment(appModel)
         }
         .fullScreenCover(item: $arMode) { mode in
-            ARScreen(room: room, mode: mode, manager: level.canContribute).environment(appModel)
+            ARScreen(viewModel: appModel.arViewModel(for: room, mode: mode), manager: level.canContribute)
         }
     }
 

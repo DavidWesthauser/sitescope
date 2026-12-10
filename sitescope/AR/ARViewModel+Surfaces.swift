@@ -50,7 +50,6 @@ extension ARViewModel {
         }
         if scan.surfaces.contains(where: { $0.id == id }) {
             scan.surfaces.removeAll(where: { $0.id == id })
-            scan.observedSurfaceCount = detectedSurfaces.count
         }
     }
     /// Coalesce AR callbacks into a bounded metadata cache. Rendering occurs once per UI tick.

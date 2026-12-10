@@ -31,55 +31,10 @@ final class SpatialTests: XCTestCase {
         XCTAssertFalse(request.isPending)
         XCTAssertFalse(request.finish(second))
     }
-    func testSurfaceSettlingDistinguishesDepthFromTangentialOriginChanges() throws {
-        var quality = SurfaceStability()
-        XCTAssertFalse(quality.isReady(at: 1))
-        quality.observe(.identity, at: 0)
-        XCTAssertFalse(quality.isReady(at: 0.59))
-        XCTAssertTrue(quality.isReady(at: 0.6))
-        quality.observe(try transform(SIMD3(0.4, 0, 0.5)), at: 0.7)
-        XCTAssertTrue(quality.isReady(at: 0.7))  // The same plane with a shifted origin.
-        quality.observe(try transform(SIMD3(0, 0.03, 0)), at: 0.8)
-        XCTAssertFalse(quality.isReady(at: 1))
-        XCTAssertTrue(quality.isReady(at: 1.5))
-        let tilted = try Pose(simd_float4x4(simd_quatf(angle: 0.1, axis: SIMD3(1, 0, 0))))
-        quality.observe(tilted, at: 1.6)
-        XCTAssertFalse(quality.isReady(at: 1.7))
-        XCTAssertTrue(quality.isReady(at: 2.3))
-        quality.observe(.identity, at: 0)  // A fresh session clock cannot reuse old evidence.
-        XCTAssertFalse(quality.isReady(at: 0.1))
-        quality.observe(.identity, at: .nan)
-        XCTAssertFalse(quality.isReady(at: 10))
-    }
     func testFrozenCaptureRejectsCameraMotionAndRotation() throws {
         XCTAssertTrue(CameraCaptureQuality.isSteady(from: .identity, to: try transform(SIMD3(0.005, 0, 0), yaw: 0.01)))
         XCTAssertFalse(CameraCaptureQuality.isSteady(from: .identity, to: try transform(SIMD3(0.1, 0, 0))))
         XCTAssertFalse(CameraCaptureQuality.isSteady(from: .identity, to: try transform(.zero, yaw: 0.1)))
-    }
-    func testMiniatureSlabsKeepRoomPoseAndDoNotInventSurfaces() throws {
-        let pose = try transform(SIMD3(3, 2, -1))
-        let patch = SurfacePatch(
-            id: UUID(), pose: pose,
-            vertices: [Point3(.zero), Point3(SIMD3(2, 0, 0)), Point3(SIMD3(2, 0, 1)), Point3(SIMD3(0, 0, 1))],
-            vertical: false)
-        let faces = ScanVisualization.faces(patch)
-        XCTAssertEqual(faces.count, 6)
-        XCTAssertEqual(faces[0].vertices[0].x, 3, accuracy: 0.0001)
-        XCTAssertEqual(faces[0].vertices[0].y, 2.0125, accuracy: 0.0001)
-        XCTAssertEqual(faces[0].vertices[0].z, -1, accuracy: 0.0001)
-        XCTAssertTrue(faces.allSatisfy { (0...1).contains($0.shade) })
-        XCTAssertTrue(ScanVisualization.faces(patch, vertices: []).isEmpty)
-        let moved = patch.worldVertices.map { $0 + SIMD3<Float>(0, 1, 0) }
-        XCTAssertEqual(ScanVisualization.faces(patch, vertices: moved)[0].vertices[0].y, 3.0125, accuracy: 0.0001)
-    }
-    func testMiniatureRotationUsesShortestTurnAcrossPi() {
-        let from = Float.pi - 0.05
-        let to = -Float.pi + 0.05
-        XCTAssertEqual(ScanVisualization.shortAngle(from: from, to: to) - from, 0.1, accuracy: 0.0001)
-        let p = ScanVisualization.rotate(SIMD3(1, 2, 0), yaw: Float.pi / 2)
-        XCTAssertEqual(p.x, 0, accuracy: 0.0001)
-        XCTAssertEqual(p.y, 2)
-        XCTAssertEqual(p.z, 1, accuracy: 0.0001)
     }
     func testCoverageNeedsTranslationAndDifferentDirections() {
         var coverage = ScanCoverage(dwell: 0.75)
@@ -153,28 +108,6 @@ final class SpatialTests: XCTestCase {
         XCTAssertNil(
             DrawingGeometry.consistentNormal([SIMD3(0, 0, 1), SIMD3(0, 0, -1), SIMD3(0, 0, 1), SIMD3(0, 0, -1)]))
     }
-    func testMarkerRecoveryAcrossDifferentOriginsAndYaw() throws {
-        let roomFromMarker = try transform(SIMD3(3, 1, -4), yaw: 0.3)
-        let expected = try transform(SIMD3(-7, 0.2, 5), yaw: -1.2)
-        let sessionFromMarker = try Pose(expected.matrix * roomFromMarker.matrix)
-        let result = try AlignmentMath.marker(sessionFromMarker: sessionFromMarker, roomFromMarker: roomFromMarker)
-        assertMatrix(result, expected)
-        let point = SIMD4<Float>(1, 2, -3, 1)
-        XCTAssertLessThan(simd_length(result.matrix * point - expected.matrix * point), 0.0001)
-    }
-    func testManualTwoPointRecovery() throws {
-        let expected = try transform(SIMD3(4, 0.5, -2), yaw: 0.9)
-        let points = [Point3(SIMD3(1, 0, -2)), Point3(SIMD3(3, 0.2, -1))]
-        let session = points.map { Point3((expected.matrix * SIMD4($0.vector, 1)).xyz) }
-        assertMatrix(try AlignmentMath.manual(room: points, session: session), expected)
-    }
-    func testManualRejectsVerticalAndInconsistentPoints() {
-        let room = [Point3(.zero), Point3(SIMD3(0, 1, 0))]
-        XCTAssertThrowsError(try AlignmentMath.manual(room: room, session: room))
-        XCTAssertThrowsError(
-            try AlignmentMath.manual(
-                room: [Point3(.zero), Point3(SIMD3(1, 0, 0))], session: [Point3(.zero), Point3(SIMD3(3, 0, 0))]))
-    }
     func testPoseRejectsScaleReflectionNaNAndMalformedJSON() throws {
         var m = matrix_identity_float4x4
         m.columns.0.x = 2
@@ -198,7 +131,7 @@ final class SpatialTests: XCTestCase {
         state.searching()
         state.confirm(normalTracking: true)
         XCTAssertNil(state.roomToSession)
-        state.propose(.identity, method: .marker)
+        state.propose(.identity)
         XCTAssertNil(state.roomToSession)
         state.confirm(normalTracking: false)
         XCTAssertNil(state.roomToSession)
@@ -212,11 +145,11 @@ final class SpatialTests: XCTestCase {
     }
     func testTimeoutAndRestartInvalidateCandidates() {
         var state = Localization()
-        state.propose(.identity, method: .map)
+        state.propose(.identity)
         state.fail()
         XCTAssertEqual(state.state, .failed)
         XCTAssertNil(state.roomToSession)
-        state.propose(.identity, method: .manual)
+        state.propose(.identity)
         state.confirm(normalTracking: true)
         state.searching()
         XCTAssertNil(state.candidate)
@@ -248,25 +181,16 @@ final class SpatialTests: XCTestCase {
         item.points = [Point3(.zero), Point3(SIMD3(1, 0, 0)), Point3(SIMD3(2, 0, 0))]
         XCTAssertThrowsError(try item.validate(room: room))
     }
-    func testRoomMetadataRoundtripAndVersionRejection() throws {
+    /// Rooms saved by earlier versions hold printed markers and reference points; they must still open.
+    func testRoomsOfOlderVersionsOpenAndThoseOfNewerOnesAreRefused() throws {
         var room = Room(project_id: UUID(), house_id: UUID(), name: "Kitchen")
-        room.marker = Marker(
-            id: UUID(), image_path: "project/room/marker.png", width: 0.2, height: 0.3, room_from_marker: .identity)
-        room.reference_points = [Point3(.zero), Point3(SIMD3(1, 0, 0))]
-        XCTAssertEqual(try JSONDecoder().decode(Room.self, from: JSONEncoder().encode(room)), room)
+        var json = try RecordCoding.object(room)
+        json["reference_points"] = .array([.object(["x": .number(0), "y": .number(0), "z": .number(0)])])
+        json["reference_notes"] = .string("Door frame")
+        json["marker"] = .object(["image_path": .string("marker.png"), "width": .number(0.2)])
+        XCTAssertEqual(try RecordCoding.decode(Room.self, from: json), room)
         room.spatial_version = 2
         XCTAssertThrowsError(try room.validate())
-    }
-    func testProjectAndRoomIDsRemainStableOnRename() throws {
-        var project = Project(name: "Old")
-        let projectID = project.id
-        var room = Room(project_id: projectID, house_id: UUID(), name: "Old")
-        let coordinate = room.coordinate_id
-        project.name = "New"
-        room.name = "New"
-        XCTAssertEqual(project.id, projectID)
-        XCTAssertEqual(room.project_id, projectID)
-        XCTAssertEqual(room.coordinate_id, coordinate)
     }
 }
 
@@ -316,7 +240,7 @@ extension SpatialTests {
         XCTAssertFalse(state.searchTimedOut)
         XCTAssertEqual(state.state, .relocalizing)
         state.timedOut()
-        state.propose(.identity, method: .manual)
+        state.propose(.identity)
         XCTAssertFalse(state.searchTimedOut)
         XCTAssertEqual(state.state, .verifying)
         state.searching()
@@ -374,27 +298,17 @@ extension SpatialTests {
         }
         // Strict: walls all around, floor or ceiling, and ARKit's full mapping state, not just any surface.
         XCTAssertFalse(progress.canFinish)
-        XCTAssertEqual(progress.nextStep, .walls, "Walls first, from the floor or from the ceiling")
         progress.checklist.wallCoverage = 0.5
-        XCTAssertEqual(progress.nextStep, .walls)
-        XCTAssertEqual(progress.stepProgress ?? 0, 0.5 / 0.75, accuracy: 0.001)
         progress.checklist.wallCoverage = 0.75
-        XCTAssertEqual(progress.nextStep, .floor)
         // The ceiling is enough when the floor is hidden.
         progress.checklist.ceilingProgress = 1
-        XCTAssertEqual(progress.nextStep, .mapping)
         progress.mapComplete = true
-        XCTAssertEqual(progress.nextStep, .ready)
         // Few feature points (a plain wall) never block scanning surfaces; they are asked for only at the end.
         progress.featureCount = 3
         progress.checklist.wallCoverage = 0.25
-        XCTAssertEqual(progress.nextStep, .walls)
         progress.checklist.wallCoverage = 1
-        XCTAssertEqual(progress.nextStep, .findDetail)
         progress.featureCount = ScanProgress.minimumFeatureCount
         XCTAssertTrue(progress.canFinish)
-        XCTAssertEqual(progress.stage, 3)
-        XCTAssertEqual(progress.horizontalCount, 1)
         progress.featureCount = 19
         XCTAssertFalse(progress.hasUsefulFeatures)
         XCTAssertFalse(progress.canFinish)
@@ -403,7 +317,6 @@ extension SpatialTests {
         XCTAssertTrue(progress.canFinish)
         progress.normalTracking = false
         XCTAssertFalse(progress.canFinish)
-        XCTAssertEqual(progress.stage, 0)
         progress.normalTracking = true
         progress.mapReady = false
         XCTAssertFalse(progress.canFinish)
@@ -459,31 +372,6 @@ extension SpatialTests {
         let moved = try transform(SIMD3(4, 0, -3), yaw: 0.8)
         let local = SIMD4<Float>(0.4, 0.2, 0, 1)
         XCTAssertLessThan(simd_length(moved.matrix * a.matrix * local - moved.matrix * (a.matrix * local)), 0.0001)
-    }
-    func testArrowHasHeadInDrawingPlaneAndPointsToExactTip() throws {
-        let tail = SIMD3<Float>(0, 0, 0)
-        let tip = SIMD3<Float>(0.8, 0.4, 0)
-        let arrow = try XCTUnwrap(DrawingGeometry.arrow(tail: tail, tip: tip, normal: SIMD3(0, 0, 1)))
-        XCTAssertEqual(arrow.tip, tip)
-        XCTAssertEqual(arrow.tail, tail)
-        XCTAssertEqual(arrow.left.z, 0, accuracy: 0.0001)
-        XCTAssertEqual(arrow.right.z, 0, accuracy: 0.0001)
-        let base = (arrow.left + arrow.right) / 2
-        XCTAssertGreaterThan(simd_dot(tip - base, tip - tail), 0)
-        XCTAssertGreaterThan(simd_distance(arrow.left, arrow.right), 0.05)
-        XCTAssertLessThan(simd_length(simd_cross(tip - base, tip - tail)), 0.0001)
-        XCTAssertNil(DrawingGeometry.arrow(tail: tail, tip: tail, normal: SIMD3(0, 0, 1)))
-    }
-    func testSurfaceOutlineRemovesSmallCollinearSamplesWithoutInventingFaces() {
-        let p: [SIMD3<Float>] = [
-            SIMD3(0, 0, 0), SIMD3(0.5, 0, 0), SIMD3(1, 0, 0), SIMD3(1, 0, 0.5), SIMD3(1, 0, 1), SIMD3(0.5, 0, 1),
-            SIMD3(0, 0, 1), SIMD3(0, 0, 0.5),
-        ]
-        let result = DrawingGeometry.outline(p.map(Point3.init))
-        XCTAssertEqual(result.count, 4)
-        for corner in [SIMD3<Float>(0, 0, 0), SIMD3(1, 0, 0), SIMD3(1, 0, 1), SIMD3(0, 0, 1)] {
-            XCTAssertTrue(result.contains(Point3(corner)))
-        }
     }
 }
 

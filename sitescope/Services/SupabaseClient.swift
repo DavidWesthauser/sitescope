@@ -152,12 +152,6 @@ struct Configuration {
         return try JSONDecoder().decode(
             [T].self, from: await raw("/rest/v1/\(table)?select=\(select)\(query)", token: access))
     }
-    func insert<T: Encodable>(_ table: String, value: T) async throws {
-        let access = try await token()
-        _ = try await raw(
-            "/rest/v1/\(table)", method: "POST", body: JSONEncoder().encode(value), token: access,
-            prefer: "return=minimal")
-    }
     /// `key` is the primary key column; `profiles` uses `user_id`.
     func update<T: Encodable>(_ table: String, key: String = "id", id: UUID, value: T) async throws {
         let access = try await token()
@@ -194,7 +188,7 @@ struct Configuration {
     }
     /// The bucket for scans, room content, drawings' photos and the images of projects, houses and rooms. The name is
     /// a placeholder until the bucket exists on the hosted project.
-    static let bucket = "storage-bucket"
+    nonisolated static let bucket = "storage-bucket"
     /// `overwrite` replaces an existing file (used for the fixed-name project and house images only).
     func upload(path: String, data: Data, type: String, overwrite: Bool = false) async throws {
         let access = try await token()

@@ -18,13 +18,13 @@ extension ARScreen {
                         .regularMaterial, in: RoundedRectangle(cornerRadius: 14))
                 } else {
                     VStack(spacing: 8) {
-                        if let replacing {
+                        if let replacing = ar.replacing {
                             HStack {
-                                Text("Moving \(DrawingListView.name(of: replacing.kind))").font(
+                                Text("Moving \(Text(DrawingListView.name(of: replacing.kind)))").font(
                                     .subheadline.weight(.semibold))
                                 Spacer()
                                 Button("Cancel") {
-                                    self.replacing = nil
+                                    ar.replacing = nil
                                     ar.cancelImageRequest()
                                     ar.clearDraft()
                                     ar.resumeCamera()
@@ -167,7 +167,7 @@ extension ARScreen {
                 Image(systemName: "checkmark").font(.headline).frame(width: 44, height: 44)
             }
             .buttonStyle(.borderedProminent).buttonBorderShape(.circle).prominentLabelContrast()
-            .disabled(ar.draft.isEmpty || saving || ar.imageLoading || (ar.tool == .image && ar.imageData == nil))
+            .disabled(ar.draft.isEmpty || ar.saving || ar.imageLoading || ar.needsPhoto)
             .accessibilityLabel("Save Drawing")
             .accessibilityIdentifier("drawing.save")
         }

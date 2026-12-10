@@ -111,15 +111,6 @@ public struct ScanChecklist: Equatable, Sendable {
     }
 }
 
-/// The one thing to do next while scanning, in the order a good scan needs them.
-public enum ScanStep: Equatable, Sendable {
-    case startMoving, findDetail, floor
-    case walls
-    case positions(visited: Int)
-    case directions, holdStill, mapping
-    case ready
-}
-
 /// The steps of a scan, gone through by the user in this order: floor or ceiling, the walls, a few spots, every
 /// direction, then connecting the views. The user moves on with Next, also before a step's check is met (a window
 /// can't be scanned); the checks only advise.
@@ -141,7 +132,6 @@ public struct ScanProgress: Equatable, Sendable {
     public var surfaces: [SurfacePatch] = []
     public var coverage = ScanCoverage()
     public var cameraYaw: Float = 0
-    public var observedSurfaceCount = 0
     public var renderingReduced = false
     /// Floor and walls found among all surfaces detected so far (not only the ones drawn).
     public var checklist = ScanChecklist()
@@ -150,8 +140,6 @@ public struct ScanProgress: Equatable, Sendable {
     /// ARKit's best mapping state (`.mapped`), which recognition needs; `mapReady` also accepts `.extending`.
     public var mapComplete = false
     public init() {}
-    public var verticalCount: Int { surfaces.filter(\.vertical).count }
-    public var horizontalCount: Int { surfaces.count - verticalCount }
     public var hasUsefulFeatures: Bool { featureCount >= Self.minimumFeatureCount }
     /// How much trackable detail the camera sees now, 0 to 4, like signal bars. Recognizing a room needs the same
     /// kind of detail the scan saved, so this is shown while searching. Quantized so the UI only updates on a change.
@@ -194,47 +182,12 @@ public struct ScanProgress: Equatable, Sendable {
         }
     }
 
-    /// How far the current step's subject is, 0 to 1, or nil when the step has no measure. The guide stays on a
-    /// subject until this is full.
-    public var stepProgress: Double? {
-        switch nextStep {
-        case .floor: return checklist.levelProgress
-        case .walls: return min(1, checklist.wallCoverage / ScanChecklist.requiredWallCoverage)
-        case .directions:
-            return coverage.directionProgress.enumerated().filter { !coverage.headings.contains($0.offset) }
-                .map(\.element).max()
-        default: return nil
-        }
-    }
-    /// The next thing to do, always one: the first unmet requirement in scanning order.
-    public var nextStep: ScanStep {
-        if !normalTracking { return .startMoving }
-        // Flat walls and floors have few feature points, yet they are what the scan captures; ARKit reports real
-        // tracking trouble itself. Detail matters for the saved map, so it is asked for last, before finishing.
-        // Walls first: they can be swept from the floor or from the ceiling. Then floor or ceiling, whichever is free.
-        if !checklist.wallsComplete { return .walls }
-        if !checklist.floor { return .floor }
-        if coverage.positions.count < 3 { return .positions(visited: coverage.positions.count) }
-        if coverage.headings.count < 4 { return .directions }
-        if !mapReady || !mapComplete { return .mapping }
-        if !hasUsefulFeatures { return .findDetail }
-        if stableSeconds < 2 { return .holdStill }
-        return canFinish ? .ready : .holdStill
-    }
-    /// Coarse progress step for the UI (0 to 3); each step needs the previous one's evidence.
-    public var stage: Int {
-        guard normalTracking else { return 0 }
-        if canFinish { return 3 }
-        if !surfaces.isEmpty { return 2 }
-        return normalTracking ? 1 : 0
-    }
 }
 
 /// Movement evidence for a multi-view scan; not a guarantee of geometric or recognition coverage.
 public struct ScanCoverage: Equatable, Sendable {
     public private(set) var headings: Set<Int> = []
     public private(set) var positions: [Point3] = []
-    public private(set) var currentHeading: Int?
     private var previousTime: TimeInterval?
     private var pendingHeading: Int?
     private var pendingPosition: SIMD3<Float>?
@@ -281,13 +234,11 @@ public struct ScanCoverage: Equatable, Sendable {
             hypot(Double(forward.x), Double(forward.z)) > 0.3
         else {
             resetPending()
-            currentHeading = nil
             previousTime = time.isFinite ? time : nil
             return
         }
         let angle = atan2(Double(forward.x), Double(forward.z)) + Double.pi
         let heading = max(0, min(3, Int(angle / (Double.pi / 2))))
-        currentHeading = heading
         let continuous = previousTime.map { time >= $0 && time - $0 <= 1 } ?? false
         previousTime = time
         let stationary =
@@ -329,7 +280,6 @@ public struct ScanCoverage: Equatable, Sendable {
     public mutating func interrupt() {
         resetPending()
         previousTime = nil
-        currentHeading = nil
     }
 
     public var instruction: String {
