@@ -1,15 +1,10 @@
 import Foundation
 
 /// What works offline (T-008): creating rooms and everything inside a room — description, dimensions, status,
-/// image, scan and drawings. `LocalRepository` writes it to the phone and queues the room for sync; the room screens
-/// and the AR screen only talk to this protocol. Creating, renaming and deleting projects and houses, renaming and
+/// image, scan and drawings. `LocalRepository` writes it to the phone and queues the room for sync; this is the part
+/// of it that the AR and 3D view models use. Creating, renaming and deleting projects and houses, renaming and
 /// deleting rooms, sharing and comments need the network and go through `SupabaseService`.
 @MainActor protocol DataRepository: AnyObject {
-    func createRoom(_ room: Room) async throws
-    /// Dimensions and status (level ≥ 2 on the room).
-    func updateRoomDetails(_ room: Room) async throws
-    func describeRoom(_ room: Room, as text: String?) async throws
-    func setRoomImage(_ room: Room, data: Data) async throws
     /// Saves a scanned room map. A published map is never replaced.
     func publishRoom(_ room: Room) async throws
 
@@ -20,7 +15,7 @@ import Foundation
     /// Reads a scan or photo; from the phone if it is there, otherwise from the storage-bucket.
     func downloadAsset(path: String) async throws -> Data
     /// Saves a file on the phone; it goes to the storage-bucket with the next sync.
-    func uploadAsset(path: String, data: Data, type: String) async throws
+    func uploadAsset(path: String, data: Data) async throws
 }
 
 /// Accounts and rights (docs/DATABASE_API.md, "Permissions"). These need the network; the server decides.

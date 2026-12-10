@@ -205,10 +205,11 @@ struct AddPersonView: View {
     }
 }
 
-/// The People section of a project, house or room: who is responsible ("You" when it is the caller), with a way to
-/// hand it over where allowed (a project by an admin, a house by the project's responsible person, a room by the
-/// house's), and everyone it is shared with here and what they can do. Tapping a person changes their role, makes
-/// them responsible or removes their access. Add People in the navigation bar adds people. Changes need the network.
+/// The People section of a project, house or room: everyone it is shared with here and what they can do, the
+/// responsible person first, and Add People as the last row, as Add House and Add Room are in their lists. Tapping a
+/// person changes their role, makes them responsible or removes their access; tapping the responsible person hands
+/// it over where allowed (a project by an admin, a house by the project's responsible person, a room by the
+/// house's). Changes need the network.
 struct PeopleSection: View {
     @Environment(AppViewModel.self) var appModel
     let scope: AccessScope
@@ -218,6 +219,7 @@ struct PeopleSection: View {
     let level: AccessLevel
     let kind: String
     @State private var grants: [AccessGrant] = []
+    @State private var adding = false
 
     var body: some View {
         Section {
@@ -238,14 +240,21 @@ struct PeopleSection: View {
                         PersonAccessView(
                             scope: scope, grant: grant, responsible: current, canMakeResponsible: canChange)
                     } label: {
-                        LabeledContent {
-                            Text(grant.role.label.localized)
-                        } label: {
-                            Label(grant.user?.display_name ?? appModel.name(of: grant.user_id), systemImage: "person")
-                        }
+                        PersonRow(
+                            name: grant.user?.display_name ?? appModel.name(of: grant.user_id),
+                            isMe: grant.user_id == appModel.userID, role: grant.role.label)
                     }
                     .accessibilityIdentifier("access.person")
                 }
+            }
+            if canShare {
+                Button("Add People", systemImage: "person.badge.plus") { adding = true }
+                    .disabled(!appModel.isOnline)
+                    .accessibilityHint(appModel.isOnline ? "Adds a person by email" : "Sharing needs a connection.")
+                    .accessibilityIdentifier("\(kind).share")
+                    .sheet(isPresented: $adding) {
+                        AddPersonView(scope: scope).presentationDetents([.medium, .large])
+                    }
             }
         } header: {
             Text("People")
@@ -256,19 +265,14 @@ struct PeopleSection: View {
 
     /// Also loads the people: a modifier on the Section would run once for each of its parts.
     private var responsibleRow: some View {
-        LabeledContent {
-            Text(appModel.shownName(of: current))
-        } label: {
-            Label("Responsible", systemImage: "person.crop.circle")
-        }
-        .task(id: [appModel.isOnline ? 1 : 0, appModel.accessVersion]) { await load() }
+        PersonRow(name: appModel.name(of: current), isMe: current == appModel.userID, role: "Responsible")
+            .task(id: [appModel.isOnline ? 1 : 0, appModel.accessVersion]) { await load() }
     }
 
     private var footer: String? {
         if (canChange || canShare) && !appModel.isOnline {
             return "Sharing and the responsible person can be changed when you’re online."
         }
-        if canShare && grants.isEmpty { return "Not shared with anyone here yet. Use Add People to add someone." }
         return AccessLevelText.footer(
             level, scope: kind, responsible: appModel.name(of: current), isMine: current == appModel.userID)
     }
@@ -281,37 +285,25 @@ struct PeopleSection: View {
     }
 }
 
-extension View {
-    /// Add People (person-plus symbol) at the trailing end of the navigation bar; it adds a person by email.
-    /// Sharing applies to the whole item on screen, so it is not a row. Hidden without the right to share.
-    func shareButton(_ scope: AccessScope, canShare: Bool, kind: String) -> some View {
-        modifier(ShareButton(scope: scope, canShare: canShare, kind: kind))
-    }
-}
+/// A person in a list: their initial in a circle, their name ("You" for the signed-in user) and what they may do.
+private struct PersonRow: View {
+    let name: String
+    let isMe: Bool
+    let role: String
+    @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 30
 
-private struct ShareButton: ViewModifier {
-    @Environment(AppViewModel.self) var appModel
-    let scope: AccessScope
-    let canShare: Bool
-    let kind: String
-    @State private var adding = false
-
-    func body(content: Content) -> some View {
-        content
-            .toolbar {
-                if canShare {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("Add People", systemImage: "person.badge.plus") { adding = true }
-                            .disabled(!appModel.isOnline)
-                            .accessibilityHint(
-                                appModel.isOnline ? "Adds a person by email" : "Sharing needs a connection."
-                            )
-                            .accessibilityIdentifier("\(kind).share")
-                    }
-                }
+    var body: some View {
+        LabeledContent {
+            Text(role.localized)
+        } label: {
+            Label {
+                Text(verbatim: isMe ? "You".localized : name)
+                    // Separators start at the name, as in the other lists, not at the letter in the circle.
+                    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+            } icon: {
+                CommentAvatar(name: name, size: avatarSize)
             }
-            .sheet(isPresented: $adding) {
-                AddPersonView(scope: scope).presentationDetents([.medium, .large])
-            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }

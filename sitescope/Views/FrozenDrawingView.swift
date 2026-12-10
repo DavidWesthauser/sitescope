@@ -29,7 +29,7 @@ struct FrozenDrawingView: View {
                     switch ar.tool {
                     case .text:
                         context.draw(
-                            Text(ar.draftText.isEmpty ? "Text" : ar.draftText).font(
+                            Text("Text").font(
                                 .system(size: 22, weight: .semibold)
                             ).foregroundStyle(.orange), at: first, anchor: .topLeading)
                     case .marker:

@@ -3,10 +3,7 @@ import RealityKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-enum ARMode: String, Identifiable {
-    case mapping, editing, walkthrough
-    var id: String { rawValue }
-}
+enum ARMode { case mapping, editing, walkthrough }
 /// Hosts the ARView owned by ARViewModel, so the AR session is not recreated when SwiftUI re-renders.
 struct CameraView: UIViewRepresentable {
     let controller: ARViewModel
@@ -38,21 +35,17 @@ struct CameraAimPreference: PreferenceKey {
 /// are extensions in `ARScreen+Scan`, `ARScreen+StatusBar` and `ARScreen+Toolbar`, so its state is internal
 /// instead of private.
 struct ARScreen: View {
-    @Environment(AppViewModel.self) var appModel
     @Environment(\.dismiss) var dismiss
     @Environment(\.scenePhase) var phase
-    @Environment(\.dynamicTypeSize) var typeSize
-    @State var ar: ARViewModel
+    @Bindable var ar: ARViewModel
     let manager: Bool
     let startSession: Bool
     var room: Room { ar.room }
     var mode: ARMode { ar.mode }
-    @State var replacing: Drawing?
     @State var distance: Double = 1
     @State var manualDistance = false
     @State var importing = false
     @State var closing = false
-    @State var saving = false
     @State var pickingPhoto = false
     @State var photoSelection: PhotosPickerItem?
     @State var scanMore = false
@@ -61,16 +54,11 @@ struct ARScreen: View {
     @State var restartingScan = false
     @State var showingScanGuide = false
     @State var scanGuideImage: UIImage?
-    init(room: Room, mode: ARMode, manager: Bool) {
+    /// Tests pass `startSession: false` to show a given state without starting a camera.
+    init(viewModel: ARViewModel, manager: Bool, startSession: Bool = true) {
         self.manager = manager
-        startSession = true
-        _ar = State(initialValue: ARViewModel(room: room, mode: mode))
-    }
-    // Tests inject deterministic states without starting a camera or inventing maps in real flows.
-    init(controller: ARViewModel, manager: Bool) {
-        self.manager = manager
-        startSession = false
-        _ar = State(initialValue: controller)
+        self.startSession = startSession
+        ar = viewModel
     }
     var statusTitle: String {
         if !ar.trackingNormal && ar.ready { return ar.trackingIssue.title }
@@ -111,7 +99,7 @@ struct ARScreen: View {
                     bottomControls
                 }.padding(.horizontal, 12).padding(.bottom, 8)
             }
-            if saving {
+            if ar.saving {
                 Color.black.opacity(0.3).ignoresSafeArea()
                 ProgressView("Saving room…").padding().background(
                     .regularMaterial, in: RoundedRectangle(cornerRadius: 12))
@@ -125,10 +113,7 @@ struct ARScreen: View {
         }
         .task {
             guard startSession else { return }
-            do {
-                let repository = try appModel.requireRepository()
-                await ar.prepare(repository: repository)
-            } catch { ar.report(error) }
+            await ar.prepare()
         }
         .task(id: room.scan_guide_jpeg) { scanGuideImage = room.scan_guide_jpeg.flatMap(ScanGuideImage.thumbnail) }
         .onDisappear { ar.stop() }
@@ -195,16 +180,11 @@ struct ARScreen: View {
             titleVisibility: .visible, presenting: ar.selected
         ) { item in
             if manager && mode == .editing {
-                Button("Reposition") { reposition(item) }
+                Button("Reposition") { ar.reposition(item) }
             }
             if manager {
                 Button("Delete Drawing", role: .destructive) {
-                    Task {
-                        do {
-                            try await appModel.deleteDrawing(item)
-                            await reload()
-                        } catch { ar.report(error) }
-                    }
+                    Task { await ar.deleteDrawing(item) }
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -212,7 +192,7 @@ struct ARScreen: View {
     }
     /// Closes right away when nothing would be lost; asks first while a scan or a drawing is unsaved.
     func requestClose() {
-        if mode != .mapping && ar.draft.isEmpty && replacing == nil { dismiss() } else { closing = true }
+        if ar.hasUnsavedWork { closing = true } else { dismiss() }
     }
     var drawingTitle: String {
         switch ar.selected?.kind {
@@ -221,76 +201,8 @@ struct ARScreen: View {
         default: return "Drawing"
         }
     }
-    /// Starts placing the drawing again; saving replaces it under the same id.
-    func reposition(_ item: Drawing) {
-        guard ar.draft.isEmpty else {
-            ar.report("Save or clear your current drawing before repositioning another one.")
-            return
-        }
-        replacing = item
-        ar.clearDraft()
-        ar.tool = item.kind
-        if item.kind == .image {
-            let request = ar.beginImageRequest(clearExisting: true)
-            Task {
-                defer { ar.finishImageRequest(request) }
-                do {
-                    try await ar.restoreImageDraft(item, repository: appModel.requireRepository(), request: request)
-                } catch {
-                    if ar.imageRequestIsCurrent(request) { ar.report(error) }
-                }
-            }
-        }
-    }
     func saveDrawing() {
-        saving = true
-        Task {
-            defer { saving = false }
-            do {
-                var attachment: SpatialImage?
-                if ar.tool == .image {
-                    guard ar.imageData != nil else {
-                        pickingPhoto = true
-                        return
-                    }
-                    let path = StoragePaths.photo(room)
-                    attachment = SpatialImage(path: path, width: ar.imageWidth, height: ar.imageHeight)
-                }
-                var item = try ar.makeAnnotation(kind: ar.tool, image: attachment)
-                if let attachment, let data = ar.imageData {
-                    try await appModel.uploadAsset(path: attachment.path, data: data, type: "image/png")
-                }
-                if let replacing { item.id = replacing.id }
-                try await appModel.saveDrawing(item, room: room)
-                replacing = nil
-                ar.clearDraft()
-                ar.resumeCamera()
-                await reload()
-            } catch { ar.report(error) }
-        }
+        if ar.needsPhoto { pickingPhoto = true } else { Task { await ar.saveDrawing() } }
     }
-    func saveRoom() {
-        saving = true
-        Task {
-            defer { saving = false }
-            do {
-                let updated = try await ar.saveMap(repository: appModel.requireRepository())
-                ar.beginEditing(updated)
-            } catch MapSaveTransaction.Failure.savedSessionChanged {
-                ar.report(MapSaveTransaction.Failure.savedSessionChanged)
-            } catch {
-                ar.report(
-                    "Couldn't finish saving. Keep this session open to retry, or reopen the room to check its saved state. \(error.localizedDescription)"
-                )
-            }
-        }
-    }
-
-    func reload() async {
-        do {
-            try await appModel.loadAnnotations(room)
-            try await ar.reload(
-                appModel.annotations.filter { $0.room_id == room.id }, repository: appModel.requireRepository())
-        } catch { ar.report(error) }
-    }
+    func saveRoom() { Task { await ar.saveRoom() } }
 }

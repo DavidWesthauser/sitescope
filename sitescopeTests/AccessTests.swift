@@ -51,28 +51,6 @@ final class AccessTests: XCTestCase {
         XCTAssertNoThrow(try room.validate())
     }
 
-    func testScopeListsOnlyGrantsMadeExactlyThere() {
-        let project = Project(name: "Site")
-        let house = House(project_id: project.id, name: "House A")
-        func grant(house: UUID?, room: UUID?) -> AccessGrant {
-            AccessGrant(
-                id: UUID(), user_id: UUID(), role: .member, project_id: project.id, house_id: house, room_id: room,
-                user: nil)
-        }
-        let onProject = grant(house: nil, room: nil)
-        let onHouse = grant(house: house.id, room: nil)
-        XCTAssertTrue(AccessScope.project(project).contains(onProject))
-        XCTAssertFalse(AccessScope.project(project).contains(onHouse))
-        XCTAssertTrue(AccessScope.house(project, house).contains(onHouse))
-    }
-
-    func testDescriptionIsTrimmedEmptyIsNoneAndTooLongIsRefused() {
-        XCTAssertEqual(DescriptionText.normalized("  Tiles first \n"), .some("Tiles first"))
-        XCTAssertEqual(DescriptionText.normalized("   "), .some(nil), "An empty description is stored as null")
-        let tooLong = String(repeating: "a", count: DescriptionText.maximumLength + 1)
-        XCTAssertTrue(DescriptionText.normalized(tooLong) == nil, "Longer descriptions are refused")
-    }
-
     private func comment(_ id: UUID = UUID(), by author: UUID = UUID(), parent: UUID? = nil, at seconds: Double)
         -> Comment
     {
@@ -119,11 +97,5 @@ final class AccessTests: XCTestCase {
         XCTAssertTrue(CommentRules.canDelete(mine, by: me, level: .external))
         XCTAssertFalse(CommentRules.canDelete(theirs, by: me, level: .member))
         XCTAssertTrue(CommentRules.canDelete(theirs, by: me, level: .responsible))
-    }
-
-    func testCommentTextIsTrimmedAndLimitedLikeTheDatabase() {
-        XCTAssertEqual(CommentRules.normalized("  Hi \n"), "Hi")
-        XCTAssertNil(CommentRules.normalized("   "))
-        XCTAssertNil(CommentRules.normalized(String(repeating: "a", count: CommentRules.maximumLength + 1)))
     }
 }

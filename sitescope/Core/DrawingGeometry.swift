@@ -166,26 +166,4 @@ public enum DrawingGeometry {
         let width = simd_normalize(side) * halfWidth
         return ArrowGeometry(tail: tail, tip: tip, left: base + width, right: base - width)
     }
-    /// Remove collinear boundary samples; do not turn detected patches into filled room faces.
-    /// Tolerance is the maximum distance in metres a point may sit from the line through its neighbours.
-    public static func outline(_ points: [Point3], tolerance: Float = 0.025) -> [Point3] {
-        var result = points
-        var changed = true
-        while result.count > 4 && changed {
-            changed = false
-            for i in result.indices {
-                let a = result[(i + result.count - 1) % result.count].vector
-                let b = result[i].vector
-                let c = result[(i + 1) % result.count].vector
-                let edge = c - a
-                let length = simd_length(edge)
-                if length > 0.001 && simd_length(simd_cross(b - a, edge)) / length < tolerance {
-                    result.remove(at: i)
-                    changed = true
-                    break
-                }
-            }
-        }
-        return result
-    }
 }

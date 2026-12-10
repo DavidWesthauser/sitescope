@@ -26,7 +26,6 @@ import Foundation
     /// Every grant inside a project, on the project, its houses and rooms.
     func projectGrants(_ project: UUID) async throws -> [AccessGrant]
     func comments(on scope: AccessScope) async throws -> [Comment]
-    func commentCount(on scope: AccessScope) async throws -> Int
     func setCommentHidden(_ id: UUID, hidden: Bool) async throws
 }
 
@@ -130,15 +129,6 @@ import Foundation
         return try await backend.list(
             "comments", select: "*,author:profiles!comments_author_id_fkey(display_name)",
             query: "&project_id=eq.\(scope.project.id)&house_id=\(house)&room_id=\(room)&order=created_at")
-    }
-    /// How many comments the caller can read at exactly `scope`.
-    func commentCount(on scope: AccessScope) async throws -> Int {
-        struct Row: Decodable { let id: UUID }
-        let house = scope.houseID.map { "eq.\($0)" } ?? "is.null"
-        let room = scope.roomID.map { "eq.\($0)" } ?? "is.null"
-        let rows: [Row] = try await backend.list(
-            "comments", select: "id", query: "&project_id=eq.\(scope.project.id)&house_id=\(house)&room_id=\(room)")
-        return rows.count
     }
     /// The database sets the author and the time. Attachments are uploaded before, under `id`.
     func addComment(

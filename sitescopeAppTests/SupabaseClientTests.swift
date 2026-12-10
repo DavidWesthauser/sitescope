@@ -23,6 +23,13 @@ final class StubProtocol: URLProtocol {
     }
     override func stopLoading() {}
 }
+/// What the stub saw; requests arrive on other threads.
+final class RequestLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var list: [String] = []
+    var entries: [String] { lock.withLock { list } }
+    func add(_ entry: String) { lock.withLock { list.append(entry) } }
+}
 @MainActor final class SupabaseClientTests: XCTestCase {
     func backend(_ handler: @escaping (URLRequest) throws -> (Int, Data)) -> SupabaseClient {
         StubProtocol.handler = handler
@@ -58,6 +65,36 @@ final class StubProtocol: URLProtocol {
         let rows = try await remote.fetchAll(.project)
         XCTAssertEqual(rows.first?["name"], .string("Site"))
         XCTAssertEqual(rows.first?["revision"]?.integer, 4)
+    }
+    /// The server accepts a refresh token once. If every request of a sync refreshed on its own, all but the first
+    /// would fail and sign the user out.
+    func testExpiredLoginIsRefreshedOnceForSimultaneousRequests() async throws {
+        func session(_ token: String, expiresIn seconds: Double) throws -> Data {
+            try JSONEncoder().encode(
+                AuthSession(
+                    access_token: token, refresh_token: "once", expires_at: Date().timeIntervalSince1970 + seconds,
+                    user: User(id: UUID(), email: "fixture@example.test")))
+        }
+        let expired = try session("expired", expiresIn: -10)
+        let fresh = try session("fresh", expiresIn: 3600)
+        let log = RequestLog()
+        let backend = backend { request in
+            if request.url!.path.contains("/auth/") {
+                let refresh = request.url!.query == "grant_type=refresh_token"
+                if refresh { log.add("refresh") }
+                return (200, refresh ? fresh : expired)
+            }
+            log.add(request.value(forHTTPHeaderField: "Authorization") ?? "none")
+            return (200, Data("[]".utf8))
+        }
+        _ = try await backend.authenticate(email: "fixture@example.test", password: "password", register: false)
+        let remote = SupabaseService(backend: backend)
+        async let projects = remote.fetchAll(.project)
+        async let houses = remote.fetchAll(.house)
+        async let rooms = remote.fetchAll(.room)
+        _ = try await (projects, houses, rooms)
+        XCTAssertEqual(log.entries.filter { $0 == "refresh" }.count, 1)
+        XCTAssertEqual(log.entries.filter { $0 == "Bearer fresh" }.count, 3)
     }
     func testUnconfirmedRegistrationDoesNotCreateLogin() async throws {
         let backend = backend { _ in (200, Data("{\"user\":{}}".utf8)) }

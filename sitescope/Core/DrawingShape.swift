@@ -33,12 +33,4 @@ public enum DrawingShape: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The outline of a tap: about 30 cm across, centred on the tapped point.
-    public func outline(around center: SIMD2<Float>, size: Float = 0.3) -> [SIMD2<Float>] {
-        let half = SIMD2<Float>(repeating: size / 2)
-        switch self {
-        case .circle: return outline(from: center, to: center + SIMD2(size / 2, 0)) ?? []
-        default: return outline(from: center - half, to: center + half) ?? []
-        }
-    }
 }

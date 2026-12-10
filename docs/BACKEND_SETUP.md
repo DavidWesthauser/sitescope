@@ -33,6 +33,6 @@ For a new, empty Supabase project only: `supabase link --project-ref <ref>`, the
 
 Seed accounts (password `sitescope-local-2026!`): `admin@` (admin), `manager@` (responsible for "Demo project"), `member@` (member on it), `viewer@` (external on house "Main building"), `outsider@` (no access), all `@sitescope.test`.
 
-## Cloud UI test account
+## Tests
 
-Xcode → Edit Scheme → Test → Environment Variables: `sitescope_TEST_EMAIL`, `sitescope_TEST_PASSWORD` (dedicated test account). The project/house/room UI test skips without them.
+The app's tests need no backend and no account. The database tests run on the local stack: `supabase start && supabase db reset --local && supabase test db`.

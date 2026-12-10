@@ -115,7 +115,7 @@ import Foundation
         try storage.writeAsset(path: path, data: data)
         return data
     }
-    func uploadAsset(path: String, data: Data, type: String) async throws {
+    func uploadAsset(path: String, data: Data) async throws {
         try storage.writeAsset(path: path, data: data)
         try await storage.change { if !$0.pendingAssets.contains(path) { $0.pendingAssets.append(path) } }
     }

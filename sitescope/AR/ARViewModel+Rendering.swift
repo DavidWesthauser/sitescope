@@ -80,7 +80,7 @@ extension ARViewModel {
             var pose = drawingPlane?.matrix ?? matrix_identity_float4x4
             pose.columns.3 = SIMD4(first.vector, 1)
             text.transform = Transform(matrix: pose)
-            text.addChild(label(draftText.isEmpty ? "Text" : draftText, at: .zero, color: .systemOrange))
+            text.addChild(label("Text", at: .zero, color: .systemOrange))
             anchor.addChild(text)
         }
         preview = anchor

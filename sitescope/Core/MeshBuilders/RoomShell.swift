@@ -22,7 +22,6 @@ public enum RoomShell {
         var top: Float
         var bottom: Float
         var width: Float { upper - lower }
-        var height: Float { top - bottom }
         var along: SIMD3<Float> { SIMD3(-normal.z, 0, normal.x) }
     }
 

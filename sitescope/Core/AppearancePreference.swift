@@ -18,8 +18,4 @@ public enum AppearancePreference: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Reads a stored value; anything unknown or missing falls back to `.system`.
-    public init(stored: String?) {
-        self = stored.flatMap(Self.init(rawValue:)) ?? .system
-    }
 }

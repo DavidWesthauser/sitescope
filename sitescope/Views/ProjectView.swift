@@ -92,7 +92,6 @@ struct ProjectView: View {
         ) { rename(project, to: $0) }
         .titleSummary(summary(project, houses))
         .loadsImage(.project(project), appModel: appModel)
-        .shareButton(.project(project), canShare: level.canManage, kind: "project")
         .refreshable { await appModel.refresh() }
         .namePrompt("New House", placeholder: "House Name", isPresented: $adding) { name in
             appModel.run { try await appModel.createHouse(in: project, name: name) }

@@ -20,5 +20,4 @@ import Network
         }
         monitor.start(queue: DispatchQueue(label: "sitescope.connectivity"))
     }
-    func stop() { monitor.cancel() }
 }

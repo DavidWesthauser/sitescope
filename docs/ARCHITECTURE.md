@@ -8,7 +8,8 @@ Model → service → view model → view, as in the rest of the code:
 
 - **Model** (`sitescope/Core/`): pure value types and rules, no I/O, unit-tested. `Models` (project, house, room, drawing + validation), `Access` (levels and the permission table), `Sync` (field merge, conflict policy, queue rules), spatial and scanning math.
 - **Services** (`sitescope/Services/`): storage and network. `LocalDataStore` (the account's file), `LocalRepository` (writes to the phone and queues), `SyncService` (upload queue, conflicts, download), `SupabaseService` (Supabase rows, files, rights; `RemoteService` is its protocol), `ImageService` (project, house and room images on the phone and in the bucket), `CommentService` (comments with their files), `SupabaseClient` (HTTP, Auth, Keychain session), `ConnectivityMonitor` (network path).
-- **View models** (`sitescope/App/`, `@Observable`): `AppViewModel` (the state all screens show, input validation, the actions they trigger; actions in `AppViewModel+Records`, `AppViewModel+Sharing`, `AppViewModel+Sync`; its server comes in through `init`), `Room3DViewModel` (3D view: textures, export), `VoiceRecorder` and `VoicePlayer` (voice messages), and `ARViewModel` in `sitescope/AR/` for the AR screen. No file or network code in `AppViewModel`; state is `private(set)` and errors go through `report(_:)`.
+- **View models** (`sitescope/App/`, `@Observable`): `AppViewModel` (the state all screens show, input validation, the actions they trigger; actions in `AppViewModel+Records`, `AppViewModel+Sharing`, `AppViewModel+Sync`; its server comes in through `init`), `Room3DViewModel` (3D view: textures, export), `VoiceRecorder` and `VoicePlayer` (voice messages), and `ARViewModel` in `sitescope/AR/` for the AR screen (scanning, drawing, saving both). `AppViewModel+Screens` makes the last two and hands them the phone's storage. No file or network code in `AppViewModel`; state is `private(set)` and errors go through `report(_:)`.
+- **Deliberate exception:** `ARViewModel` owns the `ARView` (and `Room3DViewModel` its scene), although views normally own UIKit views. The `ARView` holds the running AR session; if SwiftUI owned it, redrawing the screen could recreate it, and the scan in progress and the room's alignment would be lost. The session's delegate, its anchors and what is drawn belong together, so splitting them would only add indirection.
 - **Views** (`sitescope/Views/`): SwiftUI only. They read a view model and call its actions; no `FileManager`, network or repository calls.
 
 | Path | Responsibility |
@@ -23,12 +24,14 @@ Model → service → view model → view, as in the rest of the code:
 | `Views/SignInView`, `SettingsView`, `AdministrationView` | Account, sync, appearance; admin tools |
 | `Views/ARScreen` (+`Scan`, `+StatusBar`, `+Toolbar`) + `sitescope/AR/` | Scanning and drawing (`ARViewModel` with `+Session`, `+Drawing`, `+FrozenView`, `+Images`, `+Mesh`, `+Persistence`, `+Rendering`, `+Surfaces`, `+ScanGuides`) |
 | `sitescopeTests/` | Core tests (`swift test`) |
-| `sitescopeAppTests/` | Service, sync (fake server with revisions) and AR layout tests |
-| `supabase/` | CLI config; the design becomes a migration in T-029 |
+| `sitescopeAppTests/` | Service, sync (fake server with revisions), view model and AR layout tests |
+| `sitescopeUITests/` | Flows through the real app on `Services/FakeSupabase` (Supabase in memory, Debug only, `-fakeServer`) |
+| `supabase/tests/` | Access rules of the database (pgTAP) |
+| `supabase/` | CLI config, schema migrations and seed data |
 
 ## Screen pattern (HIG)
 
-Every list screen works the same: rows with icon, title and subtitle and a sync badge; "+" adds; the title menu renames the item on screen and Share sits in the navigation bar; Delete is the last section; rows offer retry through swipe and context menus; one name prompt for creating; deleting always asks with the item's name; empty lists show a `ContentUnavailableView` with the action; a Sync section shows what can't upload, only while something can't. Controls appear only if the caller's level allows them.
+Every list screen works the same: rows with icon, title and subtitle and a sync badge; "+" adds; Edit renames the item on screen; people are added in the People section; Delete is the last section, only while editing; rows offer retry through swipe and context menus; one name prompt for creating; deleting always asks with the item's name; empty lists show a `ContentUnavailableView` with the action; a Sync section shows what can't upload, only while something can't. Controls appear only if the caller's level allows them.
 
 ## Data model
 

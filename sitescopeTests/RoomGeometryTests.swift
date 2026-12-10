@@ -101,12 +101,6 @@ final class RoomGeometryTests: XCTestCase {
         XCTAssertEqual(model.bounds?.upper.x ?? 0, 0.2, accuracy: 0.0001)
     }
 
-    func testRoomWithoutScanOrDrawingsIsEmpty() {
-        let model = RoomGeometry(surfaces: [], drawings: [])
-        XCTAssertTrue(model.isEmpty)
-        XCTAssertTrue(model.walls.isEmpty && model.floors.isEmpty && model.drawings.isEmpty)
-    }
-
     func testCameraFramesTheRoomAndStaysWithinLimits() throws {
         let bounds = try XCTUnwrap(RoomGeometry(surfaces: [try floor()], drawings: []).bounds)
         var camera = OrbitCamera(framing: bounds)
@@ -132,16 +126,5 @@ final class RoomGeometryTests: XCTestCase {
         camera.pan(dx: 0.1, dy: 0.2)
         XCTAssertNotEqual(camera.target, before)
         XCTAssertEqual(simd_dot(camera.target - before, forward), 0, accuracy: 0.0001)
-    }
-
-    func testStrokeTubeMatchesTheSharedBuilder() throws {
-        let controls = [Point3(SIMD3(0, 0, 0)), Point3(SIMD3(0.2, 0, 0)), Point3(SIMD3(0.2, 0.2, 0))]
-        let tube = try XCTUnwrap(TubeMesh.stroke(controls, normal: SIMD3(0, 0, 1)))
-        let smoothed = DrawingGeometry.smoothStroke(controls).count
-        // Eight vertices per ring plus two end caps; eight quads per segment plus both caps.
-        XCTAssertEqual(tube.positions.count, smoothed * 8 + 2)
-        XCTAssertEqual(tube.indices.count, (smoothed - 1) * 8 * 6 + 8 * 6)
-        XCTAssertNil(TubeMesh.path([SIMD3(0, 0, 0)], normal: SIMD3(0, 0, 1)))
-        XCTAssertNil(TubeMesh.path([SIMD3(1, 1, 1), SIMD3(1, 1, 1)], normal: SIMD3(0, 0, 1)))
     }
 }

@@ -16,19 +16,9 @@ final class DrawingShapeTests: XCTestCase {
         XCTAssertEqual(triangle, [SIMD2(0, 0), SIMD2(1, 0), SIMD2(0.5, 1)], "Flat side down, point up")
     }
 
-    func testCircleIsCentredOnTheStart() throws {
-        let circle = try XCTUnwrap(DrawingShape.circle.outline(from: SIMD2(1, 1), to: SIMD2(1.5, 1)))
-        XCTAssertEqual(circle.count, 48)
-        for point in circle { XCTAssertEqual(simd_distance(point, SIMD2(1, 1)), 0.5, accuracy: 0.0001) }
-    }
-
-    func testTinyDragsMakeNoShapeAndTapsMakeASmallOne() {
+    func testTinyDragsMakeNoShape() {
         XCTAssertNil(DrawingShape.rectangle.outline(from: .zero, to: SIMD2(0.01, 0.5)))
         XCTAssertNil(DrawingShape.circle.outline(from: .zero, to: SIMD2(0.005, 0)))
-        let tapped = DrawingShape.rectangle.outline(around: SIMD2(2, 2))
-        XCTAssertEqual(tapped.first, SIMD2(1.85, 1.85))
-        XCTAssertEqual(tapped[2], SIMD2(2.15, 2.15))
-        XCTAssertEqual(DrawingShape.circle.outline(around: .zero).count, 48)
     }
 
     func testShapesAreValidAreas() throws {

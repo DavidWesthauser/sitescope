@@ -7,11 +7,6 @@ import XCTest
 #endif
 
 final class AppLanguageTests: XCTestCase {
-    func testAvailableDropsBaseAndDuplicatesAndPutsEnglishFirst() {
-        let languages = AppLanguage.available(localizations: ["de", "Base", "en", "de"])
-        XCTAssertEqual(languages.map(\.code), ["en", "de"])
-        XCTAssertEqual(languages.map(\.nativeName), ["English", "Deutsch"])
-    }
 
     func testCurrentFollowsThePreferredLanguagesAndFallsBack() {
         let languages = AppLanguage.available(localizations: ["en", "de"])

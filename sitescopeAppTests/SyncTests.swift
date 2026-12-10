@@ -14,7 +14,6 @@ import simd
     var files: [String: Data] = [:]
     var offline = false
     var refuseRooms = false
-    private(set) var roomInserts = 0
 
     private func checkOnline() throws { if offline { throw URLError(.notConnectedToInternet) } }
     func fetchAll(_ entity: SyncEntity) async throws -> [JSONObject] {
@@ -35,7 +34,6 @@ import simd
         var row = fields
         row[RoomColumns.changesCount] = .number(0)  // The database default.
         rows[RecordKey(.room, id)] = row
-        roomInserts += 1
         return row
     }
     func updateRoom(_ id: UUID, revision: Int, _ fields: JSONObject) async throws -> JSONObject? {
@@ -114,7 +112,7 @@ import simd
         if scanned {
             room.map_path = StoragePaths.scan(room)
             try await repository.uploadAsset(
-                path: room.map_path!, data: Data([1, 2]), type: "application/octet-stream")
+                path: room.map_path!, data: Data([1, 2]))
             try await repository.publishRoom(room)
         }
         await engine.sync()
@@ -245,7 +243,7 @@ import simd
         var scanned = room
         scanned.map_path = StoragePaths.scan(room)
         try await repository.uploadAsset(
-            path: scanned.map_path!, data: Data([1, 2, 3]), type: "application/octet-stream")
+            path: scanned.map_path!, data: Data([1, 2, 3]))
         try await repository.publishRoom(scanned)
         let drawing = line(in: scanned, at: 0)
         try await repository.saveDrawing(drawing, in: scanned)

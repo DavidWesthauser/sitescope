@@ -71,7 +71,6 @@ extension ARViewModel {
             } else {
                 progress.surfaces = scan.surfaces
             }
-            progress.observedSurfaceCount = detectedSurfaces.count
             progress.renderingReduced = renderingReduced
             if mode == .mapping {
                 coverage.observe(

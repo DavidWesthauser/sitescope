@@ -12,18 +12,17 @@ struct Room3DView: View {
     let room: Room
     /// Set by previews, which have no signed-in view model.
     var drawings: [Drawing]?
-    @State private var viewModel = Room3DViewModel()
-    /// Shows the surfaces exactly as scanned instead of the cleaned-up room (`RoomShell`).
-    @State private var asScanned = false
+    @State private var viewModel: Room3DViewModel
 
-    /// Where photos come from. Previews have no signed-in view model and show the model without photos.
-    private var repository: DataRepository? { drawings == nil ? try? appModel.requireRepository() : nil }
+    init(room: Room, drawings: [Drawing]? = nil, viewModel: Room3DViewModel) {
+        self.room = room
+        self.drawings = drawings
+        _viewModel = State(initialValue: viewModel)
+    }
 
     var body: some View {
-        let surfaces = room.surfaces ?? []
-        let model = RoomGeometry(
-            surfaces: asScanned ? surfaces : RoomShell.clean(surfaces),
-            drawings: drawings ?? appModel.annotations.filter { $0.room_id == room.id })
+        let model = viewModel.model(
+            of: room, drawings: drawings ?? appModel.annotations.filter { $0.room_id == room.id })
         Group {
             if model.isEmpty {
                 ContentUnavailableView(
@@ -49,7 +48,7 @@ struct Room3DView: View {
                     .background(Color(.systemGroupedBackground))
             }
         }
-        .task(id: model.images.map(\.path)) { await viewModel.loadTextures(for: model, from: repository) }
+        .task(id: model.images.map(\.path)) { await viewModel.loadTextures(for: model) }
         .navigationTitle(room.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -60,12 +59,12 @@ struct Room3DView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Picker("Model", selection: $asScanned) {
+                        Picker("Model", selection: $viewModel.asScanned) {
                             Label("Cleaned Up", systemImage: "cube").tag(false)
                             Label("As Scanned", systemImage: "square.3.layers.3d").tag(true)
                         }
                     } label: {
-                        Label("Model", systemImage: asScanned ? "square.3.layers.3d" : "cube")
+                        Label("Model", systemImage: viewModel.asScanned ? "square.3.layers.3d" : "cube")
                     }
                     .accessibilityIdentifier("model.mode")
                 }
@@ -91,7 +90,7 @@ struct Room3DView: View {
     private func export(_ model: RoomGeometry, as format: Room3DViewModel.ExportFormat) {
         Task {
             do {
-                try await viewModel.export(model, named: room.name, as: format, from: repository)
+                try await viewModel.export(model, named: room.name, as: format)
             } catch {
                 appModel.report(error)
             }
@@ -173,7 +172,7 @@ private struct Room3DContainer: UIViewRepresentable {
 
     #Preview {
         NavigationStack {
-            Room3DView(room: Room3DFixture.room, drawings: Room3DFixture.drawings)
+            Room3DView(room: Room3DFixture.room, drawings: Room3DFixture.drawings, viewModel: Room3DViewModel())
         }
         .environment(AppViewModel())
     }

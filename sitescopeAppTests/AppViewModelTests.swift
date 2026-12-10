@@ -11,17 +11,6 @@ import XCTest
         FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
             .appendingPathComponent("data.json")
     }
-    /// Without a server nobody can sign in, so the app shows only the sign-in screen with the reason.
-    func testUnconfiguredStoreStaysSignedOutAndExplainsWhy() async throws {
-        let appModel = AppViewModel()
-        guard !appModel.hasBackend else { throw XCTSkip("A Secrets.xcconfig is configured on this machine.") }
-        XCTAssertFalse(appModel.signedIn)
-        XCTAssertTrue(appModel.error?.contains("Secrets.xcconfig") == true)
-        do {
-            _ = try await appModel.signIn(email: "a@b.test", password: "password", register: false)
-            XCTFail("Expected an error without a server")
-        } catch { XCTAssertFalse(appModel.signedIn) }
-    }
     func testOperationFailureReleasesBusyAndPreservesData() async throws {
         let appModel = AppViewModel(offlineFileURL: Self.temporaryFile())
         // Rooms can be created offline, so this works without a server.
@@ -57,28 +46,107 @@ import XCTest
     }
 }
 
-#if !canImport(sitescopeCore) && targetEnvironment(simulator)
-    extension AppViewModelTests {
-        func testSavedShapesRenderCleanEdgesAndArrowHeadWithoutControlDots() throws {
-            let room = Room(project_id: UUID(), house_id: UUID(), name: "Rendering fixture")
-            let ar = ARViewModel(room: room, mode: .walkthrough)
-            ar.trackingNormal = true
-            ar.localization.propose(.identity, method: .map)
-            let points = [Point3(SIMD3<Float>(0, 0, 0)), Point3(SIMD3(1, 0, 0)), Point3(SIMD3(1, 1, 0))]
-            let line = Drawing(
-                room: room, kind: .line, pose: .identity, points: points)
-            let area = Drawing(
-                room: room, kind: .area, pose: .identity, points: points)
-            let arrow = Drawing(
-                room: room, kind: .arrow, pose: .identity, points: [points[0], points[2]])
-            ar.annotations = [line, area, arrow]
-            ar.confirm()
-            let roots = ar.view.scene.anchors.flatMap { Array($0.children) }
-            XCTAssertEqual(roots.first(where: { $0.name == line.id.uuidString })?.children.count, 1)
-            XCTAssertEqual(roots.first(where: { $0.name == area.id.uuidString })?.children.count, 3)
-            XCTAssertEqual(roots.first(where: { $0.name == arrow.id.uuidString })?.children.count, 2)
-            XCTAssertFalse(ar.showSurfaceGuides)
-            ar.stop()
+/// What people do, from the view model down to the HTTP request, against Supabase in memory (`FakeSupabase`).
+@MainActor final class AppViewModelServerTests: XCTestCase {
+    private typealias Server = FakeSupabase.State
+    private var server: Server { FakeSupabase.state }
+    private var folder: URL!
+    private var appModel: AppViewModel!
+
+    override func setUp() async throws {
+        server.reset()
+        folder = AppViewModelTests.temporaryFile().deletingLastPathComponent()
+        appModel = AppViewModel(dataRoot: folder, server: FakeSupabase.server())
+        try await signIn("manager")
+    }
+    private func signIn(_ name: String) async throws {
+        _ = try await appModel.signIn(
+            email: "\(name)@sitescope.test", password: FakeSupabase.password, register: false)
+        await appModel.refresh()
+    }
+    private func assertFails(
+        with text: String, file: StaticString = #filePath, line: UInt = #line, _ action: () async throws -> Void
+    ) async {
+        do {
+            try await action()
+            XCTFail("Expected “\(text)”", file: file, line: line)
+        } catch {
+            XCTAssertTrue(
+                error.localizedDescription.contains(text), error.localizedDescription, file: file, line: line)
         }
     }
-#endif
+
+    /// Projects and houses cannot be changed offline. They must stay on the phone instead of vanishing there while
+    /// they still exist on the server.
+    func testDeletingAProjectOfflineIsRefusedAndKeepsIt() async throws {
+        let project = try XCTUnwrap(appModel.projects.first)
+        server.offline = true
+        await appModel.refresh()
+        await assertFails(with: "offline") { try await appModel.deleteProject(project) }
+        XCTAssertEqual(appModel.projects.map(\.name), ["Demo project"])
+        XCTAssertEqual(server.rows("projects").count, 1)
+    }
+
+    /// Deleting a project takes its houses and rooms off the phone as well.
+    func testDeletedProjectTakesItsHousesAndRoomsAlong() async throws {
+        XCTAssertEqual(appModel.rooms.map(\.name), ["Kitchen"])
+        try await appModel.deleteProject(XCTUnwrap(appModel.projects.first))
+        await appModel.refresh()
+        XCTAssertTrue(appModel.projects.isEmpty && appModel.houses.isEmpty && appModel.rooms.isEmpty)
+    }
+
+    /// Two people rename the same room: the second must not silently overwrite the first.
+    func testRenamingARoomSomeoneJustRenamedIsRefused() async throws {
+        let room = try XCTUnwrap(appModel.rooms.first)
+        server.change("rooms", id: Server.kitchen, ["name": "Kitchen 2", "changes_count": 1])
+        await assertFails(with: "changed on another device") {
+            try await appModel.renameRoom(room, name: "Bathroom")
+        }
+        XCTAssertEqual(server.rows("rooms").first?["name"] as? String, "Kitchen 2")
+        XCTAssertEqual(appModel.rooms.first?.name, "Kitchen 2", "The other person's name shows at once")
+    }
+
+    /// The app cannot see emails, so changing a role asks for it. With the email of someone else, that person must
+    /// not end up with access.
+    func testChangingARoleWithTheWrongEmailGivesNobodyAccess() async throws {
+        let project = AccessScope.project(try XCTUnwrap(appModel.projects.first))
+        let grants = try await appModel.grants(on: project)
+        let grant = try XCTUnwrap(grants.first)
+        await assertFails(with: "belongs to another account") {
+            try await appModel.changeRole(
+                of: grant, to: .external, on: project, confirmingEmail: "outsider@sitescope.test")
+        }
+        let after = try await appModel.grants(on: project)
+        XCTAssertEqual(after.map(\.user_id.uuidString), [Server.member])
+        XCTAssertEqual(after.map(\.role), [.member], "The right person keeps their role too")
+    }
+
+    func testRoomDimensionsTheDatabaseRefusesAreNotSaved() async throws {
+        var room = try XCTUnwrap(appModel.rooms.first)
+        for value in [0, -1, 10_000, Double.nan] {
+            room.length = value
+            await assertFails(with: "positive dimensions") { try await appModel.updateRoomDetails(room) }
+        }
+        XCTAssertNil(appModel.rooms.first?.length)
+        XCTAssertEqual(appModel.waitingChanges, 0)
+    }
+
+    /// Two people use one phone. What waits for upload belongs to the one who made it: the other neither sees nor
+    /// uploads it, and it is still there after signing in again.
+    func testWaitingChangesBelongToTheirAccount() async throws {
+        server.roomsOffline = true
+        try await appModel.createRoom(in: XCTUnwrap(appModel.houses.first), name: "Cellar")
+        await appModel.signOut()
+        XCTAssertTrue(appModel.rooms.isEmpty)
+
+        try await signIn("member")
+        XCTAssertEqual(appModel.rooms.map(\.name), ["Kitchen"])
+        XCTAssertEqual(appModel.waitingChanges, 0)
+        await appModel.signOut()
+
+        server.roomsOffline = false
+        try await signIn("manager")
+        XCTAssertEqual(appModel.rooms.map(\.name), ["Cellar", "Kitchen"])
+        XCTAssertEqual(server.rows("rooms").count, 2, "And now it uploaded")
+    }
+}

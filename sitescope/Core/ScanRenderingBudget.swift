@@ -5,8 +5,6 @@ import simd
 public enum ScanRenderingBudget {
     /// Caps how many patches are drawn per frame so the overlay stays within the AR frame budget.
     public static let maximumPatches = 24
-    /// Caps the outline polygon size; boundaries are resampled rather than drawn at full resolution.
-    public static let maximumBoundaryVertices = 24
     /// Hard ceiling on caller-supplied boundary sizes, so the boundary work per patch stays small.
     public static let maximumCachedBoundaryVertices = 64
 
