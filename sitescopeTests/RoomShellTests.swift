@@ -99,6 +99,21 @@ final class RoomShellTests: XCTestCase {
         XCTAssertTrue(DrawingGeometry.isOnSurface(SIMD3(30, 1, 5), plane: other, surfaces: [floor]))
     }
 
+    /// Touches land on scanned surfaces even where ARKit sees none right now: on the nearest, facing the viewer.
+    func testTouchesLandOnTheNearestScannedSurface() throws {
+        let floor = try horizontal(y: 0, w: 4, d: 4)
+        let viewer = SIMD3<Float>(1, 1.5, 1)
+        let down = SpatialRay(origin: viewer, direction: SIMD3(0, -1, 0))
+        let table = try horizontal(y: 0.7, w: 4, d: 4)
+        let hit = try XCTUnwrap(DrawingGeometry.nearestHit(down, surfaces: [floor, table]))
+        XCTAssertEqual(hit.point.y, 0.7, accuracy: 0.001, "The table, not the floor below it")
+        XCTAssertGreaterThan(hit.normal.y, 0.9)
+        let up = SpatialRay(origin: viewer, direction: SIMD3(0, 1, 0))
+        XCTAssertNil(DrawingGeometry.nearestHit(up, surfaces: [floor, table]), "Nothing up there")
+        let beside = SpatialRay(origin: SIMD3(20, 1.5, 1), direction: SIMD3(0, -1, 0))
+        XCTAssertNil(DrawingGeometry.nearestHit(beside, surfaces: [floor, table]), "Past the edge")
+    }
+
     func testDetailLevelBars() {
         XCTAssertEqual(ScanProgress.detailLevel(featureCount: 5), 0)
         XCTAssertEqual(ScanProgress.detailLevel(featureCount: 20), 1)

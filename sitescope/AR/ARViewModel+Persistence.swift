@@ -6,65 +6,14 @@ import UIKit
 extension ARViewModel {
     // MARK: What the screen asks for
 
-    /// Closing now would lose something.
-    var hasUnsavedWork: Bool { mode == .mapping || !draft.isEmpty || replacing != nil }
-    /// A photo has to be picked before the drawing can be saved.
-    var needsPhoto: Bool { tool == .image && imageData == nil }
-
-    /// Saves the draft, with its photo, as a new drawing or in place of the one being repositioned.
-    func saveDrawing() async {
-        guard !needsPhoto else { return }
-        saving = true
-        defer { saving = false }
-        do {
-            let repository = try requireRepository()
-            let photo =
-                tool == .image
-                ? SpatialImage(path: StoragePaths.photo(room), width: imageWidth, height: imageHeight) : nil
-            var item = try makeAnnotation(kind: tool, image: photo)
-            if let photo, let imageData {
-                try await repository.uploadAsset(path: photo.path, data: imageData)
-            }
-            if let replacing { item.id = replacing.id }
-            try await repository.saveDrawing(item, in: room)
-            replacing = nil
-            clearDraft()
-            resumeCamera()
-            await reloadDrawings()
-        } catch { report(error) }
-    }
-    func deleteDrawing(_ item: Drawing) async {
-        do {
-            try await requireRepository().deleteDrawing(item)
-            await reloadDrawings()
-        } catch { report(error) }
-    }
-    /// Starts placing the drawing again; saving replaces it under the same id.
-    func reposition(_ item: Drawing) {
-        guard draft.isEmpty else {
-            report("Save or clear your current drawing before repositioning another one.")
-            return
-        }
-        replacing = item
-        clearDraft()
-        tool = item.kind
-        guard item.kind == .image else { return }
-        let request = beginImageRequest(clearExisting: true)
-        Task {
-            defer { finishImageRequest(request) }
-            do {
-                try await restoreImageDraft(item, request: request)
-            } catch {
-                if imageRequestIsCurrent(request) { report(error) }
-            }
-        }
-    }
     /// Saves the scan and goes on to drawing in it.
     func saveRoom() async {
         saving = true
         defer { saving = false }
         do {
             beginEditing(try await saveMap())
+            // The saved map is on disk now; its copy in memory (up to tens of MB) is not needed any more.
+            mapSave.reset()
         } catch MapSaveTransaction.Failure.savedSessionChanged {
             report(MapSaveTransaction.Failure.savedSessionChanged)
         } catch {
@@ -73,12 +22,6 @@ extension ARViewModel {
             )
         }
     }
-    private func reloadDrawings() async {
-        do {
-            await reload(try await requireRepository().loadAnnotations(of: room))
-        } catch { report(error) }
-    }
-
     // MARK: Loading and publishing
 
     func reload(_ items: [Drawing]) async {
@@ -204,7 +147,6 @@ extension ARViewModel {
             localization.lose()
             clearVisuals()
             clearSurfaces()
-            guidance = error.localizedDescription
             throw error
         }
         return published
@@ -221,7 +163,6 @@ extension ARViewModel {
         localization.confirm(normalTracking: trackingNormal)
         render()
         refreshSurfaceVisuals()
-        guidance = "Draw on detected surfaces. Drag for a line, or tap corners for an area."
     }
 }
 

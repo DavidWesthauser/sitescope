@@ -13,8 +13,8 @@ public struct RoomGeometry: Equatable, Sendable {
     public var ceilings = TriangleMesh()
     /// The outline of every surface, so overlapping surfaces stay readable.
     public var edges = TriangleMesh()
-    /// Lines, areas and the frames of images.
-    public var drawings = TriangleMesh()
+    /// Lines, areas and the frames of images, by colour.
+    public var drawings: [DrawingColor: TriangleMesh] = [:]
     /// Photos pinned in the room: where they are and how big.
     public var images: [PlacedImage] = []
     public var bounds: Bounds?
@@ -63,7 +63,7 @@ public struct RoomGeometry: Equatable, Sendable {
         for item in drawings {
             for path in Self.paths(of: item) {
                 if let tube = TubeMesh.path(path, normal: item.pose.matrix.columns.2.xyz, radius: Self.drawingRadius) {
-                    self.drawings.append(tube)
+                    self.drawings[item.tint, default: TriangleMesh()].append(tube)
                 }
                 for point in path { include(point) }
             }

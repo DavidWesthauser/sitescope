@@ -36,7 +36,7 @@ extension ARViewModel {
         if throttled, tool == .line, let preview, lineDraft.isDrawing, let live = lineDraft.strokes.last {
             preview.findEntity(named: "live")?.removeFromParent()
             addSmoothStroke(
-                live, normal: drawingPlane?.matrix.columns.2.xyz ?? SIMD3(0, 0, 1), to: preview, color: .systemOrange,
+                live, normal: drawingPlane?.matrix.columns.2.xyz ?? SIMD3(0, 0, 1), to: preview, color: color.uiColor,
                 name: "live")
             return
         }
@@ -50,21 +50,21 @@ extension ARViewModel {
                 let live = lineDraft.isDrawing && index == lineDraft.strokes.count - 1
                 addSmoothStroke(
                     path, normal: drawingPlane?.matrix.columns.2.xyz ?? SIMD3(0, 0, 1), to: anchor,
-                    color: .systemOrange, name: live ? "live" : "")
+                    color: color.uiColor, name: live ? "live" : "")
             }
         case .area:
             for (a, b) in zip(draft, draft.dropFirst()) {
-                addSegment(a.vector, b.vector, to: anchor, color: .systemOrange)
+                addSegment(a.vector, b.vector, to: anchor, color: color.uiColor)
             }
             if draft.count >= 3, let last = draft.last {
-                addSegment(last.vector, first.vector, to: anchor, color: .systemOrange)
+                addSegment(last.vector, first.vector, to: anchor, color: color.uiColor)
             }
         case .image:
             if let texture = draftImageTexture {
                 let root = Entity()
                 var pose = drawingPlane?.matrix ?? matrix_identity_float4x4
                 pose.columns.3 = SIMD4(first.vector, 1)
-                root.transform = Transform(matrix: pose * imageRotation)
+                root.transform = Transform(matrix: pose)
                 addImage(texture, width: imageWidth, height: imageHeight, to: root)
                 anchor.addChild(root)
             }
@@ -72,15 +72,15 @@ extension ARViewModel {
             if let last = draft.last, draft.count >= 2 {
                 addArrow(
                     first.vector, last.vector, normal: drawingPlane?.matrix.columns.2.xyz ?? SIMD3(0, 0, 1), to: anchor,
-                    color: .systemOrange)
+                    color: color.uiColor)
             }
-        case .marker: anchor.addChild(dot(first.vector, color: .systemOrange, radius: 0.025))
+        case .marker: anchor.addChild(dot(first.vector, color: color.uiColor, radius: 0.025))
         case .text:
             let text = Entity()
             var pose = drawingPlane?.matrix ?? matrix_identity_float4x4
             pose.columns.3 = SIMD4(first.vector, 1)
             text.transform = Transform(matrix: pose)
-            text.addChild(label("Text", at: .zero, color: .systemOrange))
+            text.addChild(label("Text", at: .zero, color: color.uiColor))
             anchor.addChild(text)
         }
         preview = anchor
@@ -90,48 +90,89 @@ extension ARViewModel {
         guard !stopped else { return }
         if let content { view.scene.removeAnchor(content) }
         content = nil
-        guard let alignment = localization.roomToSession, trackingNormal else { return }
-        // Text meshes and collision shapes are expensive. Re-attach the last build when nothing changed,
+        guard let alignment = localization.roomToSession else { return }
+        // Building the meshes is expensive. Re-attach the last build when nothing changed,
         // so recovering tracking does not hitch at the moment drawings reappear.
         let key = RenderedContent.Key(annotations: annotations, textures: Set(imageTextures.keys), alignment: alignment)
         if let renderedContent, renderedContent.key == key {
             content = renderedContent.anchor
+            renderedContent.anchor.isEnabled = !waitingForRoom
             view.scene.addAnchor(renderedContent.anchor)
+            updateSelectionFrame()
             return
         }
         let anchor = AnchorEntity(world: alignment.matrix)
-        for item in annotations {
-            let root = Entity()
-            root.name = item.id.uuidString
-            root.transform = Transform(matrix: item.pose.matrix)
-            // Drawings carry no text (decided 2026-11-28), so nothing is labelled; one colour for all.
-            let color: UIColor = .systemCyan
-            if item.kind == .marker { root.addChild(dot(.zero, color: color, radius: 0.025)) }
-            let p = item.points.map(\.vector)
-            if item.kind == .arrow, let first = p.first, let last = p.last, p.count >= 2 {
-                addArrow(first, last, normal: SIMD3(0, 0, 1), to: root, color: color)
-            } else if item.kind == .image, let image = item.image {
-                if let texture = imageTextures[image.path] {
-                    addImage(texture, width: image.width, height: image.height, to: root)
-                } else {
-                    addImageOutline(width: image.width, height: image.height, to: root, color: color)
-                }  // Loading or over the texture budget.
-            } else if item.kind == .line {
-                for path in item.strokes ?? [item.points] {
-                    addSmoothStroke(path, normal: SIMD3(0, 0, 1), to: root, color: color)
-                }
-            } else if item.kind == .area, p.count >= 2 {
-                for (a, b) in zip(p, p.dropFirst()) { addSegment(a, b, to: root, color: color) }
-                if item.kind == .area, let last = p.last, let first = p.first {
-                    addSegment(last, first, to: root, color: color)
-                }
-            }
-            root.generateCollisionShapes(recursive: true)
-            anchor.addChild(root)
-        }
+        for item in annotations { anchor.addChild(entity(for: item)) }
         content = anchor
         view.scene.addAnchor(anchor)
+        anchor.isEnabled = !waitingForRoom
         renderedContent = RenderedContent(key: key, anchor: anchor)
+        updateSelectionFrame()
+    }
+    /// A white frame around the selected drawing.
+    func updateSelectionFrame() {
+        selectionFrame?.removeFromParent()
+        selectionFrame = nil
+        guard let selected, let drawing = content?.findEntity(named: selected.id.uuidString) else { return }
+        let roomToDrawing = simd_inverse(selected.pose.matrix)
+        let points = RoomGeometry.paths(of: selected).joined().map { (roomToDrawing * SIMD4($0, 1)).xyz }
+        guard let first = points.first else { return }
+        let low = points.reduce(first, simd_min) - 0.03
+        let high = points.reduce(first, simd_max) + 0.03
+        let corners = [
+            SIMD3(low.x, low.y, 0), SIMD3(high.x, low.y, 0), SIMD3(high.x, high.y, 0), SIMD3(low.x, high.y, 0),
+        ]
+        let frame = Entity()
+        for (index, corner) in corners.enumerated() {
+            addSegment(corner, corners[(index + 1) % 4], to: frame, color: .white, thickness: 0.004)
+            frame.addChild(dot(corner, color: .white, radius: 0.008))
+        }
+        drawing.addChild(frame)
+        selectionFrame = frame
+    }
+    /// Shows one drawing that is new or changed, without building the others again.
+    func render(only item: Drawing) {
+        guard let content, let alignment = localization.roomToSession else { return render() }
+        content.findEntity(named: item.id.uuidString)?.removeFromParent()
+        content.addChild(entity(for: item))
+        rememberContent(content, alignment: alignment)
+        updateSelectionFrame()
+    }
+    func removeRendered(_ id: UUID) {
+        guard let content, let alignment = localization.roomToSession else { return }
+        content.findEntity(named: id.uuidString)?.removeFromParent()
+        rememberContent(content, alignment: alignment)
+    }
+    private func rememberContent(_ anchor: AnchorEntity, alignment: Pose) {
+        renderedContent = RenderedContent(
+            key: .init(annotations: annotations, textures: Set(imageTextures.keys), alignment: alignment),
+            anchor: anchor)
+    }
+    private func entity(for item: Drawing) -> Entity {
+        let root = Entity()
+        root.name = item.id.uuidString
+        root.transform = Transform(matrix: item.pose.matrix)
+        let color = item.tint.uiColor
+        if item.kind == .marker { root.addChild(dot(.zero, color: color, radius: 0.025)) }
+        let p = item.points.map(\.vector)
+        if item.kind == .arrow, let first = p.first, let last = p.last, p.count >= 2 {
+            addArrow(first, last, normal: SIMD3(0, 0, 1), to: root, color: color)
+        } else if item.kind == .image, let image = item.image {
+            if let texture = imageTextures[image.path] {
+                addImage(texture, width: image.width, height: image.height, to: root)
+            } else {
+                // Loading or over the texture budget.
+                addImageOutline(width: image.width, height: image.height, to: root, color: color)
+            }
+        } else if item.kind == .line {
+            for path in item.strokes ?? [item.points] {
+                addSmoothStroke(path, normal: SIMD3(0, 0, 1), to: root, color: color)
+            }
+        } else if item.kind == .area, let first = p.first, let last = p.last {
+            for (a, b) in zip(p, p.dropFirst()) { addSegment(a, b, to: root, color: color) }
+            addSegment(last, first, to: root, color: color)
+        }
+        return root
     }
     private func addSegment(
         _ a: SIMD3<Float>, _ b: SIMD3<Float>, to entity: Entity, color: UIColor, thickness: Float = 0.008

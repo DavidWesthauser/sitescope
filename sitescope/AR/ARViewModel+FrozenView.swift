@@ -15,19 +15,13 @@ extension ARViewModel {
         guard mode == .editing, !lockingView, trackingNormal, let alignment = localization.roomToSession,
             let frame = view.session.currentFrame
         else { return }
-        guard draft.isEmpty else {
-            report("Save or clear this drawing before locking a new view.")
-            return
-        }
         let viewport = view.bounds.size
-        guard let hit = hit(aimPoint ?? CGPoint(x: viewport.width / 2, y: viewport.height / 2)) else {
-            report(
-                "Aim at a detected wall or floor and hold steady briefly while it refines. Use measured-distance placement if no surface is detected."
-            )
+        guard let surface = liveSurface(at: aimPoint ?? CGPoint(x: viewport.width / 2, y: viewport.height / 2)) else {
+            flashHint(Self.noSurface)
             return
         }
         guard let request = viewCapture.begin() else { return }
-        lockPlane(point: hit.columns.3.xyz, normal: hit.columns.1.xyz, camera: frame.camera)
+        lockPlane(point: surface.point, normal: surface.normal, camera: frame.camera)
         let vp =
             frame.camera.projectionMatrix(for: .portrait, viewportSize: viewport, zNear: 0.01, zFar: 100)
             * frame.camera.viewMatrix(for: .portrait)
@@ -50,8 +44,8 @@ extension ARViewModel {
                     return
                 }
                 self.frozenFrame = FrozenDrawingFrame(
-                    image: image, viewProjection: vp, viewport: viewport, sessionFromRoom: alignment)
-                self.guidance = "View locked. Draw or type on this fixed surface, then resume the camera."
+                    image: image, viewProjection: vp, viewport: viewport, sessionFromRoom: alignment,
+                    shown: Set(self.annotations.map(\.id)))
             }
         }
     }
@@ -65,15 +59,6 @@ extension ARViewModel {
         cancelViewCapture()
         frozenFrame = nil
         if draft.isEmpty { drawingPlane = nil }
-        // Tracking may have dropped while the view was locked; apply the deferred de-alignment now.
-        if !trackingNormal, localization.state == .aligned {
-            localization.searching()
-            normalSince = nil
-            startedAt = Date()
-            clearVisuals()
-            hideSurfaces()
-            guidance = trackingIssue.instruction
-        }
     }
     /// Session-level loss (background, interruption, failure) still ends a locked view.
     func leaveFrozenView() {

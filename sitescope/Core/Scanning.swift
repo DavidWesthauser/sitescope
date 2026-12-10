@@ -281,12 +281,4 @@ public struct ScanCoverage: Equatable, Sendable {
         resetPending()
         previousTime = nil
     }
-
-    public var instruction: String {
-        if positions.count < 3 {
-            return "Walk to three positions at least 0.5 m apart. Pause at each to capture textured details."
-        }
-        if headings.count < 4 { return "Turn toward each remaining direction and pause to capture a steady view." }
-        return "Look back at captured details as you return, so the room map connects."
-    }
 }

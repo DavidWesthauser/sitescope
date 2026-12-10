@@ -77,7 +77,6 @@
                     ar.updateTracking(.none)
                     ar.scan = partial
                     ar.mapped = true
-                    ar.guidance = partial.coverage.instruction
                 }
                 if name == "scan-ready" || name == "scan-reduced" {
                     ar.scan = ready
@@ -97,7 +96,6 @@
                     ar.ready = true
                     ar.updateTracking(issue)
                     ar.localization.searching()
-                    ar.guidance = issue.instruction
                 }
                 if name == "recognizing" { ar.localization.searching() }
                 if name == "area-editor" { ar.tool = .area }
@@ -124,10 +122,6 @@
                 }
                 ar.stop()
             }
-            try await snapshot(
-                AnyView(DrawingPlacementSettings(measured: .constant(true), distance: .constant(1.5))),
-                appModel: appModel,
-                name: "placement-sheet", size: CGSize(width: 375, height: 667))
             try await snapshot(
                 AnyView(SignInView()), appModel: appModel, name: "login", size: CGSize(width: 375, height: 667))
             try await snapshot(
@@ -163,16 +157,15 @@
                 size: CGSize(width: 375, height: 667))
         }
         /// Saving fails: the drawing someone just made stays on screen for another try.
-        func testADrawingThatCannotBeSavedIsKept() async {
+        func testADrawingThatCannotBeSavedIsKept() {
             let room = Room(project_id: UUID(), house_id: UUID(), name: "Save fixture")
             let ar = ARViewModel(room: room, mode: .editing)  // Without storage, as when signed out.
             let points = [Point3(.zero), Point3(SIMD3(1, 0, 0))]
             ar.draft = points
-            await ar.saveDrawing()
+            ar.commitDraft()
             XCTAssertEqual(ar.error, "Please sign in.")
             XCTAssertEqual(ar.draft, points)
-            XCTAssertFalse(ar.saving)
-            XCTAssertTrue(ar.hasUnsavedWork, "Closing still asks first")
+            XCTAssertFalse(ar.canUndo)
             ar.stop()
         }
         func testDeletingADrawingRemovesItFromTheScreenAndThePhone() async throws {
@@ -188,10 +181,14 @@
             let appModel = try Self.appModel(with: data)
             let ar = appModel.arViewModel(for: room, mode: .editing)
             await ar.reload(drawings)
-            await ar.deleteDrawing(drawings[0])
+            ar.deleteDrawing(drawings[0])
+            await ar.storing?.value
             XCTAssertNil(ar.error)
             XCTAssertEqual(ar.annotations, [drawings[1]])
             XCTAssertEqual(appModel.annotations, [drawings[1]])
+            ar.undo()
+            await ar.storing?.value
+            XCTAssertEqual(Set(appModel.annotations.map(\.id)), Set(drawings.map(\.id)), "Undo brings it back")
             ar.stop()
         }
         func testTrackingLossEndsAnActiveStrokeWithoutDiscardingRoomData() {
@@ -204,10 +201,11 @@
             ar.beginStroke()
             XCTAssertTrue(ar.lineDraft.isDrawing)
             ar.updateTracking(.insufficientFeatures)
+            XCTAssertTrue(ar.lineDraft.isDrawing, "Seeing little for a moment doesn't interrupt")
+            ar.updateTracking(.relocalizing)
             XCTAssertFalse(ar.lineDraft.isDrawing)
             XCTAssertFalse(ar.trackingNormal)
             XCTAssertEqual(ar.annotations, [item])
-            XCTAssertEqual(ar.trackingIssue, .insufficientFeatures)
             ar.updateTracking(.none)
             XCTAssertTrue(ar.trackingNormal)
             XCTAssertFalse(ar.lineDraft.isDrawing)  // Must start a fresh touch.
@@ -220,13 +218,7 @@
             let data = try XCTUnwrap(sampleImage().pngData())
             try await ar.setImage(data)
             XCTAssertNotNil(ar.imageData)
-            var missing = Drawing(room: room, kind: .image, pose: .identity)
-            missing.image = SpatialImage(path: "missing/fixture.png", width: 0.4, height: 0.25)
             let restore = ar.beginImageRequest(clearExisting: true)
-            do {
-                try await ar.restoreImageDraft(missing, request: restore)
-                XCTFail("Missing image must fail")
-            } catch {}
             XCTAssertNil(ar.imageData)
             XCTAssertNil(ar.draftImage)
             ar.finishImageRequest(restore)

@@ -6,8 +6,8 @@
     import UIKit
 
     /// Developer toggles for the AR screen. Debug builds only. Everything is off at every launch, so a forgotten
-    /// toggle never changes a later test. None of these change what is saved in a room map. Feature points and the
-    /// LiDAR mesh are regular settings (`ARScenePreferences`).
+    /// toggle never changes a later test. None of these change what is saved in a room map. Feature points
+    /// are a regular setting (`ARScenePreferences`).
     @MainActor @Observable final class ARDebugSettings {
         static let shared = ARDebugSettings()
         /// Sent after a toggle that changes the AR view or the session has its new value.
@@ -49,7 +49,6 @@
             next.mappingStatus = String(describing: frame.worldMappingStatus)
             next.featurePoints = frame.rawFeaturePoints?.points.count ?? 0
             next.planes = planes
-            next.meshAnchors = frame.anchors.reduce(0) { $0 + ($1 is ARMeshAnchor ? 1 : 0) }
             next.thermal = String(describing: ProcessInfo.processInfo.thermalState)
             next.memoryMB = Self.memoryMB()
             next.device = Self.machine

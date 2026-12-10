@@ -52,8 +52,8 @@ import UIKit
         add(model.walls, color: .systemGray4, opacity: 0.55)
         add(model.ceilings, color: .systemGray5, opacity: 0.18)
         add(model.edges, color: .systemGray, opacity: 1)
-        // The same colour as drawings in AR.
-        add(model.drawings, color: .systemCyan, opacity: 1)
+        // The same colours as in AR.
+        for (color, mesh) in model.drawings { add(mesh, color: color.uiColor, opacity: 1) }
         for image in model.images {
             if let texture = textures[image.path] { addImage(texture, image) }
         }

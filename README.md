@@ -46,7 +46,7 @@ Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt
 | ID | Funktion | Stand | Was gebaut ist und wo es in der App liegt |
 |---|---|---|---|
 | N1 | Spracheinstellung | ✅ | Englisch und Deutsch, auch die Texte der Berechtigungsabfragen. **Einstellungen → Sprache** stellt die App sofort um, unabhängig von der Sprache des iPhones. |
-| N2 | LiDAR-Funktion nutzen zur Erstellung von präzisen 3D-Modellen eines Raums | 🟡 | Teilweise: Auf iPhones mit LiDAR zeigt der Scan das erfasste Netz, und Linien folgen ihm. Auf einem iPhone Pro getestet. Das Netz wird nicht für die 3D-Ansicht gespeichert |
+| N2 | LiDAR-Funktion nutzen zur Erstellung von präzisen 3D-Modellen eines Raums | ❌ | Nicht umgesetzt |
 | N3 | Exportfunktion (3D-Datei, Video) | 🟡 | Teilweise: In einem Raum teilt **In 3D ansehen → Exportieren** ein 3D-Modell mit Fotos als Textur (USDZ) oder nur das Netz (OBJ) über das Teilen-Menü. Der Video-Export fehlt |
 | N4 | 2-Factor-Authentication | ❌ | Nicht gebaut |
 | — | Ansichtsfoto zum Wiedererkennen | ✅ | Beim Scannen unter **Scan-Optionen → Ansichtsfoto sichern**. Wird der Raum wieder geöffnet, zeigt das Foto, nach welcher Ansicht man suchen soll. Auf zwei iPhones getestet |
@@ -65,9 +65,11 @@ Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt
 
 1. Das Repository klonen und `sitescope.xcodeproj` öffnen.
 2. `sitescope/Resources/Secrets.example.xcconfig` nach `sitescope/Resources/Secrets.xcconfig` kopieren und die Supabase-URL und den Publishable Key eintragen (siehe unten). Git ignoriert diese Datei.
-3. In Xcode unter **Settings → Accounts** anmelden. Unter **Signing & Capabilities** des Targets das eigene Team wählen; mit einem kostenlosen Team auch eine eigene Bundle-ID.
+3. Für das eigene iPhone: in Xcode unter **Settings → Accounts** anmelden und in `Secrets.xcconfig` das eigene Team und eine eigene Bundle-ID eintragen (Beispiel in `Secrets.example.xcconfig`). Die Bundle-ID im Repository gehört dem DHBW-Team. Für den Simulator ist das nicht nötig.
 4. Das iPhone anschließen und dem Mac vertrauen, es als Ziel wählen und auf **Run** drücken. Ohne iPhone einen Simulator wählen.
 5. Registrieren oder anmelden. Ohne `Secrets.xcconfig` zeigt die App nur den Anmeldebildschirm mit einem Hinweis.
+
+**TestFlight:** Xcode Cloud baut einen Branch, wenn der Workflow „TestFlight“ von Hand gestartet wird. Der Workflow braucht die Umgebungsvariablen `SUPABASE_URL` und `SUPABASE_ANON_KEY` (Publishable Key); `ci_scripts/ci_post_clone.sh` macht daraus `Secrets.xcconfig`.
 
 Das Xcode-Projekt wird erzeugt: Änderungen gehören in `scripts/generate_project.py`, danach `python3 scripts/generate_project.py` ausführen. `project.pbxproj` nicht von Hand ändern.
 
@@ -162,7 +164,7 @@ Die App ist auf Englisch und Deutsch; die Beschriftungen unten sind die deutsche
 1. **Account.** Registrieren oder anmelden; ohne Account lässt sich die App nicht nutzen.
 2. **Struktur.** Mit **+** ein Projekt anlegen (man wird dafür verantwortlich), dann Häuser und darin Räume hinzufügen.
 3. **Scannen.** In einem Raum **Raum scannen** tippen. Der Scan-Coach führt Schritt für Schritt: Boden oder Decke, die Wände, dann einige Standorte und Blickrichtungen. An jeder Ansicht mit Struktur etwa eine Sekunde stillhalten und auf Möbel oder Türrahmen zielen, nicht auf leere Wände. Wenn der Raum bereit ist, **Fertig** tippen. **Scan-Optionen** zeigt den Fortschritt und kann ein Ansichtsfoto sichern.
-4. **Zeichnen.** **In AR zeichnen** erkennt zuerst den Raum wieder: auf dieselben Details schauen wie beim Scan, das gespeicherte Ansichtsfoto hilft dabei. Danach Linien, Formen (Rechteck, Kreis oder Dreieck) oder Fotos auf eine Fläche zeichnen. **… → Platzierungseinstellungen** legt einen festen Abstand fest. **Fertig** speichert und führt zurück.
+4. **Zeichnen.** **In AR zeichnen** erkennt zuerst den Raum wieder: dem Pfeil folgen und auf dieselben Details schauen wie beim Scan, das gespeicherte Ansichtsfoto hilft dabei. Danach Linien, Formen (Rechteck, Kreis oder Dreieck) oder Fotos auf eine Fläche zeichnen, in acht Farben. Alles sichert sich selbst. Mit **Auswählen** eine Zeichnung antippen: ziehen verschiebt sie, der Papierkorb oben rechts löscht sie, unten lassen sich Farbe oder Größe ändern.
 5. **Raum ansehen.** **In AR ansehen** zeigt die Zeichnungen im echten Raum. **In 3D ansehen** zeigt den Raum überall als Modell; **Exportieren** teilt ihn als USDZ oder OBJ.
 6. **Kommentare.** Projekte, Häuser und Räume haben Kommentare mit Text, Foto oder Sprachnachricht und Antworten. Sie brauchen eine Internetverbindung.
 7. **Teilen.** Im Abschnitt **Personen** eines Projekts, Hauses oder Raums über **Personen hinzufügen** Leute mit **Bearbeiten** (Räume, Scans und Zeichnungen anlegen und ändern) oder **Nur ansehen** hinzufügen. Eine Freigabe für ein Projekt oder Haus gilt für alles darin.

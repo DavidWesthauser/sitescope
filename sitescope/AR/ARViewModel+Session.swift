@@ -85,46 +85,14 @@ extension ARViewModel {
                 ? scan.cameraYaw : yaw
             progress.coverage = coverage
             if scan != progress { scan = progress }
+            if mode != .mapping && localization.state != .aligned { updateSearch(progress, frame: frame) }
             renderScanGuides()
             updateTarget()
             renderScanSurfaces(visible: visible)
         }
         if normal { if normalSince == nil { normalSince = frame.timestamp } } else { normalSince = nil }
-        if mode == .mapping {
-            if !normal {
-                setGuidance(issue.instruction)
-            } else if !scan.hasUsefulFeatures {
-                setGuidance(
-                    "Look at a textured corner or door frame and pause briefly. More visible detail is needed for this view."
-                )
-            } else if !coverage.ready {
-                setGuidance(coverage.instruction)
-            } else if !mapped {
-                setGuidance("Slowly revisit captured details so ARKit can connect the room map.")
-            } else {
-                setGuidance(
-                    scan.canFinish
-                        ? "Room map ready. Finish scanning to start drawing."
-                        : "Keep moving gently until surfaces are detected and tracking is stable.")
-            }
-            return
-        }
-        if !normal { setGuidance(issue.instruction) }
-        // A locked view carries its own camera and alignment, so a tracking hiccup must not take it away mid-drawing.
-        // Only relocalizing (after an interruption) or no tracking at all makes the alignment uncertain. Fast moves,
-        // too little detail (pointing at a table while choosing a photo) keep ARKit's origin, so the room stays
-        // recognized and only placing waits for normal tracking.
-        if !normal && frozenFrame == nil && localization.state == .aligned
-            && (issue == .relocalizing || issue == .unavailable)
-        {
-            localization.searching()
-            normalSince = nil
-            clearVisuals()
-            hideSurfaces()
-            startedAt = Date()
-            setGuidance(issue.instruction)
-            return
-        }
+        if mode == .mapping { return }
+        // Losing tracking doesn't lose the room: ARKit keeps its origin (`waitingForRoom`).
         if localization.recoverMap(
             restoredRoomAnchor: restoredSentinel, normalTracking: normal,
             stableSeconds: Double(frame.timestamp - (normalSince ?? frame.timestamp)),
@@ -133,19 +101,23 @@ extension ARViewModel {
             render()
             renderDraft()
             refreshSurfaceVisuals()
-            guidance =
-                scannedThisSession
-                ? "Tracking restored. Your drawings are back in place."
-                : "Room recognized. Saved drawings are restored."
         }
         if localization.state == .relocalizing && Date().timeIntervalSince(startedAt) > 40 {
             localization.timedOut()
             clearVisuals()
-            guidance =
-                "Room not recognized yet. Look at captured corners and textured surfaces. Continue searching without a restart; drawings stay hidden."
         }
     }
-    func setGuidance(_ text: String) { if guidance != text { guidance = text } }
+    private func updateSearch(_ progress: ScanProgress, frame: ARFrame) {
+        var next = search
+        next.detailLevel = progress.detailLevel
+        next.cameraYaw = progress.cameraYaw
+        next.found = progress.normalTracking && restoredSentinel
+        next.stableSeconds = progress.stableSeconds
+        next.look(
+            position: frame.camera.transform.columns.3.xyz, forward: -frame.camera.transform.columns.2.xyz,
+            at: frame.timestamp)
+        search = next
+    }
     func session(_ session: ARSession, didAdd anchors: [ARAnchor]) { process(anchors) }
     func session(_ session: ARSession, didUpdate anchors: [ARAnchor]) { process(anchors) }
     func process(_ anchors: [ARAnchor]) {
@@ -166,8 +138,6 @@ extension ARViewModel {
                     startedAt = Date()
                     clearVisuals()
                     hideSurfaces()
-                    setGuidance(
-                        "The saved room anchor was lost. Look at previously scanned details to recover alignment.")
                 }
             }
         }
@@ -178,12 +148,10 @@ extension ARViewModel {
         mapSave.reset()
         updateTracking(.relocalizing)
         interrupted = true
-        localization.lose()
+        if !waitingForRoom { localization.lose() }
         trackingNormal = false
         leaveFrozenView()
-        clearVisuals()
         hideSurfaces()
-        guidance = "AR interrupted. Recover alignment after returning."
     }
     func sessionInterruptionEnded(_ session: ARSession) { resume() }
     /// ARKit cannot recover the session in place after a fatal error, so the user has to close and reopen the room.

@@ -42,33 +42,23 @@ struct ARScreen: View {
     let startSession: Bool
     var room: Room { ar.room }
     var mode: ARMode { ar.mode }
-    @State var distance: Double = 1
-    @State var manualDistance = false
     @State var importing = false
     @State var closing = false
     @State var pickingPhoto = false
     @State var photoSelection: PhotosPickerItem?
     @State var scanMore = false
+    @State var choosingColor = false
     @State var showingScanOptions = false
-    @State var showingPlacement = false
     @State var restartingScan = false
     @State var showingScanGuide = false
     @State var scanGuideImage: UIImage?
+    /// Shown for a moment once the room is recognized or its scan saved.
+    @State var recognized: LocalizedStringKey?
     /// Tests pass `startSession: false` to show a given state without starting a camera.
     init(viewModel: ARViewModel, manager: Bool, startSession: Bool = true) {
         self.manager = manager
         self.startSession = startSession
         ar = viewModel
-    }
-    var statusTitle: String {
-        if !ar.trackingNormal && ar.ready { return ar.trackingIssue.title }
-        switch ar.localization.state {
-        // Right after a scan the room was never "recognized"; it is the map that was just saved.
-        case .aligned: return ar.scannedThisSession ? "Room map saved" : "Room recognized"
-        case .failed: return "Room not recognized"
-        case .lost: return "Tracking lost"
-        default: return ar.scannedThisSession ? "Reconnecting to the room…" : "Recognizing room…"
-        }
     }
     var body: some View {
         ZStack {
@@ -79,25 +69,26 @@ struct ARScreen: View {
             if let frame = ar.frozenFrame { FrozenDrawingView(ar: ar, frame: frame).ignoresSafeArea() }
             if mode == .mapping {
                 scanOverlay
+            } else if ar.localization.state != .aligned {
+                searchOverlay
             } else {
-                VStack(spacing: 8) {
-                    topBar
+                VStack(spacing: 10) {
+                    drawingBar
                     if showsStatusCard { statusCard }
+                    // The middle of the free part of the screen is what freezing the view aims at.
                     GeometryReader { proxy in
-                        ZStack {
-                            Color.clear
-                            if mode == .editing {
-                                Image(systemName: "plus").font(.system(size: 20, weight: .semibold)).foregroundStyle(
-                                    .white
-                                ).shadow(radius: 2).accessibilityHidden(true)
-                            }
-                        }.preference(
+                        Color.clear.preference(
                             key: CameraAimPreference.self,
                             value: CGPoint(x: proxy.frame(in: .global).midX, y: proxy.frame(in: .global).midY))
                     }.frame(minHeight: 44).allowsHitTesting(false)
                     if scanMore { ScanOverview(progress: ar.scan) }
                     bottomControls
-                }.padding(.horizontal, 12).padding(.bottom, 8)
+                }.padding(.horizontal, 20).padding(.bottom, 8)
+                    .animation(.easeInOut(duration: 0.2), value: ar.selected?.id)
+            }
+            if let recognized {
+                CoachArrow(symbol: "checkmark.circle.fill", caption: recognized, color: .mint)
+                    .transition(.opacity).allowsHitTesting(false)
             }
             if ar.saving {
                 Color.black.opacity(0.3).ignoresSafeArea()
@@ -116,14 +107,24 @@ struct ARScreen: View {
             await ar.prepare()
         }
         .task(id: room.scan_guide_jpeg) { scanGuideImage = room.scan_guide_jpeg.flatMap(ScanGuideImage.thumbnail) }
+        .onAppear { ar.canEdit = manager }
         .onDisappear { ar.stop() }
-        .modifier(ARSessionFeedback(ar: ar))
-        .sheet(isPresented: $showingPlacement) {
-            DrawingPlacementSettings(measured: $manualDistance, distance: $distance)
+        .onChange(of: ar.localization.state) { old, new in
+            guard new == .aligned, old != .aligned else { return }
+            recognized = ar.scannedThisSession ? "Room map saved" : "Room recognized"
         }
+        .task(id: recognized != nil) {
+            guard recognized != nil else { return }
+            // Cancelled only when the screen closes.
+            try? await Task.sleep(for: .seconds(1.5))
+            withAnimation { recognized = nil }
+        }
+        .modifier(ARSessionFeedback(ar: ar))
         .photosPicker(isPresented: $pickingPhoto, selection: $photoSelection, matching: .images)
         .onChange(of: photoSelection) { _, item in
             guard let item else { return }
+            // So the same photo can be picked again.
+            photoSelection = nil
             ar.placeImage {
                 guard let data = try await item.loadTransferable(type: Data.self) else {
                     throw AppError.message("Could not load this image.")
@@ -143,13 +144,9 @@ struct ARScreen: View {
             message: { Text((ar.error ?? "").localized) }
         )
         .confirmationDialog(
-            mode == .mapping
-                ? "Leave this unsaved scan?"
-                : "Discard unsaved drawing and close AR?",
-            isPresented: $closing, titleVisibility: .visible
+            "Leave this unsaved scan?", isPresented: $closing, titleVisibility: .visible
         ) {
-            // Only shown while something unsaved would be lost (`requestClose`).
-            Button(mode == .mapping ? "Discard Scan" : "Discard and Close", role: .destructive) { dismiss() }
+            Button("Discard Scan", role: .destructive) { dismiss() }
             Button("Cancel", role: .cancel) {}
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.png, .jpeg]) { result in
@@ -174,35 +171,10 @@ struct ARScreen: View {
                     }
             }
         }
-        // Tapping a drawing offers what can be done with it; drawings have no text of their own.
-        .confirmationDialog(
-            drawingTitle, isPresented: Binding(get: { ar.selected != nil }, set: { if !$0 { ar.selected = nil } }),
-            titleVisibility: .visible, presenting: ar.selected
-        ) { item in
-            if manager && mode == .editing {
-                Button("Reposition") { ar.reposition(item) }
-            }
-            if manager {
-                Button("Delete Drawing", role: .destructive) {
-                    Task { await ar.deleteDrawing(item) }
-                }
-            }
-            Button("Cancel", role: .cancel) {}
-        }
     }
-    /// Closes right away when nothing would be lost; asks first while a scan or a drawing is unsaved.
+    /// Asks first while a scan isn't saved; drawings save themselves.
     func requestClose() {
-        if ar.hasUnsavedWork { closing = true } else { dismiss() }
-    }
-    var drawingTitle: String {
-        switch ar.selected?.kind {
-        case .area: return "Shape"
-        case .image: return "Photo"
-        default: return "Drawing"
-        }
-    }
-    func saveDrawing() {
-        if ar.needsPhoto { pickingPhoto = true } else { Task { await ar.saveDrawing() } }
+        if mode == .mapping { closing = true } else { dismiss() }
     }
     func saveRoom() { Task { await ar.saveRoom() } }
 }

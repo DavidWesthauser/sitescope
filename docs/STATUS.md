@@ -35,7 +35,7 @@ Legend: ✅ done and verified · 🟡 partial / implemented but unverified · �
 | M8 | Comments (image, audio, text) on project/house/room | ✅ | YouTube-style comments with text, photo and voice message, replies, delete and admin hide on all three levels, online only. Voice messages tried against the hosted project | T-011, H-005 |
 | M9 | Project → House → Room | 🟡 | All three levels; projects and houses on the server, rooms upload once the bucket runs there (T-005 done) | T-029 |
 | N1 | Language setting | ✅ | English and German (String Catalog, permission texts); Settings > Language switches at once. | T-021 |
-| N2 | LiDAR 3D models | 🟡 | On LiDAR iPhones the scene mesh shows while scanning and lines follow it; the mesh is not saved into the 3D view. Tested on an iPhone Pro | T-021 |
+| N2 | LiDAR 3D models | ❌ | Removed 2026-12-10: the live mesh was never saved and got in the way of drawing | T-021 |
 | N3 | Export 3D file / video | 🟡 | USDZ (photos as textures) and OBJ from the 3D view; video missing | T-009, T-021 |
 | N4 | 2FA | ❌ | Not implemented | T-021 |
 | G1 | Mobile-first UI, HIG, accessibility | 🟡 | Native SwiftUI lists/forms/sheets; HIG pass on Project, House, Room, Settings (renamable inline title, Share in the navigation bar, image header, inline sync problems, destructive actions in own section with named confirmation, footers). New project, house, room, access and administration screens follow the same patterns. No VoiceOver audit; the screenshot tour was removed with on-device mode | T-012 |

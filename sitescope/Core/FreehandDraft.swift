@@ -17,9 +17,14 @@ public struct FreehandDraft: Sendable {
     /// Samples closer than 3 mm to the previous point are dropped, so a hand that barely moves does not
     /// add thousands of near-duplicate points.
     public mutating func append(_ point: Point3) {
-        guard isDrawing, let last = strokes.indices.last, strokes[last].count < 256, points.count < 2048 else { return }
+        guard isDrawing, let last = strokes.indices.last, points.count < 2048 else { return }
         if let previous = strokes[last].last, simd_distance(previous.vector, point.vector) < 0.003 { return }
-        strokes[last].append(point)
+        // A stroke holds 256 points, about four seconds. A longer one goes on where it stopped.
+        if strokes[last].count >= 256, strokes.count < 32, let end = strokes[last].last {
+            strokes.append([end, point])
+        } else if strokes[last].count < 256 {
+            strokes[last].append(point)
+        }
     }
     /// A single touch point cannot form a line, so an unfinished one-point stroke is discarded on touch-up.
     public mutating func end() {

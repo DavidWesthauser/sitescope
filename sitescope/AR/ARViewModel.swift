@@ -10,15 +10,22 @@ struct FrozenDrawingFrame {
     let viewProjection: simd_float4x4
     let viewport: CGSize
     let sessionFromRoom: Pose
+    /// The drawings already in the picture.
+    let shown: Set<UUID>
 }
 
 /// All session callbacks are delivered on the main queue. Views never invent spatial positions.
 @MainActor @Observable final class ARViewModel: NSObject, Identifiable, @preconcurrency ARSessionDelegate {
     /// Feature points also show while searching for the room, so a change of state updates the scan visuals.
     var localization = Localization() {
-        didSet { if oldValue.state != localization.state { applySceneOptions() } }
+        didSet {
+            guard oldValue.state != localization.state else { return }
+            if oldValue.state == .aligned { search = RoomSearch() }
+            applySceneOptions()
+        }
     }
-    var guidance = "Preparing camera…"
+    /// The search for a scanned room, while it isn't recognized.
+    var search = RoomSearch()
     var trackingNormal = false
     private(set) var trackingIssue: TrackingIssue = .initializing
     var targetReady = false
@@ -29,12 +36,6 @@ struct FrozenDrawingFrame {
     var lineDraft = FreehandDraft()
     var draftImage: UIImage?
     var imageWidth: Float = 0.4 { didSet { renderDraft() } }
-    /// Quarter turns of the photo being placed, counter-clockwise on its surface; saved as part of its pose.
-    var imageQuarterTurns = 0 { didSet { renderDraft() } }
-    /// The draft photo's turn about its surface normal (the plane's z axis).
-    var imageRotation: simd_float4x4 {
-        simd_float4x4(simd_quatf(angle: Float(imageQuarterTurns % 4) * .pi / 2, axis: SIMD3(0, 0, 1)))
-    }
     @ObservationIgnored var imageData: Data?
     @ObservationIgnored var draftImageTexture: TextureResource?
     @ObservationIgnored var imageTextures: [String: TextureResource] = [:]
@@ -52,25 +53,55 @@ struct FrozenDrawingFrame {
     var imageHeight: Float { imageWidth * Float((draftImage?.size.height ?? 1) / (draftImage?.size.width ?? 1)) }
     var frozenFrame: FrozenDrawingFrame?
     var drawingPlane: Pose?  // roomFromDrawingPlane; immutable for this stroke.
-    var selected: Drawing?
+    var selected: Drawing? { didSet { if oldValue != selected { updateSelectionFrame() } } }
+    @ObservationIgnored var selectionFrame: Entity?
     /// The message shown in the AR screen's alert; set through `report`, cleared through `dismissError`.
     private(set) var error: String?
     var ready = false
     /// Session is configured by hand in `reset`/`resume`, so each run explicitly chooses fresh or saved-map tracking.
     let view = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
-    @ObservationIgnored var room: Room
+    @ObservationIgnored var room: Room { didSet { if oldValue.surfaces != room.surfaces { readScannedSurfaces() } } }
+    /// The scan's surfaces, and the whole walls the 3D view makes of them.
+    @ObservationIgnored private(set) var scannedSurfaces: [SurfacePatch] = []
+    /// A short note in place of the drawing hint, such as why nothing was drawn. An alert would interrupt drawing.
+    private(set) var hint: String?
+    @ObservationIgnored private var hintTask: Task<Void, Never>?
     /// The phone's storage; nil when nobody is signed in.
     @ObservationIgnored private let repository: DataRepository?
-    /// A drawing or the room is being saved.
+    /// The scan is being saved.
     var saving = false
-    /// The saved drawing being placed again; the next save replaces it.
-    var replacing: Drawing?
+    /// What was done to drawings since the screen opened, for `undo`.
+    var edits: [Edit] = []
+    /// The last of the saves under way; each waits for the one before.
+    @ObservationIgnored var storing: Task<Void, Never>?
+    /// The colour to draw in, kept for next time.
+    var color = DrawingColor(rawValue: UserDefaults.standard.string(forKey: "drawing.color") ?? "") ?? .cyan {
+        didSet {
+            UserDefaults.standard.set(color.rawValue, forKey: "drawing.color")
+            renderDraft()
+        }
+    }
+    /// The select tool: touching a drawing selects or moves it instead of drawing.
+    var selecting = false {
+        didSet {
+            guard selecting else { return }
+            clearDraft()
+            resumeCamera()
+        }
+    }
+    /// Whether this person may change drawings.
+    var canEdit = true
+    @ObservationIgnored var moving: Move?
+    /// ARKit lost its place in the recognized room and is finding it again. Its origin stays the same, so nothing has
+    /// to be recognized anew; until then drawings are hidden and can't be changed.
+    @ObservationIgnored private(set) var waitingForRoom = false {
+        didSet { content?.isEnabled = !waitingForRoom }
+    }
     /// Feature points and the mesh are scan visuals, so they change with the mode.
     var mode: ARMode { didSet { applySceneOptions() } }
     /// True after Finish turns a fresh scan into drawing: alignment comes from this scan, not from recognizing a saved one.
     var scannedThisSession = false
     var scan = ScanProgress()
-    var surfaceTarget = "Find a surface"
     var targetedSurface: UUID? { didSet { if oldValue != targetedSurface { refreshSurfaceColors() } } }
     var tool: DrawingKind = .line { didSet { renderDraft() } }
     /// The shape the area tool draws; changing it reshapes the drawn one.
@@ -102,7 +133,7 @@ struct FrozenDrawingFrame {
     @ObservationIgnored var lastProgressUpdate: TimeInterval = 0
     @ObservationIgnored var lastMiniatureUpdate: TimeInterval = 0
     @ObservationIgnored var coverage = ScanCoverage()
-    @ObservationIgnored var annotations: [Drawing] = []
+    var annotations: [Drawing] = []
     @ObservationIgnored var savedMap: ARWorldMap?
     @ObservationIgnored var normalSince: TimeInterval?
     @ObservationIgnored var startedAt = Date()
@@ -134,6 +165,7 @@ struct FrozenDrawingFrame {
         self.repository = repository
         self.mode = mode
         super.init()
+        readScannedSurfaces()
         showSurfaceGuides = mode == .mapping
         // Overlays are flat unlit guides; skip camera post-processing and scene understanding the app never uses.
         view.renderOptions = [
@@ -208,7 +240,6 @@ struct FrozenDrawingFrame {
                 startMap()
             } else {
                 localization.fail()
-                guidance = "This room has no scan. Ask the person responsible to scan it again."
             }
             if mode != .mapping {
                 await loadImageTextures()
@@ -217,7 +248,6 @@ struct FrozenDrawingFrame {
         } catch {
             updateTracking(.unavailable)
             report(error)
-            guidance = "AR isn’t available on this device"
         }
     }
     var mapAvailable: Bool { savedMap != nil }
@@ -230,7 +260,6 @@ struct FrozenDrawingFrame {
         config.initialWorldMap = map
         // No depth stream or environment probes: nothing reads them, and both cost GPU time every frame.
         config.environmentTexturing = .none
-        if ARScenePreferences.lidarMesh { config.sceneReconstruction = .mesh }
         return config
     }
     /// Starts a session from scratch: tracking and anchors are dropped so the new origin is never mixed with the old one.
@@ -244,8 +273,12 @@ struct FrozenDrawingFrame {
         frozenFrame = nil
         clearVisuals()
         localization.searching()
+        search = RoomSearch()
         normalSince = nil
         restoredSentinel = false
+        waitingForRoom = false
+        moving = nil
+        selected = nil
         scannedThisSession = false
         clearSurfaces()
         scan = ScanProgress()
@@ -273,7 +306,6 @@ struct FrozenDrawingFrame {
         guard ready else { return }
         reset(configuration())
         view.session.add(anchor: ARAnchor(name: sentinelName, transform: matrix_identity_float4x4))
-        guidance = "Move slowly around the room. Look at textured walls, floor and furniture."
     }
     func startMap() {
         guard ready, let savedMap else {
@@ -281,18 +313,24 @@ struct FrozenDrawingFrame {
             return
         }
         reset(configuration(map: savedMap))
-        guidance = "Searching for the room. Look at captured details from overlapping viewpoints."
-    }
-    func continueSearching() {
-        guard running, savedMap != nil, localization.state == .failed else { return }
-        localization.searching()
-        normalSince = nil
-        startedAt = Date()
-        guidance = "Search continues. Move to a scanned area and look at familiar details."
     }
     func requireRepository() throws -> DataRepository {
         guard let repository else { throw AppError.message("Please sign in.") }
         return repository
+    }
+    private func readScannedSurfaces() {
+        let surfaces = room.surfaces ?? []
+        scannedSurfaces = surfaces + RoomShell.clean(surfaces)
+    }
+    /// Shows a note for a moment.
+    func flashHint(_ text: String) {
+        hint = text
+        hintTask?.cancel()
+        hintTask = Task { [weak self] in
+            // Cancelled by the next note, which then clears itself.
+            guard (try? await Task.sleep(for: .seconds(3))) != nil else { return }
+            self?.hint = nil
+        }
     }
     /// Shows an error in the AR screen's alert.
     func report(_ error: Error) { self.error = error.localizedDescription }
@@ -320,16 +358,11 @@ struct FrozenDrawingFrame {
         updateTracking(.unavailable)
         guard running else { return }
         interrupted = true
-        localization.lose()
+        if !waitingForRoom { localization.lose() }
         trackingNormal = false
         leaveFrozenView()
-        clearVisuals()
         hideSurfaces()
         view.session.pause()
-        guidance =
-            mode == .mapping
-            ? "Scan paused. Return to continue scanning."
-            : "Session paused. Return to the same spot to recover alignment."
     }
     /// Re-run without reset: ARKit keeps its in-memory map and anchors and relocalizes against them
     /// (see `sessionShouldAttemptRelocalization`). A full reset would throw away the scan in progress.
@@ -342,11 +375,11 @@ struct FrozenDrawingFrame {
         view.session.run(configuration())
         normalSince = nil
         startedAt = Date()
-        if mode != .mapping { localization.searching() }
-        guidance =
-            mode == .mapping
-            ? "Scan resumed. Point at an area you already scanned so tracking can reconnect."
-            : TrackingIssue.relocalizing.instruction
+        if mode != .mapping, localization.state != .aligned { localization.searching() }
+    }
+    /// Tracking is worse but the room stays where it is.
+    func keepsDrawing(_ issue: TrackingIssue) -> Bool {
+        [.none, .excessiveMotion, .insufficientFeatures].contains(issue)
     }
     func updateTracking(_ issue: TrackingIssue) {
         if trackingIssue != issue { trackingIssue = issue }
@@ -354,6 +387,11 @@ struct FrozenDrawingFrame {
         if trackingNormal != normal {
             trackingNormal = normal
             if normal { refreshSurfaceVisuals() } else { hideSurfaces() }
+        }
+        if normal {
+            waitingForRoom = false
+        } else if mode != .mapping, localization.state == .aligned, !keepsDrawing(issue) {
+            waitingForRoom = true
         }
         if !normal {
             normalSince = nil
@@ -369,7 +407,8 @@ struct FrozenDrawingFrame {
             targetedSurface = nil
             cancelViewCapture()
             if targetReady { targetReady = false }
-            if frozenFrame == nil, lineDraft.isDrawing { endStroke() }
+            // Moving fast or seeing little for a moment keeps the room where it is, so drawing goes on.
+            if frozenFrame == nil, lineDraft.isDrawing, !keepsDrawing(issue) { endStroke() }
         }
     }
 }

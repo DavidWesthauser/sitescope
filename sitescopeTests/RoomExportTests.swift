@@ -32,7 +32,7 @@ final class RoomExportTests: XCTestCase {
         let (obj, mtl) = RoomExport.obj(model)
         let vertices = obj.split(separator: "\n").filter { $0.hasPrefix("v ") }.count
         let faces = obj.split(separator: "\n").filter { $0.hasPrefix("f ") }.count
-        let parts = [model.floors, model.walls, model.edges, model.drawings]
+        let parts = [model.floors, model.walls, model.edges, try XCTUnwrap(model.drawings[.cyan])]
         XCTAssertEqual(vertices, parts.map(\.positions.count).reduce(0, +))
         XCTAssertEqual(faces, parts.map(\.indices.count).reduce(0, +) / 3)
         XCTAssertTrue(obj.contains("mtllib room.mtl"))

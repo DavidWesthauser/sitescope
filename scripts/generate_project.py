@@ -2,15 +2,10 @@
 """Dependency-free deterministic Xcode project generator; checked-in project is ready to open."""
 from pathlib import Path
 import hashlib
-import re
 root = Path(__file__).resolve().parents[1]
 def uid(s): return hashlib.sha256(s.encode()).hexdigest()[:24].upper()
 def q(s): return '"'+s.replace('"','\\"')+'"'
-previous = root / 'sitescope.xcodeproj/project.pbxproj'
-existing = previous.read_text() if previous.exists() else ''
-team = re.search(r'DEVELOPMENT_TEAM = "?([A-Z0-9]+)"?;', existing)
-bundle = re.search(r'PRODUCT_BUNDLE_IDENTIFIER = "?([^;" ]+\.sitescope)"?;', existing)
-app_bundle = bundle.group(1) if bundle else 'com.example.sitescope'
+# The app's bundle ID comes from Config.xcconfig, the team from each person's Secrets.xcconfig.
 objects = []
 def obj(key, value): objects.append(f'{uid(key)} = {{ {value} }};'); return uid(key)
 refs = []
@@ -44,14 +39,18 @@ for name, folders, product_type in [('sitescope',['sitescope'],'application'),('
             ref = obj('file:'+strings,f'isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = {q(strings)}; sourceTree = SOURCE_ROOT;')
             refs.append(ref)
             resources.append(obj('build:'+strings,f'isa = PBXBuildFile; fileRef = {ref};'))
+        # What Apple requires apps to declare about the system functions they use.
+        privacy = 'sitescope/Resources/PrivacyInfo.xcprivacy'
+        ref = obj('file:'+privacy,f'isa = PBXFileReference; lastKnownFileType = text.xml; path = {q(privacy)}; sourceTree = SOURCE_ROOT;')
+        refs.append(ref)
+        resources.append(obj('build:'+privacy,f'isa = PBXBuildFile; fileRef = {ref};'))
     resource = obj('resources:'+name,'isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ('+','.join(resources)+'); runOnlyForDeploymentPostprocessing = 0;')
     configs=[]
     for config in ['Debug','Release']:
         settings = {'PRODUCT_NAME':'$(TARGET_NAME)','SWIFT_VERSION':'5.0','IPHONEOS_DEPLOYMENT_TARGET':'17.0','TARGETED_DEVICE_FAMILY':'1','CODE_SIGN_STYLE':'Automatic','SWIFT_EMIT_LOC_STRINGS':'YES','SWIFT_OPTIMIZATION_LEVEL':'-Onone' if config == 'Debug' else '-O','ENABLE_TESTABILITY':'YES' if config == 'Debug' else 'NO'}
         if config == 'Debug': settings['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = '$(inherited) DEBUG'
         if name == 'sitescope':
-            settings.update(INFOPLIST_FILE='sitescope/Resources/Info.plist',PRODUCT_BUNDLE_IDENTIFIER=app_bundle,ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME='AccentColor')
-            if team: settings['DEVELOPMENT_TEAM'] = team.group(1)
+            settings.update(INFOPLIST_FILE='sitescope/Resources/Info.plist',ASSETCATALOG_COMPILER_APPICON_NAME='AppIcon',ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME='AccentColor')
         else:
             settings.update(GENERATE_INFOPLIST_FILE='YES',PRODUCT_BUNDLE_IDENTIFIER='com.example.'+name)
             if name == 'sitescopeTests': settings.update(TEST_HOST='$(BUILT_PRODUCTS_DIR)/sitescope.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/sitescope',BUNDLE_LOADER='$(TEST_HOST)')
