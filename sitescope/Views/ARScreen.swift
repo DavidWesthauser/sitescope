@@ -3,10 +3,7 @@ import RealityKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-enum ARMode: String, Identifiable {
-    case mapping, editing, walkthrough
-    var id: String { rawValue }
-}
+enum ARMode { case mapping, editing, walkthrough }
 /// Hosts the ARView owned by ARViewModel, so the AR session is not recreated when SwiftUI re-renders.
 struct CameraView: UIViewRepresentable {
     let controller: ARViewModel
@@ -40,7 +37,7 @@ struct CameraAimPreference: PreferenceKey {
 struct ARScreen: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.scenePhase) var phase
-    @State var ar: ARViewModel
+    @Bindable var ar: ARViewModel
     let manager: Bool
     let startSession: Bool
     var room: Room { ar.room }
@@ -61,7 +58,7 @@ struct ARScreen: View {
     init(viewModel: ARViewModel, manager: Bool, startSession: Bool = true) {
         self.manager = manager
         self.startSession = startSession
-        _ar = State(initialValue: viewModel)
+        ar = viewModel
     }
     var statusTitle: String {
         if !ar.trackingNormal && ar.ready { return ar.trackingIssue.title }

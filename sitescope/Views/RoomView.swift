@@ -11,7 +11,9 @@ struct RoomView: View {
     @Environment(AppViewModel.self) var appModel
     @Environment(\.dismiss) private var dismiss
     let roomID: UUID
-    @State private var arMode: ARMode?
+    /// The open AR screen's view model. Made once, when AR is opened: it owns the camera view, and making it inside
+    /// the cover's closure would create another camera view every time this screen is redrawn (the scan flickered).
+    @State private var openAR: ARViewModel?
     /// The 3D view opens full screen: turning the model starts at the screen edge, where a pushed screen would
     /// go back instead.
     @State private var showing3D = false
@@ -114,8 +116,8 @@ struct RoomView: View {
             }
             .environment(appModel)
         }
-        .fullScreenCover(item: $arMode) { mode in
-            ARScreen(viewModel: appModel.arViewModel(for: room, mode: mode), manager: level.canContribute)
+        .fullScreenCover(item: $openAR) { ar in
+            ARScreen(viewModel: ar, manager: level.canContribute)
         }
     }
 
@@ -158,17 +160,23 @@ struct RoomView: View {
                     .foregroundStyle(.secondary)
             } else if room.map_path == nil {
                 if editable {
-                    Button("Scan Room", systemImage: "camera.viewfinder") { arMode = .mapping }
-                        .accessibilityIdentifier("room.scan")
+                    Button("Scan Room", systemImage: "camera.viewfinder") {
+                        openAR = appModel.arViewModel(for: room, mode: .mapping)
+                    }
+                    .accessibilityIdentifier("room.scan")
                 } else {
                     Label("Not scanned yet", systemImage: "viewfinder").foregroundStyle(.secondary)
                 }
             } else {
-                Button("View in AR", systemImage: "arkit") { arMode = .walkthrough }
-                    .accessibilityIdentifier("room.view")
+                Button("View in AR", systemImage: "arkit") {
+                    openAR = appModel.arViewModel(for: room, mode: .walkthrough)
+                }
+                .accessibilityIdentifier("room.view")
                 if editable {
-                    Button("Draw in AR", systemImage: "pencil.tip.crop.circle") { arMode = .editing }
-                        .accessibilityIdentifier("room.draw")
+                    Button("Draw in AR", systemImage: "pencil.tip.crop.circle") {
+                        openAR = appModel.arViewModel(for: room, mode: .editing)
+                    }
+                    .accessibilityIdentifier("room.draw")
                 }
             }
             // The 3D model needs no camera, so it also opens on phones without AR and offline.
