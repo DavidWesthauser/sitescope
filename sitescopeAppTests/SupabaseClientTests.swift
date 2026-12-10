@@ -137,6 +137,24 @@ final class RequestLog: @unchecked Sendable {
         XCTAssertEqual(requests.map(\.path), ["/auth/v1/user", "/auth/v1/user"])
         XCTAssertEqual(requests.map(\.auth), ["Bearer tok", "Bearer tok"])
     }
+    /// The server's own sentence is English; the app says it in its language.
+    func testReusingTheOldPasswordIsExplained() async throws {
+        let auth = try authData()
+        let backend = backend { request in
+            request.httpMethod == "PUT"
+                ? (422, Data(#"{"msg":"New password should be different from the old password."}"#.utf8)) : (200, auth)
+        }
+        let appModel = AppViewModel(
+            dataRoot: AppViewModelTests.temporaryFile().deletingLastPathComponent(),
+            server: .init(backend: backend, remote: nil))
+        _ = try await appModel.signIn(email: "fixture@example.test", password: "password", register: false)
+        do {
+            try await appModel.setNewPassword("password")
+            XCTFail("The old password was accepted")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "This is already your password. Choose a different one.")
+        }
+    }
     /// Sync tells a conflict from a refusal by the status, and shows the server's own text.
     func testRefusalCarriesStatusAndReadableText() async throws {
         let remote = try await signedIn { _ in (403, Data(#"{"message":"Access denied"}"#.utf8)) }

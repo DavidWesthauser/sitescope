@@ -213,7 +213,8 @@ struct Configuration {
 struct HTTPFailure: LocalizedError, Equatable {
     let status: Int
     let message: String
-    var errorDescription: String? { message }
+    /// In the user's language for the server texts the String Catalog knows.
+    var errorDescription: String? { message.localized }
 }
 
 enum Vault {

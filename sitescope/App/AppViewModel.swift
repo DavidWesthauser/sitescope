@@ -264,7 +264,13 @@ import SwiftUI
     func setNewPassword(_ password: String) async throws {
         let backend = try requireBackend()
         guard password.count >= 6 else { throw AppError.message("Use at least 6 characters.") }
-        try await backend.updatePassword(password)
+        do {
+            try await backend.updatePassword(password)
+        } catch let failure as HTTPFailure
+            where failure.message.localizedCaseInsensitiveContains("different from the old")
+        {
+            throw AppError.message("This is already your password. Choose a different one.")
+        }
         choosingNewPassword = false
         authNotice = "Your new password is saved."
     }
