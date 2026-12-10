@@ -1536,6 +1536,16 @@
         }
       }
     },
+    "Down to the floor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach unten zum Boden"
+          }
+        }
+      }
+    },
     "Drag again to redraw it, or save" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1819,26 +1829,6 @@
         }
       }
     },
-    "Floor or ceiling" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boden oder Decke"
-          }
-        }
-      }
-    },
-    "Floor/Ceiling" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boden/Decke"
-          }
-        }
-      }
-    },
     "Forgot Password?" : {
       "localizations" : {
         "de" : {
@@ -1866,6 +1856,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bild anhalten"
+          }
+        }
+      }
+    },
+    "From the floor up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom Boden nach oben"
           }
         }
       }
@@ -2987,16 +2987,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Öffnet das Foto"
-          }
-        }
-      }
-    },
-    "Over the whole height" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Über die ganze Höhe"
           }
         }
       }
@@ -4338,17 +4328,6 @@
         }
       }
     },
-    "Stand 1–2 m from a wall and sweep slowly along where it meets the floor, then up to the ceiling and into the corner. A plain wall alone is hard to see; its edges, sockets and pictures make it findable. Found walls turn green." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stell dich 1–2 m vor eine Wand und schwenke langsam an der Kante zum Boden entlang, dann hoch zur Decke und in die Ecke. Eine glatte Wand allein ist schwer zu erkennen; ihre Kanten, Steckdosen und Bilder machen sie auffindbar. Erkannte Wände werden grün."
-          }
-        }
-      }
-    },
     "Starting camera" : {
       "localizations" : {
         "de" : {
@@ -4431,12 +4410,12 @@
         }
       }
     },
-    "Sweep this wall over its height" : {
+    "Sweep this wall up" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Wand über die Höhe schwenken"
+            "value" : "Diese Wand nach oben schwenken"
           }
         }
       }
@@ -4583,6 +4562,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "E-Mail-Adresse oder Passwort ist falsch."
+          }
+        }
+      }
+    },
+    "The floor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Boden"
           }
         }
       }
@@ -5040,6 +5029,16 @@
         }
       }
     },
+    "Tilt the iPhone down at the floor about a metre ahead and sweep slowly left and right until it turns blue. If furniture covers the floor, tap Next Anyway." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neige das iPhone zum Boden, etwa einen Meter vor dir, und schwenke langsam nach links und rechts, bis er blau wird. Verdecken Möbel den Boden, tippe auf „Trotzdem weiter“."
+          }
+        }
+      }
+    },
     "To finish, point at a corner with things in it – furniture, a door frame, a picture. Recognizing the room later starts from views like this." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5221,44 +5220,22 @@
         }
       }
     },
-    "Turn to the orange marker. Only a strip of this wall was seen: sweep slowly over its whole height, from the floor up or from the ceiling down, until it turns green." : {
+    "Turn to the orange marker. Only a strip of this wall was seen: sweep slowly from the floor upwards until it turns green." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dreh dich zur orangen Markierung. Von dieser Wand wurde nur ein Streifen erfasst: schwenke langsam über die ganze Höhe, vom Boden hoch oder von der Decke runter, bis sie grün wird."
+            "value" : "Dreh dich zur orangen Markierung. Von dieser Wand wurde nur ein Streifen erfasst: schwenke langsam vom Boden nach oben, bis sie grün wird."
           }
         }
       }
     },
-    "Turn to the orange marker: there is no wall there yet. Sweep slowly along where it meets the floor, then up to the ceiling and into the corners. Edges, sockets and pictures make a plain wall findable." : {
-      "extractionState" : "manual",
+    "Turn to the orange marker: there is no wall there yet. Sweep slowly along where it meets the floor, then upwards and into the corners. If it is a window or a doorway that can’t be scanned, tap Next Anyway." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dreh dich zur orangen Markierung: dort fehlt noch eine Wand. Schwenke langsam an der Kante zum Boden entlang, dann hoch zur Decke und in die Ecken. Kanten, Steckdosen und Bilder machen eine glatte Wand auffindbar."
-          }
-        }
-      }
-    },
-    "Turn to the orange marker: there is no wall there yet. Sweep slowly over its height, up into the edge with the ceiling – that edge also gives the ceiling height – and into the corners. Edges, sockets and pictures make a plain wall findable." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dreh dich zur orangen Markierung: dort fehlt noch eine Wand. Schwenke langsam über ihre Höhe bis in die Kante zur Decke – diese Kante liefert auch die Deckenhöhe – und in die Ecken. Kanten, Steckdosen und Bilder machen eine glatte Wand auffindbar."
-          }
-        }
-      }
-    },
-    "Turn to the orange marker: there is no wall there yet. Sweep slowly over its height, up into the edge with the ceiling – that edge also gives the ceiling height – and into the corners. If it is a window or a doorway that can’t be scanned, tap Next Anyway." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dreh dich zur orangen Markierung: dort fehlt noch eine Wand. Schwenke langsam über ihre Höhe bis in die Kante zur Decke – diese Kante liefert auch die Deckenhöhe – und in die Ecken. Ist dort ein Fenster oder eine Tür, die sich nicht scannen lässt, tippe auf „Trotzdem weiter“."
+            "value" : "Dreh dich zur orangen Markierung: dort fehlt noch eine Wand. Schwenke langsam an der Kante zum Boden entlang, dann nach oben und in die Ecken. Ist dort ein Fenster oder eine Tür, die sich nicht scannen lässt, tippe auf „Trotzdem weiter“."
           }
         }
       }
@@ -5657,16 +5634,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Was soll in diesem Raum passieren?"
-          }
-        }
-      }
-    },
-    "Where the floor is free, tilt down and sweep slowly left and right until it turns blue. If a bed or furniture is in the way, point up at the ceiling until it turns purple. One of them is enough." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wo der Boden frei ist, neige das iPhone nach unten und schwenke langsam nach links und rechts, bis er blau wird. Steht ein Bett oder Möbel im Weg, richte es auf die Decke, bis sie lila wird. Eins von beiden reicht."
           }
         }
       }

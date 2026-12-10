@@ -7,8 +7,8 @@ public struct SurfacePatch: Codable, Equatable, Identifiable, Sendable {
     public var pose: Pose
     public var vertices: [Point3]
     public var vertical: Bool
-    /// A horizontal surface overhead (ARKit's ceiling classification, or well above eye height). Nil in scans saved
-    /// before this was recorded, which reads as "not a ceiling".
+    /// A horizontal surface overhead. Scans no longer capture ceilings; older ones may hold some, and this keeps them
+    /// from being taken for a floor.
     public var ceiling: Bool?
     public init(id: UUID, pose: Pose, vertices: [Point3], vertical: Bool, ceiling: Bool = false) {
         self.id = id
@@ -37,17 +37,11 @@ public struct ScanChecklist: Equatable, Sendable {
     /// A wall closes its sectors once seen this high (swept from low to high) and wide (m).
     public static let wallHeight: Float = 1.2
     public static let wallWidth: Float = 0.4
-    /// Floor (at floor height) or ceiling that must be seen (m²). Either one is enough: a bed can hide the floor.
+    /// Floor at floor height that must be seen (m²).
     public static let floorArea: Float = 2
 
     /// How much of the floor is captured, 0 to 1.
     public var floorProgress: Double = 0
-    /// How much of the ceiling is captured, 0 to 1.
-    public var ceilingProgress: Double = 0
-    /// Swept walls end at the same height: the wall-ceiling edge was seen, which fixes the ceiling.
-    public var ceilingFromWalls = false
-    /// Floor or ceiling, whichever is further; the edge where walls meet the ceiling counts as a full ceiling.
-    public var levelProgress: Double { ceilingFromWalls ? 1 : max(floorProgress, ceilingProgress) }
     /// Share of the twelve sectors closed by walls, 0 to 1.
     public var wallCoverage: Double = 0
     /// Where to look next for the walls: a wall seen but not swept high enough, else the middle of the largest
@@ -60,8 +54,8 @@ public struct ScanChecklist: Equatable, Sendable {
         public var point: SIMD3<Float>
     }
 
-    /// The floor or the ceiling is captured: the room's height reference.
-    public var floor: Bool { levelProgress >= 1 }
+    /// The floor is captured: the room's height reference.
+    public var floor: Bool { floorProgress >= 1 }
     public var wallsComplete: Bool { wallCoverage >= Self.requiredWallCoverage }
     public var complete: Bool { floor && wallsComplete }
 
@@ -69,8 +63,6 @@ public struct ScanChecklist: Equatable, Sendable {
     /// `center` is where the scan started (x, y, z); the sectors are counted around it.
     public init(surfaces: [SurfacePatch], center: SIMD3<Float>) {
         floorProgress = min(1, Double(RoomShell.floorArea(surfaces) / Self.floorArea))
-        ceilingProgress = min(1, Double(RoomShell.ceilingArea(surfaces) / Self.floorArea))
-        ceilingFromWalls = RoomShell.edgeHeight(surfaces, top: true) != nil
         let segments = RoomShell.wallSegments(surfaces)
         let plan = SIMD2(center.x, center.z)
         var closed = Array(repeating: false, count: Self.sectors)
@@ -111,11 +103,11 @@ public struct ScanChecklist: Equatable, Sendable {
     }
 }
 
-/// The steps of a scan, gone through by the user in this order: floor or ceiling, the walls, a few spots, every
+/// The steps of a scan, gone through by the user in this order: the floor, the walls, a few spots, every
 /// direction, then connecting the views. The user moves on with Next, also before a step's check is met (a window
 /// can't be scanned); the checks only advise.
 public enum ScanStage: Int, CaseIterable, Comparable, Sendable {
-    case level, walls, spots, views, connect
+    case floor, walls, spots, views, connect
     public var next: ScanStage? { ScanStage(rawValue: rawValue + 1) }
     public var previous: ScanStage? { ScanStage(rawValue: rawValue - 1) }
     public static func < (a: ScanStage, b: ScanStage) -> Bool { a.rawValue < b.rawValue }
@@ -159,7 +151,7 @@ public struct ScanProgress: Equatable, Sendable {
     /// Whether a stage's check is met.
     public func isDone(_ stage: ScanStage) -> Bool {
         switch stage {
-        case .level: return checklist.floor
+        case .floor: return checklist.floor
         case .walls: return checklist.wallsComplete
         case .spots: return coverage.positions.count >= 3
         case .views: return coverage.headings.count >= 4
@@ -169,7 +161,7 @@ public struct ScanProgress: Equatable, Sendable {
     /// How far a stage is, 0 to 1.
     public func progress(of stage: ScanStage) -> Double {
         switch stage {
-        case .level: return checklist.levelProgress
+        case .floor: return checklist.floorProgress
         case .walls: return min(1, checklist.wallCoverage / ScanChecklist.requiredWallCoverage)
         case .spots: return min(1, Double(coverage.positions.count) / 3)
         case .views:

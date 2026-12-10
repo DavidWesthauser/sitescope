@@ -296,12 +296,11 @@ extension SpatialTests {
                     at: Double(i) + offset)
             }
         }
-        // Strict: walls all around, floor or ceiling, and ARKit's full mapping state, not just any surface.
+        // Strict: walls all around, the floor, and ARKit's full mapping state, not just any surface.
         XCTAssertFalse(progress.canFinish)
         progress.checklist.wallCoverage = 0.5
         progress.checklist.wallCoverage = 0.75
-        // The ceiling is enough when the floor is hidden.
-        progress.checklist.ceilingProgress = 1
+        progress.checklist.floorProgress = 1
         progress.mapComplete = true
         // Few feature points (a plain wall) never block scanning surfaces; they are asked for only at the end.
         progress.featureCount = 3

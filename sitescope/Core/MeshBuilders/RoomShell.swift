@@ -28,8 +28,9 @@ public enum RoomShell {
     /// The cleaned surfaces, or the input unchanged when no floor was found (nothing to stand the walls on).
     public static func clean(_ surfaces: [SurfacePatch]) -> [SurfacePatch] {
         let horizontal = surfaces.filter { !$0.vertical && !$0.isCeiling }
-        // The ceiling: a scanned ceiling surface, else where swept walls end together (the wall-ceiling edge).
-        let measuredCeiling = ceilingHeight(surfaces) ?? edgeHeight(surfaces, top: true)
+        // How high the walls go: a ceiling surface (older scans), else where swept walls end together.
+        let scannedCeiling = ceilingHeight(surfaces)
+        let measuredCeiling = scannedCeiling ?? edgeHeight(surfaces, top: true)
         // Without a floor (a bed in the way): where the walls start together, else 2.5 m below the ceiling.
         guard
             let floorY = floorHeight(horizontal) ?? edgeHeight(surfaces, top: false)
@@ -75,8 +76,8 @@ public enum RoomShell {
             if let floor = patch(hull.map { SIMD3($0.x, floorY, $0.y) }, pose: pose, vertical: false) {
                 result.insert(floor, at: 0)
             }
-            // The ceiling over the same outline, when its height is known.
-            if measuredCeiling != nil {
+            // The ceiling over the same outline, only where an older scan captured one.
+            if scannedCeiling != nil {
                 pose.columns.3 = SIMD4(0, ceiling, 0, 1)
                 if var top = patch(hull.map { SIMD3($0.x, ceiling, $0.y) }, pose: pose, vertical: false) {
                     top.ceiling = true
@@ -124,10 +125,6 @@ public enum RoomShell {
     /// The height of the ceiling: the largest ceiling surface's level, nil when none was seen.
     public static func ceilingHeight(_ surfaces: [SurfacePatch]) -> Float? {
         surfaces.filter(\.isCeiling).max { area($0) < area($1) }.map(level(of:))
-    }
-    /// The area of ceiling surfaces, in m².
-    public static func ceilingArea(_ surfaces: [SurfacePatch]) -> Float {
-        surfaces.filter(\.isCeiling).map(area).reduce(0, +)
     }
     /// The area of horizontal surfaces at floor height (within 15 cm of `floorHeight`), in m².
     public static func floorArea(_ surfaces: [SurfacePatch]) -> Float {

@@ -59,7 +59,7 @@ extension ARScreen {
                     Form {
                         Section("Scan progress") {
                             LabeledContent(
-                                "Floor or ceiling", value: (ar.scan.checklist.floor ? "Found" : "Missing").localized)
+                                "Floor", value: (ar.scan.checklist.floor ? "Found" : "Missing").localized)
                             LabeledContent(
                                 "Walls",
                                 value: ar.scan.checklist.wallCoverage.formatted(.percent.precision(.fractionLength(0))))

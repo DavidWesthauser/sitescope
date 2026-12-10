@@ -24,6 +24,11 @@ extension ARViewModel {
                 ceiling = true
             }
         }
+        // A scan captures floor and walls only. Outside a scan, drawing on the ceiling works like on any surface.
+        if ceiling && mode == .mapping {
+            removeSurface(id: plane.identifier)
+            return
+        }
         let patch = SurfacePatch(
             id: plane.identifier, pose: pose, vertices: boundary, vertical: plane.alignment == .vertical,
             ceiling: ceiling)
@@ -147,7 +152,7 @@ extension ARViewModel {
                     root.addChild(model)
                 }
             }
-            // While scanning, captured surfaces are filled (floor blue, ceiling purple, walls green), so gaps stand out.
+            // While scanning, captured surfaces are filled (floor blue, walls green), so gaps stand out.
             if mode == .mapping {
                 fill(patch, boundary: points, in: root)
             } else {
@@ -176,7 +181,7 @@ extension ARViewModel {
         descriptor.primitives = .triangles(both)
         guard let mesh = try? MeshResource.generate(from: [descriptor]) else { return }
         var material = UnlitMaterial(
-            color: patch.vertical ? .systemGreen : patch.isCeiling ? .systemPurple : .systemBlue)
+            color: patch.vertical ? .systemGreen : .systemBlue)
         material.blending = .transparent(opacity: .init(floatLiteral: 0.3))
         if let model = root.findEntity(named: "fill") as? ModelEntity {
             model.model = ModelComponent(mesh: mesh, materials: [material])

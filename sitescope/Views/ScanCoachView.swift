@@ -117,9 +117,9 @@ struct ScanCoachView: View {
             return !ready ? "Starting camera" : LocalizedStringKey(problem.title)
         }
         switch stage {
-        case .level: return "Floor or ceiling"
+        case .floor: return "The floor"
         case .walls:
-            return progress.checklist.target?.kind == .sweepUp ? "Sweep this wall over its height" : "The walls"
+            return progress.checklist.target?.kind == .sweepUp ? "Sweep this wall up" : "The walls"
         case .spots: return "Change your spot · \(min(progress.coverage.positions.count, 3)) of 3"
         case .views: return "Look all around · \(progress.coverage.headings.count) of 4"
         case .connect: return "Connect the room"
@@ -131,16 +131,16 @@ struct ScanCoachView: View {
             return !ready ? "The camera is starting. Hold the iPhone upright." : LocalizedStringKey(problem.instruction)
         }
         switch stage {
-        case .level:
+        case .floor:
             return
-                "Where the floor is free, tilt down and sweep slowly left and right until it turns blue. If a bed or furniture is in the way, point up at the ceiling until it turns purple. One of them is enough."
+                "Tilt the iPhone down at the floor about a metre ahead and sweep slowly left and right until it turns blue. If furniture covers the floor, tap Next Anyway."
         case .walls:
             if progress.isDone(.walls) {
                 return "The walls are found all around. Sweep any wall that isn’t green yet, or tap Next."
             }
             return progress.checklist.target?.kind == .sweepUp
-                ? "Turn to the orange marker. Only a strip of this wall was seen: sweep slowly over its whole height, from the floor up or from the ceiling down, until it turns green."
-                : "Turn to the orange marker: there is no wall there yet. Sweep slowly over its height, up into the edge with the ceiling – that edge also gives the ceiling height – and into the corners. If it is a window or a doorway that can’t be scanned, tap Next Anyway."
+                ? "Turn to the orange marker. Only a strip of this wall was seen: sweep slowly from the floor upwards until it turns green."
+                : "Turn to the orange marker: there is no wall there yet. Sweep slowly along where it meets the floor, then upwards and into the corners. If it is a window or a doorway that can’t be scanned, tap Next Anyway."
         case .spots:
             return "Walk at least half a metre, for example to another corner of the room, and stop there for a moment."
         case .views:
@@ -153,8 +153,8 @@ struct ScanCoachView: View {
     }
 }
 
-/// The big arrow in the middle for the current step: toward a missing wall or direction (with degrees), up and
-/// down for floor or ceiling, a walking figure, or back. A check mark once the step's check is met.
+/// The big arrow in the middle for the current step: toward a missing wall or direction (with degrees), down to
+/// the floor, up the wall, a walking figure, or back. A check mark once the step's check is met.
 private struct ScanGuideArrow: View {
     let stage: ScanStage
     let done: Bool
@@ -199,7 +199,8 @@ private struct ScanGuideArrow: View {
                 .animation(.easeOut(duration: 0.2), value: turn)
         } else {
             switch stage {
-            case .level, .walls: Image(systemName: "arrow.up.and.down.circle.fill").symbolEffect(.pulse)
+            case .floor: Image(systemName: "arrow.down.circle.fill").symbolEffect(.pulse)
+            case .walls: Image(systemName: "arrow.up.circle.fill").symbolEffect(.pulse)
             case .spots: Image(systemName: "figure.walk.circle.fill").symbolEffect(.pulse)
             case .views: Image(systemName: "hand.raised.circle.fill").symbolEffect(.pulse)
             case .connect: Image(systemName: "arrow.uturn.backward.circle.fill").symbolEffect(.pulse)
@@ -216,8 +217,8 @@ private struct ScanGuideArrow: View {
             return turn > 0 ? "Turn left · \(degrees)°" : "Turn right · \(degrees)°"
         }
         switch stage {
-        case .level: return "Floor or ceiling"
-        case .walls: return "Over the whole height"
+        case .floor: return "Down to the floor"
+        case .walls: return "From the floor up"
         case .views: return "Hold still here"
         default: return nil
         }
@@ -239,7 +240,7 @@ private struct ScanStepsBar: View {
 
     private func title(_ stage: ScanStage) -> LocalizedStringKey {
         switch stage {
-        case .level: return "Floor/Ceiling"
+        case .floor: return "Floor"
         case .walls:
             return "Walls \(Int(min(1, progress.checklist.wallCoverage / ScanChecklist.requiredWallCoverage) * 100))%"
         case .spots: return "Spots \(min(progress.coverage.positions.count, 3))/3"
@@ -249,7 +250,7 @@ private struct ScanStepsBar: View {
     }
     private func symbol(_ stage: ScanStage) -> String {
         switch stage {
-        case .level: return "square.split.1x2"
+        case .floor: return "square.bottomthird.inset.filled"
         case .walls: return "rectangle.portrait"
         case .spots: return "figure.walk"
         case .views: return "arrow.triangle.2.circlepath"

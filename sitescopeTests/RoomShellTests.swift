@@ -63,21 +63,21 @@ final class RoomShellTests: XCTestCase {
         XCTAssertEqual(high.filter(\.vertical).first?.worldVertices.map(\.y).max() ?? 0, 3.2, accuracy: 0.001)
     }
 
-    func testTheCeilingStandsInForAHiddenFloor() throws {
+    /// Scans saved while ceilings were still captured: they keep their ceiling, and it is never taken for a floor.
+    func testTheCeilingOfAnOlderScanIsNoFloor() throws {
         var pose = matrix_identity_float4x4
         pose.columns.3 = SIMD4(0, 2.4, 0, 1)
         let ceiling = SurfacePatch(
             id: UUID(), pose: try Pose(pose),
             vertices: [Point3(.zero), Point3(SIMD3(2, 0, 0)), Point3(SIMD3(2, 0, 1)), Point3(SIMD3(0, 0, 1))],
             vertical: false, ceiling: true)
-        XCTAssertTrue(ScanChecklist(surfaces: [ceiling], center: SIMD3(0, 1.5, 0)).floor, "2 m² of ceiling")
-        XCTAssertEqual(ScanChecklist(surfaces: [ceiling], center: .zero).floorProgress, 0, "A ceiling isn't floor")
-        // Cleaned: the wall runs from the estimated floor (2.5 m below) up to the measured ceiling.
-        let cleaned = RoomShell.clean([ceiling, try wall(x0: 0, x1: 2, y0: 1, y1: 2.2)])
+        XCTAssertEqual(ScanChecklist(surfaces: [ceiling], center: .zero).floorProgress, 0)
+        let cleaned = RoomShell.clean([
+            try horizontal(y: 0, w: 2, d: 2), ceiling, try wall(x0: 0, x1: 2, y0: 0, y1: 2.2),
+        ])
+        XCTAssertEqual(cleaned.filter(\.isCeiling).map(RoomShell.level(of:)), [2.4])
         let heights = try XCTUnwrap(cleaned.first(where: \.vertical)).worldVertices.map(\.y)
-        XCTAssertEqual(heights.min() ?? 0, -0.1, accuracy: 0.001)
-        XCTAssertEqual(heights.max() ?? 0, 2.4, accuracy: 0.001)
-        XCTAssertFalse(cleaned.contains { !$0.vertical && $0.isCeiling && RoomShell.level(of: $0) < 2 })
+        XCTAssertEqual(heights.max() ?? 0, 2.4, accuracy: 0.001, "Walls reach it")
     }
 
     func testWithoutAFloorTheScanIsUnchanged() throws {
@@ -177,32 +177,26 @@ final class ScanChecklistTests: XCTestCase {
         XCTAssertEqual(target.point.z, -2, accuracy: 0.01)
     }
 
-    func testWallsEndingTogetherGiveTheCeilingAndFloor() throws {
-        // North and east walls, both seen from 0 to 2 m: their shared top is the wall-ceiling edge.
+    func testWallsEndingTogetherGiveTheRoomItsHeightAndFloor() throws {
+        // North and east walls, both seen from 0 to 2 m: their shared ends are the top and bottom of the room.
         let walls = [try room()[0], try room()[2]]
-        let list = ScanChecklist(surfaces: walls, center: SIMD3(0, 1.4, 0))
-        XCTAssertTrue(list.ceilingFromWalls)
-        XCTAssertTrue(list.floor, "The ceiling edge is the height reference")
+        XCTAssertFalse(ScanChecklist(surfaces: walls, center: SIMD3(0, 1.4, 0)).floor, "Only the floor itself counts")
         XCTAssertEqual(RoomShell.edgeHeight(walls, top: true) ?? 0, 2, accuracy: 0.001)
         // One wall alone isn't trusted.
         XCTAssertNil(RoomShell.edgeHeight([try room()[0]], top: true))
-        // Cleaned: floor from the shared bottoms, a faint ceiling over the outline at 2 m.
         let cleaned = RoomShell.clean(walls)
-        let ceiling = try XCTUnwrap(cleaned.first(where: \.isCeiling))
-        XCTAssertEqual(RoomShell.level(of: ceiling), 2, accuracy: 0.001)
-        XCTAssertTrue(cleaned.contains { !$0.vertical && !$0.isCeiling && abs(RoomShell.level(of: $0)) < 0.001 })
-        let model = RoomGeometry(surfaces: cleaned, drawings: [])
-        XCTAssertFalse(model.ceilings.isEmpty)
+        XCTAssertTrue(cleaned.contains { !$0.vertical && abs(RoomShell.level(of: $0)) < 0.001 }, "A floor")
+        XCTAssertFalse(cleaned.contains(where: \.isCeiling), "And no ceiling")
     }
 
     func testStagesAreCheckedButNeverBlockEachOther() {
         var progress = ScanProgress()
-        XCTAssertEqual(ScanStage.allCases, [.level, .walls, .spots, .views, .connect])
-        XCTAssertEqual(ScanStage.level.next, .walls)
+        XCTAssertEqual(ScanStage.allCases, [.floor, .walls, .spots, .views, .connect])
+        XCTAssertEqual(ScanStage.floor.next, .walls)
         XCTAssertNil(ScanStage.connect.next)
-        XCTAssertFalse(progress.isDone(.level))
-        progress.checklist.ceilingProgress = 1
-        XCTAssertTrue(progress.isDone(.level))
+        XCTAssertFalse(progress.isDone(.floor))
+        progress.checklist.floorProgress = 1
+        XCTAssertTrue(progress.isDone(.floor))
         progress.checklist.wallCoverage = 0.375
         XCTAssertEqual(progress.progress(of: .walls), 0.5, accuracy: 0.001)
         XCTAssertFalse(progress.isDone(.walls))
