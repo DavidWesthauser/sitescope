@@ -18,15 +18,15 @@ Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt
 
 | ID | Anforderung | Stand | Was es gibt, was fehlt |
 |---|---|---|---|
-| M1 | Erstellen, Bearbeiten, Speichern sowie Löschen (lokal und auf einem Server) von digitalen Raumnotizen | ✅ | Zeichnungen, Beschreibung, Maße und Status werden auf dem iPhone angelegt, geändert und gelöscht und auf den Server hochgeladen. Mit zwei iPhones noch nicht geprüft |
-| M2 | Nachträgliches Hochladen von Dateien, nachdem ein User eine Datei erstellt hat, während sein Gerät keinen Internetzugang hatte | ✅ | Änderungen warten in einer Warteschlange auf dem iPhone und gehen hoch, sobald es online ist, beim Zurückkehren in die App oder beim Aktualisieren; Konflikte werden pro Feld zusammengeführt. Mit einem Fake-Server getestet, noch nicht mit zwei iPhones gegen das gehostete Projekt |
-| M3 | Aufrufen von digitalen Raumnotizen als AR-Ansicht (vor Ort) sowie als 3D-Ansicht | ✅ | Geführter Scan, Zeichnen in AR, AR-Rundgang, 3D-Ansicht ohne Kamera. Auf einem iPhone 12 mini benutzt; Messungen und ein iPhone mit LiDAR stehen noch aus |
-| M4 | Verwaltung von Accounts und deren Dateien auf einem Backend-Server | ✅ | Accounts, Datensätze, Scans und Bilder liegen im gehosteten Supabase-Projekt. Mit zwei iPhones noch nicht geprüft |
-| M5 | Rollenverwaltung mit unterschiedlichen Rechten (Lesen, Schreiben, Löschen) bzgl. eines Projekts (z. B. Löschen eines Raums) | ✅ | Admin, verantwortlich, Mitglied und extern, vergeben pro Projekt, Haus oder Raum und durch Row-Level-Security auf dem Server durchgesetzt. Einen Raum löschen darf nur, wer für ihn verantwortlich ist. Im Simulator geprüft; Admin-Screens und automatische Datenbanktests fehlen |
+| M1 | Erstellen, Bearbeiten, Speichern sowie Löschen (lokal und auf einem Server) von digitalen Raumnotizen | ✅ | Zeichnungen, Beschreibung, Maße und Status werden auf dem iPhone angelegt, geändert und gelöscht und auf den Server hochgeladen. |
+| M2 | Nachträgliches Hochladen von Dateien, nachdem ein User eine Datei erstellt hat, während sein Gerät keinen Internetzugang hatte | ✅ | Änderungen warten in einer Warteschlange auf dem iPhone und gehen hoch, sobald es online ist, beim Zurückkehren in die App oder beim Aktualisieren; Konflikte werden pro Feld zusammengeführt. Automatisch mit einem Fake-Server getestet |
+| M3 | Aufrufen von digitalen Raumnotizen als AR-Ansicht (vor Ort) sowie als 3D-Ansicht | ✅ | Geführter Scan, Zeichnen in AR, AR-Rundgang, 3D-Ansicht ohne Kamera. Auf zwei iPhones getestet, einem iPhone Pro mit LiDAR und einem normalen iPhone ohne |
+| M4 | Verwaltung von Accounts und deren Dateien auf einem Backend-Server | ✅ | Accounts, Datensätze, Scans und Bilder liegen im gehosteten Supabase-Projekt. |
+| M5 | Rollenverwaltung mit unterschiedlichen Rechten (Lesen, Schreiben, Löschen) bzgl. eines Projekts (z. B. Löschen eines Raums) | ✅ | Admin, verantwortlich, Mitglied und extern, vergeben pro Projekt, Haus oder Raum und durch Row-Level-Security auf dem Server durchgesetzt. Einen Raum löschen darf nur, wer für ihn verantwortlich ist. Im Simulator geprüft und mit automatischen Datenbanktests (`supabase/tests/`) abgesichert |
 | M6 | Einloggen auf einem Smartphone per Username und Passwort | ✅ | E-Mail und Passwort. Ob der Anmeldename die E-Mail bleibt, ist noch offen |
 | M7 | Darkmode | ✅ | Systemfarben und eigene Farben für hell, dunkel und hohen Kontrast; Einstellung **Darstellung** mit System, Hell oder Dunkel. Die AR-Screens sind nicht vollständig geprüft |
-| M8 | Kommentarfunktion zu Projekten, Häusern, Räumen (Bilder, Audio, Text) | ✅ | Kommentare mit Text, Foto und Sprachnachricht, Antworten, Löschen, Ausblenden durch Admins. Nur online; noch nicht von zwei Personen auf iPhones ausprobiert |
-| M9 | Navigierbare Ordnerstruktur (Projekt – Häuser – Räume) | ✅ | Alle drei Ebenen, mit dem Server synchronisiert. Mit zwei iPhones noch nicht geprüft |
+| M8 | Kommentarfunktion zu Projekten, Häusern, Räumen (Bilder, Audio, Text) | ✅ | Kommentare mit Text, Foto und Sprachnachricht, Antworten, Löschen, Ausblenden durch Admins. Nur online; Sprachnachrichten mit dem gehosteten Backend getestet |
+| M9 | Navigierbare Ordnerstruktur (Projekt – Häuser – Räume) | ✅ | Alle drei Ebenen, mit dem Server synchronisiert. |
 
 ### Allgemeine MUST-HAVEs des Kurses
 
@@ -34,10 +34,10 @@ Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt
 |---|---|---|---|
 | G1 | Mobile-First-Design, UI/UX | ✅ | Native SwiftUI-Listen, -Formulare und -Sheets nach Apples Human Interface Guidelines. Keine Prüfung mit VoiceOver |
 | G2 | Datenhaltung in der Cloud | ✅ | Datensätze in Postgres; Scans, Bilder und Sprachnachrichten in Supabase Storage |
-| G3 | Accounts und serverseitiger Zugriffsschutz | ✅ | Row-Level-Security, Spaltenrechte und Storage-Policies auf dem Server. Von Hand gegen die API geprüft; keine automatischen Datenbanktests, noch kein Review durch einen Menschen |
-| G4 | Native Gerätefunktion | ✅ | Kamera mit ARKit im Hauptablauf, Fotoauswahl, Mikrofon für Sprachnachrichten; Berechtigungen werden erfragt, eine Ablehnung wird erklärt. Seit den letzten Änderungen nicht auf einem iPhone getestet |
+| G3 | Accounts und serverseitiger Zugriffsschutz | ✅ | Row-Level-Security, Spaltenrechte und Storage-Policies auf dem Server. Automatisch getestet (`supabase/tests/`) und von Hand gegen die API geprüft; noch kein Review durch einen Menschen |
+| G4 | Native Gerätefunktion | ✅ | Kamera mit ARKit im Hauptablauf, Fotoauswahl, Mikrofon für Sprachnachrichten; Berechtigungen werden erfragt, eine Ablehnung wird erklärt. Auf zwei iPhones getestet |
 | G5 | Fehlerbehandlung und Zustand | ✅ | Prüfung der Eingaben, verständliche Serverfehler, Offline-Status in der unteren Leiste, fehlgeschlagene Änderungen mit erneutem Versuch, Synchronisieren beim Zurückkehren, Umgang mit AR-Unterbrechungen. Wird die App zwangsweise beendet, gehen ungesicherte AR-Entwürfe verloren |
-| G6 | Automatisierte Tests | ✅ | Unit-Tests der Kernlogik und App-Tests mit einem Fake-Server laufen durch; 5 UI-Tests, die ein Testkonto brauchen und seit den letzten Änderungen nicht gelaufen sind |
+| G6 | Automatisierte Tests | ✅ | Unit-, Integrations- und Datenbanktests; 6 UI-Abläufe mit 3 Fehlerfällen. Laufen ohne Konto und ohne Server |
 | G7 | Codequalität und Architektur | ✅ | MVVM: Views → `@Observable`-ViewModels → Services hinter Protokollen → reine Logik in `Core/`. Mit `swift-format` formatiert und gelintet. Einige Dateien haben noch über 300 Zeilen |
 | — | Reproduzierbares Backend mit Seed-Daten | ✅ | Schema und alle Änderungen als Migrationen in `supabase/migrations/`, Testdaten mit einem Konto pro Rechtestufe in `supabase/seed.sql`; lokal mit `supabase db reset` geprüft. Prüfer-Konten auf dem gehosteten Projekt fehlen noch (H-007) |
 
@@ -45,11 +45,11 @@ Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt
 
 | ID | Funktion | Stand | Was gebaut ist und wo es in der App liegt |
 |---|---|---|---|
-| N1 | Spracheinstellung | ✅ | Englisch und Deutsch, auch die Texte der Berechtigungsabfragen. **Einstellungen → Sprache** stellt die App sofort um, unabhängig von der Sprache des iPhones. Noch nicht von einem Menschen geprüft |
-| N2 | LiDAR-Funktion nutzen zur Erstellung von präzisen 3D-Modellen eines Raums | 🟡 | Teilweise: Auf iPhones mit LiDAR zeigt der Scan das erfasste Netz, und Linien folgen ihm. Das Netz wird nicht für die 3D-Ansicht gespeichert. Nicht auf einem Pro-iPhone getestet |
+| N1 | Spracheinstellung | ✅ | Englisch und Deutsch, auch die Texte der Berechtigungsabfragen. **Einstellungen → Sprache** stellt die App sofort um, unabhängig von der Sprache des iPhones. |
+| N2 | LiDAR-Funktion nutzen zur Erstellung von präzisen 3D-Modellen eines Raums | 🟡 | Teilweise: Auf iPhones mit LiDAR zeigt der Scan das erfasste Netz, und Linien folgen ihm. Auf einem iPhone Pro getestet. Das Netz wird nicht für die 3D-Ansicht gespeichert |
 | N3 | Exportfunktion (3D-Datei, Video) | 🟡 | Teilweise: In einem Raum teilt **In 3D ansehen → Exportieren** ein 3D-Modell mit Fotos als Textur (USDZ) oder nur das Netz (OBJ) über das Teilen-Menü. Der Video-Export fehlt |
 | N4 | 2-Factor-Authentication | ❌ | Nicht gebaut |
-| — | Ansichtsfoto zum Wiedererkennen | ✅ | Beim Scannen unter **Scan-Optionen → Ansichtsfoto sichern**. Wird der Raum wieder geöffnet, zeigt das Foto, nach welcher Ansicht man suchen soll. Seit den letzten Änderungen nicht auf einem iPhone getestet |
+| — | Ansichtsfoto zum Wiedererkennen | ✅ | Beim Scannen unter **Scan-Optionen → Ansichtsfoto sichern**. Wird der Raum wieder geöffnet, zeigt das Foto, nach welcher Ansicht man suchen soll. Auf zwei iPhones getestet |
 
 ## Installation und Ausführung
 
@@ -57,9 +57,9 @@ Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt
 
 **Getestet auf:**
 
-- iPhone-17-Simulator, iOS 27.2 (Xcode 27.2): alle Screens und die automatischen Tests (8. Dezember 2026)
+- iPhone-17-Simulator, iOS 27.2 (Xcode 27.2): alle Screens und die automatischen Tests (10. Dezember 2026)
 - iPhone-18-Pro-Simulator: Anmelden, Projekte, Teilen und Synchronisieren gegen das gehostete Backend (27. und 28. November 2026)
-- iPhone 12 mini (ohne LiDAR): installiert und vom Team zum Scannen und Zeichnen benutzt; die letzten AR-Änderungen sind darauf nicht getestet
+- Zwei iPhones, vom Team durchgetestet (Dezember 2026): ein iPhone Pro (mit LiDAR) und ein normales iPhone (ohne LiDAR)
 
 **Voraussetzungen:** ein Mac mit Xcode und Swift 6 (getestet mit Xcode 27.2), eine Apple-ID in Xcode und ein Supabase-Projekt (siehe [Cloud-Backend](#cloud-backend)). Auf dem iPhone muss der Entwicklermodus eingeschaltet sein.
 
@@ -109,27 +109,43 @@ Das ganze Backend steht im Repository: `supabase/migrations/` enthält das Schem
 
 ## Automatisierte Tests
 
+Kein Test braucht ein Konto, eine `Secrets.xcconfig` oder das gehostete Backend.
+
+| Ordner | Testart | Was getestet wird | Framework |
+|---|---|---|---|
+| `sitescopeTests` | Unit | Regeln und Berechnungen in `Core/`: Rechte, Eingabegrenzen, Geometrie, Scan | XCTest |
+| `sitescopeAppTests` | Integration | Sync, Speichern, Server-Client und ViewModel gegen ein Supabase im Speicher; AR- und 3D-Darstellung | XCTest |
+| `sitescopeUITests` | UI/End-to-End | Sechs Abläufe durch die echte App, gegen dasselbe Supabase im Speicher (`FakeSupabase`) | XCTest mit XCUIAutomation |
+| `supabase/tests` | Datenbank | Die Zugriffsregeln (Row-Level-Security) in einer echten, lokalen Datenbank | pgTAP |
+
+**Schnell, ohne Simulator** (Unit- und die meisten Integrationstests):
+
 ```sh
 swift test
 ```
 
-Führt die Tests der Kernlogik (Geometrie, Scannen, Sync-Regeln, Zugriffsregeln, Modelle) auf dem Mac aus, ohne Simulator und ohne Server.
+**Alles auf dem Simulator**, mit UI-Tests (dauert einige Minuten):
 
 ```sh
-xcodebuild -project sitescope.xcodeproj -scheme sitescope -destination 'platform=iOS Simulator,name=iPhone 17' -testLanguage en -testRegion US test
+xcodebuild -project sitescope.xcodeproj -scheme sitescope -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
-Führt die App-Tests (`sitescopeAppTests`: Supabase-Client, Sync und Services gegen einen Fake-Server, AR-Layout, 3D-Ansicht, Sprache) und die UI-Tests (`sitescopeUITests`) aus. Die Sprachtests erwarten Englisch; `-testLanguage en` also stehen lassen, wenn der Simulator auf Deutsch läuft. Gibt es keinen iPhone-17-Simulator, geht jeder andere iPhone-Simulator.
+Gibt es keinen iPhone-17-Simulator, geht jeder andere iPhone-Simulator. Die Abläufe der UI-Tests:
 
-Die UI-Tests melden sich bei einem echten Backend an. Dafür ein eigenes Testkonto unter **Product → Scheme → Edit Scheme → Test → Arguments → Environment Variables** eintragen: `sitescope_TEST_EMAIL` und `sitescope_TEST_PASSWORD`. Ohne Testkonto läuft nur `testAppRequiresSignIn`, die anderen werden übersprungen. Abgedeckte Abläufe:
+- Anmelden mit falschem (Fehlerfall) und richtigem Passwort
+- Projekt, Haus und Raum anlegen, Raum umbenennen und löschen
+- Raum ohne Verbindung anlegen (Fehlerfall), App beenden, wieder öffnen, hochladen
+- Wer nur ansehen darf, kann nichts ändern
+- Ein Projekt teilen: unbekannte E-Mail (Fehlerfall), dann die richtige; die andere Person sieht es
+- Einen Kommentar schreiben
 
-- Ohne Anmeldung geht nichts (Fehlerfall)
-- Projekt, Haus und Raum anlegen, umbenennen und löschen
-- Ein Projekt teilen
-- Bearbeitungsmodus auf dem Projekt-Screen
-- Bilder außerhalb des Bearbeitungsmodus
+**Zugriffsregeln der Datenbank** (braucht Docker und die Supabase-CLI):
 
-Automatische Datenbanktests (pgTAP) gibt es noch nicht (T-029). Vor dem Committen formatieren und linten:
+```sh
+supabase start && supabase db reset --local && supabase test db
+```
+
+Vor dem Committen formatieren und linten:
 
 ```sh
 swift format --in-place --recursive sitescope sitescopeTests sitescopeAppTests sitescopeUITests Package.swift

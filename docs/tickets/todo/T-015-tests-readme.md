@@ -9,7 +9,7 @@ A grader can set up, test and use the app from a clean clone. Features bring the
 
 ## Tasks
 
-- [ ] UI tests run without a hosted account: a mock backend (`-uiTestMockBackend`) or the local Supabase with seed accounts; no skipped tests. Today the hierarchy test skips without `sitescope_TEST_EMAIL`/`PASSWORD`.
+- [x] UI tests run without a hosted account: a mock backend (`-uiTestMockBackend`) or the local Supabase with seed accounts; no skipped tests. Done 2026-12-10: `FakeSupabase` (`-fakeServer`).
 - [ ] UI flows: sign in, wrong password, project → house → room with relaunch (`testCreateProjectHouseRoomRenameAndDelete`), room description and status with relaunch, comment, offline room change that syncs.
 - [ ] Run `sitescopeAppTests` (`SyncTests`, `BackendTests`, `StoreTests`, `ARLayoutTests`) and the UI tests on the simulator; none ran after T-008.
 - [ ] README: install, tests, user guide, NICE-TO-HAVE list, limitations, AI tools; every command tried.

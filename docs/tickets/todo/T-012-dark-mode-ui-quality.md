@@ -27,4 +27,4 @@ Every screen is readable in both modes, accessible, and shows clear loading, emp
 ## Acceptance criteria
 
 - [ ] Layout tests in dark mode and large text; accessibility audit in the simulator is clean.
-- [ ] UI tests: appearance survives relaunch (the old test was removed with on-device mode), an error state, unsupported AR screen. Done: edit mode (`EditModeWalkthroughTests`), images outside edit mode (`ImageVisibilityTests`).
+- [ ] UI tests: appearance survives relaunch (the old test was removed with on-device mode), an error state, unsupported AR screen. Edit mode is covered by `UserFlowTests`.
