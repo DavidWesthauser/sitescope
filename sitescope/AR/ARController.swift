@@ -14,7 +14,10 @@ struct FrozenDrawingFrame {
 
 /// All session callbacks are delivered on the main queue. Views never invent spatial positions.
 @MainActor final class ARController: NSObject, ObservableObject, @preconcurrency ARSessionDelegate {
-    @Published var localization = Localization()
+    /// Feature points also show while searching for the room, so a change of state updates the scan visuals.
+    @Published var localization = Localization() {
+        didSet { if oldValue.state != localization.state { applySceneOptions() } }
+    }
     @Published var guidance = "Preparing camera…"
     @Published var trackingNormal = false
     @Published private(set) var trackingIssue: TrackingIssue = .initializing
@@ -26,6 +29,12 @@ struct FrozenDrawingFrame {
     @Published var lineDraft = FreehandDraft()
     @Published var draftImage: UIImage?
     @Published var imageWidth: Float = 0.4 { didSet { renderDraft() } }
+    /// Quarter turns of the photo being placed, counter-clockwise on its surface; saved as part of its pose.
+    @Published var imageQuarterTurns = 0 { didSet { renderDraft() } }
+    /// The draft photo's turn about its surface normal (the plane's z axis).
+    var imageRotation: simd_float4x4 {
+        simd_float4x4(simd_quatf(angle: Float(imageQuarterTurns % 4) * .pi / 2, axis: SIMD3(0, 0, 1)))
+    }
     var imageData: Data?
     var draftImageTexture: TextureResource?
     var imageTextures: [String: TextureResource] = [:]
@@ -51,15 +60,31 @@ struct FrozenDrawingFrame {
     /// Session is configured by hand in `reset`/`resume`, so each run explicitly chooses fresh or saved-map tracking.
     let view = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
     var room: Room
-    @Published var mode: ARMode
+    /// Feature points and the mesh are scan visuals, so they change with the mode.
+    @Published var mode: ARMode { didSet { applySceneOptions() } }
     /// True after Finish turns a fresh scan into drawing: alignment comes from this scan, not from recognizing a saved one.
     @Published var scannedThisSession = false
     @Published var scan = ScanProgress()
     @Published var surfaceTarget = "Find a surface"
     var targetedSurface: UUID? { didSet { if oldValue != targetedSurface { refreshSurfaceColors() } } }
     @Published var tool: AnnotationKind = .line { didSet { renderDraft() } }
+    /// The shape the area tool draws; changing it reshapes the drawn one.
+    @Published var shape: DrawingShape = .rectangle { didSet { reshape() } }
+    /// The drag of the shape being drawn, on the drawing plane (plane-local x, y); `shapeDragging` while a finger
+    /// is down, so a tap places a small shape instead.
+    var shapeDrag: (start: SIMD2<Float>, end: SIMD2<Float>)?
+    var shapeDragging = false
     @Published var showSurfaceGuides = true { didSet { refreshSurfaceVisuals() } }
     var detectedSurfaces: [UUID: SurfacePatch] = [:]
+    /// The scan step the user is on; they move on themselves (`ScanStage`).
+    @Published var scanStage: ScanStage = .level { didSet { renderScanGuides() } }
+    /// Floor and walls found so far, recomputed about once a second from all detected surfaces.
+    var checklist = ScanChecklist()
+    var lastChecklistUpdate: TimeInterval = 0
+    /// Where the scan started (camera position at the first normal tracking), the centre of the direction markers.
+    var scanOrigin: SIMD3<Float>?
+    var scanGuides: AnchorEntity?
+    var scanGuideKey: [Int]?
     var surfaceEntities: [UUID: AnchorEntity] = [:]
     var surfaceStability: [UUID: SurfaceStability] = [:]
     var placementStability: [UUID: SurfaceStability] = [:]
@@ -117,9 +142,9 @@ struct FrozenDrawingFrame {
         view.addGestureRecognizer(tap)
         tapRecognizer = tap
         view.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragged(_:))))
+        applySceneOptions()
         #if DEBUG
-            applyDebugSettings()
-            debugObserver = ARDebugSettings.shared.changed.sink { [weak self] in self?.applyDebugSettings() }
+            debugObserver = ARDebugSettings.shared.changed.sink { [weak self] in self?.applySceneOptions() }
         #endif
         memoryObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
@@ -198,11 +223,7 @@ struct FrozenDrawingFrame {
         config.initialWorldMap = map
         // No depth stream or environment probes: nothing reads them, and both cost GPU time every frame.
         config.environmentTexturing = .none
-        #if DEBUG
-            if ARDebugSettings.shared.sceneMesh && ARDebugSettings.shared.meshSupported {
-                config.sceneReconstruction = .mesh
-            }
-        #endif
+        if ARScenePreferences.lidarMesh { config.sceneReconstruction = .mesh }
         return config
     }
     /// Starts a session from scratch: tracking and anchors are dropped so the new origin is never mixed with the old one.
@@ -222,6 +243,11 @@ struct FrozenDrawingFrame {
         clearSurfaces()
         scan = ScanProgress()
         coverage = ScanCoverage()
+        checklist = ScanChecklist()
+        scanStage = .level
+        lastChecklistUpdate = 0
+        scanOrigin = nil
+        removeScanGuides()
         lastProgressUpdate = 0
         lastMiniatureUpdate = 0
         renderingReduced = false
@@ -233,6 +259,7 @@ struct FrozenDrawingFrame {
         running = true
         interrupted = false
         view.session.run(config, options: [.resetTracking, .removeExistingAnchors])
+        applySceneOptions()
     }
     /// The sentinel anchor marks this room's origin; a saved map is only accepted if it still contains it.
     func startMapping() {
@@ -351,7 +378,26 @@ struct FrozenDrawingFrame {
             // Only threshold crossings matter to the UI. Quantizing keeps `scan` equal between ticks so SwiftUI stays idle.
             let stable = normal ? Double(frame.timestamp - (normalSince ?? frame.timestamp)) : 0
             progress.stableSeconds = min(2, (stable * 2).rounded(.down) / 2)
-            progress.featureCount = min(frame.rawFeaturePoints?.points.count ?? 0, ScanProgress.minimumFeatureCount)
+            let features = frame.rawFeaturePoints?.points.count ?? 0
+            progress.featureCount = min(features, ScanProgress.minimumFeatureCount)
+            progress.detailLevel = ScanProgress.detailLevel(featureCount: features)
+            progress.mapComplete = frame.worldMappingStatus == .mapped
+            let cameraPosition = frame.camera.transform.columns.3.xyz
+            if mode == .mapping, normal, scanOrigin == nil { scanOrigin = cameraPosition }
+            if mode == .mapping && frame.timestamp - lastChecklistUpdate >= 1 {
+                checklist = ScanChecklist(
+                    surfaces: Array(detectedSurfaces.values), center: scanOrigin ?? cameraPosition)
+                lastChecklistUpdate = frame.timestamp
+            }
+            progress.checklist = checklist
+            if let target = checklist.target {
+                // Rounded to 5° so the arrow doesn't republish the screen for every small wobble.
+                let want = atan2(target.point.x - cameraPosition.x, target.point.z - cameraPosition.z)
+                let have = atan2(-frame.camera.transform.columns.2.x, -frame.camera.transform.columns.2.z)
+                var turn = (want - have).truncatingRemainder(dividingBy: 2 * .pi)
+                if turn > .pi { turn -= 2 * .pi } else if turn < -.pi { turn += 2 * .pi }
+                progress.targetTurn = (turn / (.pi / 36)).rounded() * (.pi / 36)
+            }
             let visible = ScanRenderingBudget.visiblePatches(
                 Array(detectedSurfaces.values), camera: frame.camera.transform.columns.3.xyz,
                 maximum: renderingReduced ? 12 : 24)
@@ -377,6 +423,7 @@ struct FrozenDrawingFrame {
                 ? scan.cameraYaw : yaw
             progress.coverage = coverage
             if scan != progress { scan = progress }
+            renderScanGuides()
             updateTarget()
             renderScanSurfaces(visible: visible)
         }
@@ -402,7 +449,12 @@ struct FrozenDrawingFrame {
         }
         if !normal { setGuidance(issue.instruction) }
         // A locked view carries its own camera and alignment, so a tracking hiccup must not take it away mid-drawing.
-        if !normal && frozenFrame == nil && localization.state == .aligned {
+        // Only relocalizing (after an interruption) or no tracking at all makes the alignment uncertain. Fast moves,
+        // too little detail (pointing at a table while choosing a photo) keep ARKit's origin, so the room stays
+        // recognized and only placing waits for normal tracking.
+        if !normal && frozenFrame == nil && localization.state == .aligned
+            && (issue == .relocalizing || issue == .unavailable)
+        {
             localization.searching()
             normalSince = nil
             clearVisuals()

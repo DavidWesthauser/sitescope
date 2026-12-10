@@ -126,11 +126,15 @@ import Foundation
             "comments", select: "id", query: "&project_id=eq.\(scope.project.id)&house_id=\(house)&room_id=\(room)")
         return rows.count
     }
-    /// The database sets the author and the time.
-    func addComment(_ body: String, on scope: AccessScope, replyingTo parent: UUID?) async throws {
+    /// The database sets the author and the time. Attachments are uploaded before, under `id`.
+    func addComment(
+        id: UUID, body: String?, imagePath: String?, audioPath: String?, on scope: AccessScope,
+        replyingTo parent: UUID?
+    ) async throws {
         let fields: [String: String?] = [
-            "project_id": scope.project.id.uuidString, "house_id": scope.houseID?.uuidString,
-            "room_id": scope.roomID?.uuidString, "parent_id": parent?.uuidString, "body": body,
+            "id": id.uuidString.lowercased(), "project_id": scope.project.id.uuidString,
+            "house_id": scope.houseID?.uuidString, "room_id": scope.roomID?.uuidString,
+            "parent_id": parent?.uuidString, "body": body, "image_path": imagePath, "audio_path": audioPath,
         ]
         _ = try await backend.send(
             "POST", "/rest/v1/comments", body: JSONEncoder().encode(fields), prefer: "return=minimal")
@@ -182,7 +186,7 @@ import Foundation
         }
     }
 
-    // MARK: People and organizations
+    // MARK: People
 
     func profiles() async throws -> [Profile] {
         try await backend.list("profiles", query: "&order=display_name")
@@ -192,23 +196,5 @@ import Foundation
     }
     func setActive(_ active: Bool, of profile: Profile) async throws {
         try await backend.update("profiles", key: "user_id", id: profile.user_id, value: ["is_active": active])
-    }
-    func setOrganization(_ organization: UUID?, of profile: Profile) async throws {
-        try await backend.update(
-            "profiles", key: "user_id", id: profile.user_id,
-            value: OrganizationAssignment(organization_id: organization))
-    }
-    func organizations() async throws -> [Organization] {
-        try await backend.list("organizations", query: "&order=name")
-    }
-    func saveOrganization(_ organization: Organization, isNew: Bool) async throws {
-        if isNew {
-            try await backend.insert(
-                "organizations", value: OrganizationRecord(organization: organization, includesID: true))
-        } else {
-            try await backend.update(
-                "organizations", id: organization.id,
-                value: OrganizationRecord(organization: organization, includesID: false))
-        }
     }
 }

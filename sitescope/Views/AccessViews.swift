@@ -33,7 +33,7 @@ private struct PersonAccessView: View {
         Form {
             Section {
                 Picker("Role", selection: $role) {
-                    ForEach(AccessRole.allCases) { Text($0.label).tag($0) }
+                    ForEach(AccessRole.allCases) { Text($0.label.localized).tag($0) }
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
@@ -45,7 +45,7 @@ private struct PersonAccessView: View {
                 if let problem {
                     Text(problem).foregroundStyle(Color("Warning"))
                 } else {
-                    Text(role.summary + " " + reach)
+                    Text(role.summary.localized + " " + reach.localized)
                 }
             }
             if canMakeResponsible {
@@ -71,7 +71,7 @@ private struct PersonAccessView: View {
                         Text("They lose access to “\(scope.name)” unless it is shared with them another way.")
                     }
             } footer: {
-                Text(store.isOnline ? "They can be added again later." : "Changing access needs a connection.")
+                if !store.isOnline { Text("Changing access needs a connection.") }
             }
         }
         .navigationTitle(name)
@@ -82,7 +82,7 @@ private struct PersonAccessView: View {
             requestedRole = new
         }
         .alert(
-            "Change to “\(requestedRole?.label ?? "")”?",
+            "Change to “\(requestedRole?.label.localized ?? "")”?",
             isPresented: Binding(get: { requestedRole != nil }, set: { if !$0 { requestedRole = nil } }),
             presenting: requestedRole
         ) { new in
@@ -166,14 +166,14 @@ struct AddPersonView: View {
                 }
                 Section {
                     Picker("Role", selection: $role) {
-                        ForEach(AccessRole.allCases) { Text($0.label).tag($0) }
+                        ForEach(AccessRole.allCases) { Text($0.label.localized).tag($0) }
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
                 } header: {
                     Text("Role")
                 } footer: {
-                    Text(role.summary)
+                    Text(role.summary.localized)
                 }
             }
             .navigationTitle("Add Person")
@@ -239,7 +239,7 @@ struct PeopleSection: View {
                             scope: scope, grant: grant, responsible: current, canMakeResponsible: canChange)
                     } label: {
                         LabeledContent {
-                            Text(grant.role.label)
+                            Text(grant.role.label.localized)
                         } label: {
                             Label(grant.user?.display_name ?? store.name(of: grant.user_id), systemImage: "person")
                         }
@@ -250,7 +250,7 @@ struct PeopleSection: View {
         } header: {
             Text("People")
         } footer: {
-            if let footer { Text(footer) }
+            if let footer { Text(footer.localized) }
         }
     }
 
@@ -394,17 +394,19 @@ enum AccessLevelText {
     /// What the caller may do here and, if not everything, who decides the rest.
     /// Nil when the caller may do everything here, so no footer repeats what the People row already says.
     static func footer(_ level: AccessLevel, scope: String, responsible: String, isMine: Bool) -> String? {
+        // One catalog sentence per place ("project", "house", "room"), so other languages can inflect it.
+        func sentence(_ english: String) -> String { String(format: english.localized, responsible) }
         switch level {
-        case .none: return "You see this \(scope) because something inside it is shared with you."
-        case .external: return "You can view this \(scope). Only \(responsible) can change it."
+        case .none: return "You see this \(scope) because something inside it is shared with you.".localized
+        case .external: return sentence("You can view this \(scope). Only %@ can change it.")
         case .member:
             return scope == "room"
-                ? "You can edit this room, its scan and drawings. Only \(responsible) can delete or share it."
-                : "You can add and edit rooms here. Only \(responsible) can rename, share or delete this \(scope)."
+                ? sentence("You can edit this room, its scan and drawings. Only %@ can delete or share it.")
+                : sentence("You can add and edit rooms here. Only %@ can rename, share or delete this \(scope).")
         case .responsible:
             return isMine
                 ? nil
-                : "\(responsible) is responsible for this \(scope). You manage it as the person responsible above it."
+                : sentence("%@ is responsible for this \(scope). You manage it as the person responsible above it.")
         case .admin: return nil
         }
     }

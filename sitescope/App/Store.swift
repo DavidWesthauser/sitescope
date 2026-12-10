@@ -16,7 +16,6 @@ import SwiftUI
     /// The drawings of every room on the phone; screens filter by room.
     @Published private(set) var annotations: [Annotation] = []
     @Published private(set) var profiles: [Profile] = []
-    @Published private(set) var organizations: [Organization] = []
     @Published private(set) var isAdmin = false
     @Published private(set) var signedIn = false
     @Published private(set) var isOnline = true
@@ -196,6 +195,49 @@ import SwiftUI
         }
         return failure.message
     }
+    /// After a password reset link: the person is signed in and chooses a new password.
+    @Published var choosingNewPassword = false
+    /// A notice after an email link, e.g. that the email is confirmed.
+    @Published var authNotice: String?
+
+    /// Handles a link from a Supabase email that opened the app: signs in (confirmed email) or signs in and asks for
+    /// a new password (reset). Expired or used links say so.
+    func handleAuthLink(_ url: URL) async {
+        guard let result = AuthLink.parse(url) else { return }
+        guard let backend else {
+            error = "Sign-in isn’t available in this build."
+            return
+        }
+        switch result {
+        case .failure(.expired):
+            error = "This link has expired or was already used. Request a new one from the sign-in screen."
+        case .failure(.other(let message)):
+            error = message
+        case .success(let link):
+            do {
+                if signedIn { await signOut() }
+                try await backend.adopt(link)
+                guard let user = backend.user else { return }
+                openAccount(user.id)
+                await refreshAccount()
+                if link.kind == .recovery {
+                    choosingNewPassword = true
+                } else {
+                    authNotice = "Your email is confirmed. You’re signed in."
+                }
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+    /// Sets the new password chosen after a reset link.
+    func setNewPassword(_ password: String) async throws {
+        guard let backend else { throw AppError.message("Sign-in isn’t available in this build.") }
+        guard password.count >= 6 else { throw AppError.message("Use at least 6 characters.") }
+        try await backend.updatePassword(password)
+        choosingNewPassword = false
+        authNotice = "Your new password is saved."
+    }
     func requestPasswordReset(email: String) async throws {
         guard let backend else { throw AppError.message("Sign-in isn’t available in this build.") }
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -210,7 +252,6 @@ import SwiftUI
         local = nil
         engine = nil
         show(LocalData())
-        organizations = []
         freshImages.removeAll()
         loadedImages.removeAll()
         imageVersion += 1
@@ -513,14 +554,47 @@ import SwiftUI
     func comments(on scope: AccessScope) async throws -> [Comment] {
         try await requireOnline().comments(on: scope)
     }
-    func addComment(_ text: String, on scope: AccessScope, replyingTo parent: Comment? = nil) async throws {
-        guard let body = CommentRules.normalized(text) else {
+    /// Posts text, a photo (JPEG) and/or a voice message (M4A). The files go to the bucket first, named after the
+    /// comment; if the comment can't be saved, they are removed again.
+    func addComment(
+        _ text: String, photo: Data? = nil, voice: Data? = nil, on scope: AccessScope,
+        replyingTo parent: Comment? = nil
+    ) async throws {
+        let hasAttachment = photo != nil || voice != nil
+        guard CommentRules.canPost(text, hasAttachment: hasAttachment) else {
             throw AppError.message("Write between 1 and \(CommentRules.maximumLength) characters.")
         }
-        try await requireOnline().addComment(body, on: scope, replyingTo: parent?.id)
+        let remote = try requireOnline()
+        let id = UUID()
+        var uploaded: [String] = []
+        do {
+            var paths: [CommentAttachment: String] = [:]
+            for (kind, data) in [(CommentAttachment.photo, photo), (.voice, voice)] {
+                guard let data else { continue }
+                let path = StoragePaths.commentFile(scope, comment: id, kind: kind)
+                try await remote.upload(path: path, data: data, type: kind.contentType, overwrite: false)
+                uploaded.append(path)
+                paths[kind] = path
+            }
+            try await remote.addComment(
+                id: id, body: CommentRules.normalized(text), imagePath: paths[.photo], audioPath: paths[.voice],
+                on: scope, replyingTo: parent?.id)
+        } catch {
+            for path in uploaded { try? await remote.deleteFile(path: path) }
+            throw error
+        }
     }
+    /// Removes the comment's files first: once the row is gone, only the responsible person could delete them.
     func deleteComment(_ comment: Comment) async throws {
-        try await requireOnline().deleteComment(comment.id)
+        let remote = try requireOnline()
+        for path in [comment.image_path, comment.audio_path].compactMap({ $0 }) {
+            try? await remote.deleteFile(path: path)
+        }
+        try await remote.deleteComment(comment.id)
+    }
+    /// A comment's photo or voice message, or nil if it is gone.
+    func commentFile(_ path: String) async throws -> Data? {
+        try await requireOnline().download(path: path)
     }
     func setCommentHidden(_ comment: Comment, hidden: Bool) async throws {
         try await requireOnline().setCommentHidden(comment.id, hidden: hidden)
@@ -591,7 +665,6 @@ import SwiftUI
     func loadPeople() async throws {
         let remote = try requireOnline()
         let people = try await remote.profiles()
-        organizations = try await remote.organizations()
         try await storage?.change { $0.profiles = people }
     }
     func setActive(_ active: Bool, of profile: Profile) async throws {
@@ -599,19 +672,6 @@ import SwiftUI
             throw AppError.message("You cannot deactivate your own account.")
         }
         try await requireOnline().setActive(active, of: profile)
-        try await loadPeople()
-    }
-    func setOrganization(_ organization: UUID?, of profile: Profile) async throws {
-        try await requireOnline().setOrganization(organization, of: profile)
-        try await loadPeople()
-    }
-    func saveOrganization(_ organization: Organization, isNew: Bool) async throws {
-        var value = organization
-        value.name = value.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard (1...160).contains(value.name.count) else {
-            throw AppError.message("Use an organization name between 1 and 160 characters.")
-        }
-        try await requireOnline().saveOrganization(value, isNew: isNew)
         try await loadPeople()
     }
 }

@@ -94,6 +94,55 @@ public enum DrawingGeometry {
         let point = ray.origin + ray.direction * distance
         return [point.x, point.y, point.z].allSatisfy(\.isFinite) ? point : nil
     }
+    /// Whether `point` lies on one of `surfaces` that shares the drawing plane: same orientation (within about
+    /// 20 degrees), at most `planeTolerance` in front of or behind it, and inside its outline or at most `margin`
+    /// outside. Placing on the endless mathematical plane beyond a detected wall or floor is what this prevents.
+    /// True when no surface shares the plane (a plane from measured-distance placement has nothing to check).
+    public static func isOnSurface(
+        _ point: SIMD3<Float>, plane: Pose, surfaces: [SurfacePatch], margin: Float = 0.08,
+        planeTolerance: Float = 0.08
+    ) -> Bool {
+        let normal = plane.matrix.columns.2.xyz
+        let origin = plane.matrix.columns.3.xyz
+        let sharing = surfaces.filter { patch in
+            let patchNormal = patch.pose.matrix.columns.1.xyz
+            return abs(simd_dot(patchNormal, normal)) > 0.94
+                && abs(simd_dot(patch.pose.matrix.columns.3.xyz - origin, normal)) < planeTolerance * 2
+        }
+        guard !sharing.isEmpty else { return true }
+        return sharing.contains { patch in
+            let local = simd_inverse(patch.pose.matrix) * SIMD4(point, 1)
+            guard abs(local.y) < planeTolerance else { return false }
+            let polygon = patch.vertices.map { SIMD2($0.x, $0.z) }
+            let flat = SIMD2(local.x, local.z)
+            return contains(polygon, flat) || distance(from: flat, to: polygon) <= margin
+        }
+    }
+    static func contains(_ polygon: [SIMD2<Float>], _ p: SIMD2<Float>) -> Bool {
+        guard polygon.count >= 3 else { return false }
+        var inside = false
+        var j = polygon.count - 1
+        for i in polygon.indices {
+            let a = polygon[i]
+            let b = polygon[j]
+            if (a.y > p.y) != (b.y > p.y), p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x { inside.toggle() }
+            j = i
+        }
+        return inside
+    }
+    static func distance(from p: SIMD2<Float>, to polygon: [SIMD2<Float>]) -> Float {
+        guard let last = polygon.last else { return .infinity }
+        var best = Float.infinity
+        var previous = last
+        for current in polygon {
+            let edge = current - previous
+            let length = simd_length_squared(edge)
+            let t = length > 0 ? max(0, min(1, simd_dot(p - previous, edge) / length)) : 0
+            best = min(best, simd_distance(p, previous + edge * t))
+            previous = current
+        }
+        return best
+    }
     /// Inverse of `ray`: returns normalized top-left screen coordinates, or nil for points behind the camera
     /// (w is not positive) or with non-finite projections.
     public static func project(_ point: SIMD3<Float>, viewProjection: simd_float4x4) -> SIMD2<Float>? {

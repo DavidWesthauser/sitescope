@@ -6,6 +6,8 @@ enum Route: Hashable {
     case project(UUID)
     case house(UUID)
     case room(UUID)
+    case settings
+    case language
 }
 
 /// The prompt for creating a project, house or room: an alert with one text field. Names are then changed in edit
@@ -18,8 +20,8 @@ struct NamePrompt: ViewModifier {
     @State private var text = ""
 
     func body(content: Content) -> some View {
-        content.alert(title, isPresented: $isPresented) {
-            TextField(placeholder, text: $text).textInputAutocapitalization(.words)
+        content.alert(title.localized, isPresented: $isPresented) {
+            TextField(placeholder.localized, text: $text).textInputAutocapitalization(.words)
             Button("Create") { save(text) }.disabled(DisplayName.normalized(text) == nil)
             Button("Cancel", role: .cancel) {}
         }
@@ -43,7 +45,8 @@ struct DeleteSection: View {
     let title: String
     let name: String
     let message: String
-    let footer: String
+    /// Only when deleting isn't possible right now (offline).
+    let footer: String?
     let identifier: String
     var enabled = true
     let delete: () -> Void
@@ -53,17 +56,18 @@ struct DeleteSection: View {
         // HIG (Buttons, Action sheets): keep the destructive action apart from safe ones and confirm it, because
         // it can't be undone.
         Section {
-            Button(title, role: .destructive) { confirming = true }
+            Button(title.localized, role: .destructive) { confirming = true }
                 .disabled(!enabled)
                 .accessibilityIdentifier(identifier)
                 .confirmationDialog("Delete “\(name)”?", isPresented: $confirming, titleVisibility: .visible) {
-                    Button(title, role: .destructive, action: delete).accessibilityIdentifier("\(identifier).confirm")
+                    Button(title.localized, role: .destructive, action: delete).accessibilityIdentifier(
+                        "\(identifier).confirm")
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text(message + " This can’t be undone.")
+                    Text(message.localized + " " + "This can’t be undone.".localized)
                 }
         } footer: {
-            Text(footer)
+            if let footer { Text(footer.localized) }
         }
     }
 }
@@ -166,7 +170,7 @@ struct ImageHeader: View {
         }
     }
     /// At most 1600 px on the long side, so images stay small on the phone and in the storage-bucket.
-    private static func jpeg(from data: Data) -> Data? {
+    static func jpeg(from data: Data) -> Data? {
         guard let source = UIImage(data: data) else { return nil }
         let scale = min(1, 1600 / max(source.size.width, source.size.height, 1))
         let size = CGSize(width: source.size.width * scale, height: source.size.height * scale)
@@ -187,7 +191,7 @@ extension View {
 }
 
 /// The system camera for Take Photo; hands back the photo and closes.
-private struct CameraPicker: UIViewControllerRepresentable {
+struct CameraPicker: UIViewControllerRepresentable {
     let taken: (UIImage) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -232,7 +236,7 @@ struct DescriptionSection: View {
     var body: some View {
         Section {
             if editable {
-                TextField(placeholder, text: $draft, axis: .vertical)
+                TextField(placeholder.localized, text: $draft, axis: .vertical)
                     .lineLimit(3...12)
                     .focused($editing)
                     .accessibilityIdentifier(identifier)
@@ -254,7 +258,7 @@ struct DescriptionSection: View {
         } header: {
             Text("Description")
         } footer: {
-            if let footer { Text(footer) }
+            if let footer { Text(footer.localized) }
         }
     }
 
@@ -289,11 +293,15 @@ private struct ImageTile: View {
 
 /// A list row: icon, title and a secondary line, with the record's sync state at the trailing edge.
 struct RecordRow: View {
+    @EnvironmentObject var store: Store
     let title: String
     let subtitle: String
     let systemImage: String
     let state: ItemSyncState
+    /// The place whose image replaces the symbol once it is loaded; nil keeps the symbol.
+    var scope: AccessScope?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var thumbnailSize: CGFloat = 40
 
     var body: some View {
         // At accessibility sizes the badge goes under the text, so long names keep the full row width.
@@ -304,14 +312,22 @@ struct RecordRow: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                    Text(subtitle.localized).font(.subheadline).foregroundStyle(.secondary)
                 }
             } icon: {
-                Image(systemName: systemImage).foregroundStyle(.tint).accessibilityHidden(true)
+                if let data = scope.flatMap(store.image(of:)), let image = UIImage(data: data) {
+                    Image(uiImage: image).resizable().scaledToFill()
+                        .frame(width: thumbnailSize, height: thumbnailSize)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .accessibilityHidden(true)
+                } else {
+                    Image(systemName: systemImage).foregroundStyle(.tint).accessibilityHidden(true)
+                }
             }
             if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
             SyncBadge(state: state)
         }
         .accessibilityElement(children: .combine)
+        .task(id: store.imageVersion) { if let scope { await store.loadImage(of: scope) } }
     }
 }

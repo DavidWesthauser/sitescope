@@ -29,11 +29,6 @@ private struct ARSessionFeedback: ViewModifier {
             }
     }
 }
-/// Carries the tools panel's content height up to the ScrollView, which sizes itself to it up to a cap.
-private struct ToolsHeightPreference: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
-}
 /// Carries the crosshair's global screen position so placements use the point the user is aiming at.
 private struct CameraAimPreference: PreferenceKey {
     static let defaultValue: CGPoint? = nil
@@ -56,7 +51,6 @@ struct ARScreen: View {
     @State private var importing = false
     @State private var closing = false
     @State private var saving = false
-    @State private var tools = true
     @State private var pickingPhoto = false
     @State private var photoSelection: PhotosPickerItem?
     @State private var scanMore = false
@@ -65,7 +59,6 @@ struct ARScreen: View {
     @State private var restartingScan = false
     @State private var showingScanGuide = false
     @State private var scanGuideImage: UIImage?
-    @State private var toolsHeight: CGFloat = 0
     init(room: Room, mode: ARMode, manager: Bool) {
         self.manager = manager
         startSession = true
@@ -98,63 +91,8 @@ struct ARScreen: View {
                 scanOverlay
             } else {
                 VStack(spacing: 8) {
-                    HStack(spacing: 8) {
-                        Button {
-                            closing = true
-                        } label: {
-                            Image(systemName: "xmark").font(.title3.weight(.semibold)).frame(
-                                minWidth: 44, minHeight: 44)
-                        }.accessibilityLabel("Close")
-                        Text(room.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).frame(
-                            maxWidth: .infinity)
-                        // Balances the Close button, so the room name stays centred.
-                        Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
-                    }.padding(.horizontal, 8).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-                    VStack(alignment: .leading, spacing: 5) {
-                        Label(
-                            statusTitle,
-                            systemImage: ar.localization.state == .aligned ? "checkmark.circle.fill" : "viewfinder"
-                        ).font(.subheadline.weight(.semibold))
-                        if ar.localization.state != .aligned {
-                            Text(ar.guidance).font(.caption).lineLimit(3).fixedSize(horizontal: false, vertical: true)
-                        }
-                        // Like Apple's relocalization sample, show the saved view right away instead of behind a button.
-                        if ar.localization.state != .aligned, room.scan_guide_jpeg != nil {
-                            Button {
-                                if scanGuideImage != nil {
-                                    showingScanGuide = true
-                                } else {
-                                    ar.error =
-                                        "The saved viewpoint photo could not be opened. Continue looking for familiar room details."
-                                }
-                            } label: {
-                                HStack(spacing: 10) {
-                                    if let scanGuideImage {
-                                        Image(uiImage: scanGuideImage).resizable().scaledToFill().frame(
-                                            width: 44, height: 58
-                                        )
-                                        .clipShape(RoundedRectangle(cornerRadius: 6)).accessibilityHidden(true)
-                                    } else {
-                                        Image(systemName: "photo").frame(width: 44)
-                                    }
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("Match this saved view").font(.caption.weight(.semibold))
-                                        Text("Tap to enlarge").font(.caption2).foregroundStyle(.secondary)
-                                    }
-                                }
-                            }.buttonStyle(.plain).frame(minHeight: 44, alignment: .leading).accessibilityIdentifier(
-                                "room.scanGuide")
-                        }
-                        if ar.loadingSavedImages {
-                            Text("Loading image instructions…").font(.caption).foregroundStyle(.secondary)
-                        }
-                        if ar.hiddenImageCount > 0 {
-                            Text(
-                                "\(ar.hiddenImageCount) image instructions shown as outlines to save memory. Their tasks stay in the list."
-                            ).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading).padding(10).background(
-                        .regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    topBar
+                    if showsStatusCard { statusCard }
                     GeometryReader { proxy in
                         ZStack {
                             Color.clear
@@ -168,29 +106,7 @@ struct ARScreen: View {
                             value: CGPoint(x: proxy.frame(in: .global).midX, y: proxy.frame(in: .global).midY))
                     }.frame(minHeight: 44).allowsHitTesting(false)
                     if scanMore { ScanOverview(progress: ar.scan) }
-                    if tools {
-                        VStack(spacing: 0) {
-                            // Size to the measured content; scroll only when it exceeds the cap. One view identity keeps control state.
-                            ScrollView {
-                                toolsContent.background(
-                                    GeometryReader { proxy in
-                                        Color.clear.preference(
-                                            key: ToolsHeightPreference.self, value: proxy.size.height)
-                                    })
-                            }.scrollIndicators(.visible).scrollBounceBehavior(.basedOnSize)
-                                .frame(height: min(max(toolsHeight, 44), mode == .walkthrough ? 120 : 200))
-                                .onPreferenceChange(ToolsHeightPreference.self) { toolsHeight = $0 }
-                            if mode == .editing && ar.localization.state == .aligned && !scanMore {
-                                Divider()
-                                saveBar.padding(.horizontal, 12).padding(.vertical, 8)
-                            }
-                        }.frame(maxWidth: .infinity).background(
-                            .regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-                    }
-                    Button("Tools", systemImage: tools ? "chevron.down" : "chevron.up") { tools.toggle() }.font(
-                        .caption
-                    ).padding(.horizontal, 12).frame(minHeight: 44).background(.regularMaterial, in: Capsule())
-                        .accessibilityLabel(tools ? "Hide tools" : "Show tools")
+                    bottomControls
                 }.padding(.horizontal, 12).padding(.bottom, 8)
             }
             if saving {
@@ -241,16 +157,17 @@ struct ARScreen: View {
             ar.isUnsupported ? "AR Not Available" : "AR guidance",
             isPresented: Binding(get: { ar.error != nil }, set: { if !$0 { ar.error = nil } }),
             actions: { Button("OK") { ar.error = nil } },
-            message: { Text(ar.error ?? "") }
+            message: { Text((ar.error ?? "").localized) }
         )
         .confirmationDialog(
             mode == .mapping
                 ? "Leave this unsaved scan?"
-                : (ar.draft.isEmpty
-                    ? "Close AR? Saved drawings will be kept." : "Discard unsaved drawing and close AR?"),
+                : "Discard unsaved drawing and close AR?",
             isPresented: $closing, titleVisibility: .visible
         ) {
-            Button("Close AR", role: ar.draft.isEmpty && mode != .mapping ? nil : .destructive) { dismiss() }
+            // Only shown while something unsaved would be lost (`requestClose`).
+            Button(mode == .mapping ? "Discard Scan" : "Discard and Close", role: .destructive) { dismiss() }
+            Button("Cancel", role: .cancel) {}
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.png, .jpeg]) { result in
             do {
@@ -309,9 +226,13 @@ struct ARScreen: View {
             Button("Cancel", role: .cancel) {}
         }
     }
+    /// Closes right away when nothing would be lost; asks first while a scan or a drawing is unsaved.
+    private func requestClose() {
+        if mode != .mapping && ar.draft.isEmpty && replacing == nil { dismiss() } else { closing = true }
+    }
     private var drawingTitle: String {
         switch ar.selected?.kind {
-        case .area: return "Marked Area"
+        case .area: return "Shape"
         case .image: return "Photo"
         default: return "Drawing"
         }
@@ -325,7 +246,6 @@ struct ARScreen: View {
         replacing = item
         ar.clearDraft()
         ar.tool = item.kind
-        tools = true
         if item.kind == .image {
             let request = ar.beginImageRequest(clearExisting: true)
             Task {
@@ -338,55 +258,6 @@ struct ARScreen: View {
             }
         }
     }
-    private var toolsContent: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if ar.localization.state == .aligned {
-                if mode == .editing {
-                    if scanMore {
-                        Text(
-                            "Move around missed walls and corners. Outlines show detected patches, not full-room coverage."
-                        ).font(.caption)
-                        Button("Back to drawing") {
-                            scanMore = false
-                            ar.showSurfaceGuides = false
-                        }
-                    } else {
-                        editorTools
-                    }
-                    Button(scanMore ? "Hide scan overview" : "Scan more surfaces") {
-                        ar.resumeCamera()
-                        scanMore.toggle()
-                        ar.showSurfaceGuides = scanMore
-                    }.font(.caption)
-                } else {
-                    Toggle("Show surface outlines", isOn: $ar.showSurfaceGuides).font(.caption)
-                }
-                Button("Restart recognition") { ar.startMap() }.font(.caption)
-            } else if ar.mapAvailable {
-                if ar.localization.state == .failed {
-                    Button("Keep searching") { ar.continueSearching() }.buttonStyle(.borderedProminent)
-                        .prominentLabelContrast()
-                }
-                Button("Restart recognition") { ar.startMap() }.buttonStyle(.bordered).disabled(!ar.ready)
-            } else {
-                if ar.ready {
-                    Text("This room has no scan yet. Ask the person responsible to scan it.").font(.caption)
-                } else {
-                    ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Starting camera")
-                }
-            }
-        }.frame(maxWidth: .infinity, alignment: .leading).padding()
-    }
-    private var scanCoachTitle: String {
-        if ar.trackingIssue == .unavailable { return "AR unavailable" }
-        if !ar.ready { return "Starting camera" }
-        if ar.ready, ar.trackingIssue != .none { return ar.trackingIssue.title }
-        if !ar.scan.normalTracking { return "Move slowly to begin" }
-        if !ar.scan.hasUsefulFeatures { return "Find a textured corner" }
-        if ar.scan.coverage.positions.count < 3 { return "Walk around the room" }
-        if ar.scan.coverage.headings.count < 4 { return "Look in every direction" }
-        return "Revisit a familiar corner"
-    }
     private var scanOverlay: some View {
         ZStack {
             VStack(spacing: 0) {
@@ -398,61 +269,42 @@ struct ARScreen: View {
             }.ignoresSafeArea().allowsHitTesting(false)
             VStack(spacing: 12) {
                 HStack {
-                    Button("Cancel") { closing = true }.frame(minWidth: 44, minHeight: 44).accessibilityLabel("Close")
+                    Button {
+                        requestClose()
+                    } label: {
+                        Text("Cancel").padding(.horizontal, 14).frame(minHeight: 36)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityHint("Leaves the scan without saving it.")
+                    .accessibilityIdentifier("scan.cancel")
                     Spacer()
                     Button {
                         saveRoom()
                     } label: {
-                        Text("Finish").fontWeight(.semibold).frame(minWidth: 64, minHeight: 44)
-                    }.disabled(!ar.scan.canFinish || saving).opacity(ar.scan.canFinish && !saving ? 1 : 0.35)
+                        Text("Finish").fontWeight(.semibold).padding(.horizontal, 18).frame(minHeight: 36)
+                            .foregroundStyle(ar.scan.canFinish ? Color.black : .white)
+                            .background(
+                                ar.scan.canFinish ? AnyShapeStyle(Color.mint) : AnyShapeStyle(.ultraThinMaterial),
+                                in: Capsule()
+                            )
+                            .frame(minHeight: 44)
+                    }.disabled(!ar.scan.canSave || saving).opacity(ar.scan.canSave && !saving ? 1 : 0.5)
                         .accessibilityIdentifier("scan.finish")
                         .animation(.easeInOut(duration: 0.25), value: ar.scan.canFinish)
                 }.font(.body).buttonStyle(.plain).shadow(color: .black.opacity(0.5), radius: 3, y: 1)
-                if !ar.scan.canFinish || (ar.ready && ar.trackingIssue != .none) {
-                    Label(
-                        scanCoachTitle, systemImage: ar.trackingIssue == .excessiveMotion ? "hand.raised" : "viewfinder"
-                    )
-                    .font(.subheadline.weight(.medium)).multilineTextAlignment(.center).lineLimit(2).fixedSize(
-                        horizontal: false, vertical: true
-                    )
-                    .padding(.horizontal, 16).padding(.vertical, 10)
-                    .background(.ultraThinMaterial, in: Capsule()).frame(maxWidth: 320)
-                    .accessibilityLabel(ar.guidance)
-                    .animation(.easeInOut(duration: 0.2), value: scanCoachTitle)
-                    HStack(spacing: 6) {
-                        ForEach(0..<4, id: \.self) { heading in
-                            let progress = ar.scan.coverage.directionProgress[heading]
-                            GeometryReader { geometry in
-                                Capsule().fill(.white.opacity(0.25))
-                                    .overlay(alignment: .leading) {
-                                        Capsule().fill(.mint).frame(width: geometry.size.width * progress)
-                                            .animation(.linear(duration: 0.25), value: progress)
-                                    }
-                            }.frame(height: 4)
-                                .accessibilityLabel("View \(heading+1): \(progress >= 1 ? "recorded" : "pending")")
-                        }
-                    }.frame(maxWidth: 180).accessibilityElement(children: .combine)
-                    if ar.scan.normalTracking && ar.scan.hasUsefulFeatures {
-                        Text("Pause briefly at each view · \(min(ar.scan.coverage.positions.count,3))/3 positions")
-                            .font(.caption).shadow(color: .black, radius: 2).multilineTextAlignment(.center)
+                ScanCoachView(
+                    progress: ar.scan, stage: $ar.scanStage, trackingIssue: ar.trackingIssue, ready: ar.ready,
+                    saving: saving, finish: saveRoom, showOptions: { showingScanOptions = true }
+                )
+                .background {
+                    // Mapping places nothing, but the aim point keeps the surface readout centred.
+                    GeometryReader { proxy in
+                        Color.clear.preference(
+                            key: CameraAimPreference.self,
+                            value: CGPoint(x: proxy.frame(in: .global).midX, y: proxy.frame(in: .global).midY))
                     }
-                }
-                GeometryReader { proxy in
-                    Color.clear.preference(
-                        key: CameraAimPreference.self,
-                        value: CGPoint(x: proxy.frame(in: .global).midX, y: proxy.frame(in: .global).midY))
-                }.frame(minHeight: 44).allowsHitTesting(false)
-                ScanOverview(progress: ar.scan)
-                HStack {
-                    Button {
-                        showingScanOptions = true
-                    } label: {
-                        Image(systemName: "slider.horizontal.3").font(.body.weight(.medium)).frame(
-                            minWidth: 44, minHeight: 44
-                        )
-                        .background(.black.opacity(0.16), in: Circle())
-                    }.buttonStyle(.plain).accessibilityLabel("Scan options and progress")
-                    Spacer()
+                    .allowsHitTesting(false)
                 }
             }.padding(.horizontal, 20).padding(.bottom, 8)
         }.foregroundStyle(.white)
@@ -460,13 +312,24 @@ struct ARScreen: View {
                 NavigationStack {
                     Form {
                         Section("Scan progress") {
-                            LabeledContent("Room map", value: ar.scan.mapReady ? "Ready" : "Building")
-                            LabeledContent("Directions", value: "\(ar.scan.coverage.headings.count) of 4")
-                            LabeledContent("Positions", value: "\(min(ar.scan.coverage.positions.count,3)) of 3")
+                            LabeledContent(
+                                "Floor or ceiling", value: (ar.scan.checklist.floor ? "Found" : "Missing").localized)
+                            LabeledContent(
+                                "Walls",
+                                value: ar.scan.checklist.wallCoverage.formatted(.percent.precision(.fractionLength(0))))
+                            LabeledContent("Room map", value: (ar.scan.mapComplete ? "Ready" : "Building").localized)
+                            LabeledContent(
+                                "Directions",
+                                value: String(format: "%lld of 4".localized, ar.scan.coverage.headings.count))
+                            LabeledContent(
+                                "Positions",
+                                value: String(format: "%lld of 3".localized, min(ar.scan.coverage.positions.count, 3)))
                             LabeledContent(
                                 "Visible detail",
                                 value: ar.scan.hasUsefulFeatures ? "Enough for this view" : "Find more texture")
-                            LabeledContent("Surface outlines", value: "\(ar.scan.surfaces.count) nearby")
+                            LabeledContent(
+                                "Surface outlines",
+                                value: String(format: "%lld nearby".localized, ar.scan.surfaces.count))
                             Text(
                                 "Pause for about a second at each textured view. Each bar records a viewing direction, not a completed wall. Visit three positions at least 0.5 m apart. The miniature shows detected patches, not proof of complete room coverage."
                             ).font(.footnote).foregroundStyle(.secondary)
@@ -478,9 +341,9 @@ struct ARScreen: View {
                                 ).font(.footnote)
                             }
                             Text(
-                                ar.trackingIssue == .none
+                                (ar.trackingIssue == .none
                                     ? "Tracking is stable. Continue scanning from overlapping viewpoints."
-                                    : ar.trackingIssue.instruction)
+                                    : ar.trackingIssue.instruction).localized)
                             Button("Restart scan", role: .destructive) { restartingScan = true }
                         }
                         Section("Room recognition") {
@@ -511,123 +374,303 @@ struct ARScreen: View {
                 }
             }
     }
-    private var captureControls: some View {
-        VStack(alignment: .leading) {
-            Button(ar.tool == .area ? "Add corner at crosshair" : "Place at crosshair", systemImage: "scope") {
-                ar.capture(distance: manualDistance ? Float(distance) : nil)
+    // MARK: Drawing and walkthrough controls
+
+    /// Done (back to the room), the room name and a menu with everything that is rarely needed, like Markup.
+    private var topBar: some View {
+        HStack(spacing: 8) {
+            Button {
+                requestClose()
+            } label: {
+                Text("Done").font(.body.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 36)
+                    .background(.tint.opacity(0.25), in: Capsule())
+                    .frame(minHeight: 44)
             }
-            .buttonStyle(.bordered).disabled(
-                !ar.trackingNormal || (manualDistance && (!distance.isFinite || distance < 0.1 || distance > 10)))
-            Button("Placement settings", systemImage: "ruler") { showingPlacement = true }.font(.caption)
+            .buttonStyle(.plain)
+            .accessibilityHint("Closes AR and goes back to the room.")
+            .accessibilityIdentifier("ar.done")
+            Text(room.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
+            Menu {
+                moreMenu
+            } label: {
+                Image(systemName: "ellipsis.circle").font(.title3).frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityLabel("More")
+            .accessibilityIdentifier("drawing.more")
         }
+        .padding(.horizontal, 8).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
     }
-    private var editorTools: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let replacing {
-                Text(
-                    "Repositioning the \(replacing.kind == .area ? "area" : replacing.kind == .image ? "photo" : "drawing")"
-                )
-                .font(.headline)
-                Button("Cancel") {
-                    self.replacing = nil
-                    ar.cancelImageRequest()
-                    ar.clearDraft()
+
+    @ViewBuilder private var moreMenu: some View {
+        if ar.localization.state == .aligned {
+            if mode == .editing {
+                Button(scanMore ? "Stop Scanning" : "Scan More Surfaces", systemImage: "viewfinder") {
                     ar.resumeCamera()
+                    scanMore.toggle()
+                    ar.showSurfaceGuides = scanMore
                 }
-            }
-            Picker("Tool", selection: Binding(get: { ar.tool }, set: { selectTool($0) })) {
-                Text("Draw").tag(AnnotationKind.line)
-                Text("Area").tag(AnnotationKind.area)
-                Text("Image").tag(AnnotationKind.image)
-            }.pickerStyle(.segmented).accessibilityIdentifier("drawing.tools")
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    lockButton.fixedSize()
-                    if ar.tool == .image {
-                        Spacer()
-                        imageButton.fixedSize()
+                if ar.tool != .line {
+                    Button("Place at Crosshair", systemImage: "scope") {
+                        ar.capture(distance: manualDistance ? Float(distance) : nil)
                     }
+                    .disabled(
+                        !ar.trackingNormal
+                            || (manualDistance && (!distance.isFinite || distance < 0.1 || distance > 10)))
+                    Button("Placement Settings", systemImage: "ruler") { showingPlacement = true }
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    lockButton
-                    if ar.tool == .image { imageButton }
+                if ar.tool == .image {
+                    Button("Choose Photo from Files", systemImage: "folder") { importing = true }
                 }
+            } else {
+                Toggle("Show Surface Outlines", systemImage: "square.dashed", isOn: $ar.showSurfaceGuides)
             }
-            if ar.tool == .image {
-                if ar.imageLoading {
-                    ProgressView("Loading image…")
-                } else if let image = ar.draftImage {
+        }
+        Button("Restart Recognition", systemImage: "arrow.clockwise") { ar.startMap() }.disabled(!ar.ready)
+    }
+
+    /// Recognition state, the saved viewpoint and image loading. Hidden while drawing works normally.
+    private var showsStatusCard: Bool {
+        ar.localization.state != .aligned || (ar.ready && !ar.trackingNormal) || ar.loadingSavedImages
+            || ar.hiddenImageCount > 0
+    }
+
+    private var statusCard: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Label(
+                statusTitle.localized,
+                systemImage: ar.localization.state == .aligned ? "checkmark.circle.fill" : "viewfinder"
+            )
+            .font(.subheadline.weight(.semibold))
+            if ar.localization.state != .aligned {
+                Text(ar.guidance.localized).font(.caption).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                if ar.mapAvailable { DetailSignal(level: ar.scan.detailLevel) }
+            }
+            // Like Apple's relocalization sample, show the saved view right away instead of behind a button.
+            if ar.localization.state != .aligned, room.scan_guide_jpeg != nil {
+                Button {
+                    if scanGuideImage != nil {
+                        showingScanGuide = true
+                    } else {
+                        ar.error =
+                            "The saved viewpoint photo could not be opened. Continue looking for familiar room details."
+                    }
+                } label: {
                     HStack(spacing: 10) {
-                        Image(uiImage: image).resizable().scaledToFit().frame(width: 44, height: 40)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading) {
-                            Text("Width").font(.caption)
-                            Text("\(ar.imageWidth,format:.number.precision(.fractionLength(2))) m").font(
-                                .caption.monospacedDigit())
+                        if let scanGuideImage {
+                            Image(uiImage: scanGuideImage).resizable().scaledToFill().frame(width: 44, height: 58)
+                                .clipShape(RoundedRectangle(cornerRadius: 6)).accessibilityHidden(true)
+                        } else {
+                            Image(systemName: "photo").frame(width: 44)
                         }
-                        Spacer(minLength: 4)
-                        let maximum = min(Float(3), 3 / Float(image.size.height / image.size.width))
-                        Stepper("Image width", value: $ar.imageWidth, in: min(0.05, maximum)...maximum, step: 0.05)
-                            .labelsHidden().fixedSize().accessibilityLabel("Image width")
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Match this saved view").font(.caption.weight(.semibold))
+                            Text("Tap to enlarge").font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                }.buttonStyle(.plain).frame(minHeight: 44, alignment: .leading).accessibilityIdentifier(
+                    "room.scanGuide")
+            }
+            if ar.loadingSavedImages {
+                Text("Loading image instructions…").font(.caption).foregroundStyle(.secondary)
+            }
+            if ar.hiddenImageCount > 0 {
+                Text(
+                    "\(ar.hiddenImageCount) image instructions shown as outlines to save memory. Their tasks stay in the list."
+                ).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    @ViewBuilder private var bottomControls: some View {
+        if ar.localization.state == .aligned {
+            if mode == .editing {
+                if scanMore {
+                    VStack(spacing: 10) {
+                        Text("Move around missed walls and corners.").font(.caption)
+                        Button("Done Scanning") {
+                            scanMore = false
+                            ar.showSurfaceGuides = false
+                        }.buttonStyle(.borderedProminent).prominentLabelContrast()
+                    }.padding(12).frame(maxWidth: .infinity).background(
+                        .regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                } else {
+                    VStack(spacing: 8) {
+                        if let replacing {
+                            HStack {
+                                Text("Moving \(DrawingListView.name(of: replacing.kind))").font(
+                                    .subheadline.weight(.semibold))
+                                Spacer()
+                                Button("Cancel") {
+                                    self.replacing = nil
+                                    ar.cancelImageRequest()
+                                    ar.clearDraft()
+                                    ar.resumeCamera()
+                                }
+                            }.padding(.horizontal, 14).frame(minHeight: 44).background(.regularMaterial, in: Capsule())
+                        }
+                        if ar.tool == .image, ar.draftImage != nil { imageWidthRow }
+                        if ar.tool == .area { shapePicker }
+                        hint
+                        drawingToolbar
                     }
                 }
-                Text("Tap a detected surface to place the image.").font(.caption).fixedSize(
-                    horizontal: false, vertical: true)
-                Button("Choose from Files", systemImage: "folder") { importing = true }.font(.subheadline)
-            } else {
-                Text(
-                    ar.tool == .line
-                        ? "Drag to draw. Lift your finger to end the stroke." : "Tap the corners of an area."
-                ).font(.caption)
             }
-            if ar.drawingPlane == nil {
-                Label(ar.surfaceTarget, systemImage: "scope").font(.caption).foregroundStyle(.secondary)
-            } else {
-                Label("Drawing surface locked", systemImage: "lock.fill").font(.caption).foregroundStyle(.secondary)
+        } else {
+            HStack(spacing: 10) {
+                if ar.mapAvailable {
+                    if ar.localization.state == .failed {
+                        Button("Keep Searching") { ar.continueSearching() }.buttonStyle(.borderedProminent)
+                            .prominentLabelContrast()
+                    }
+                    Button("Restart Recognition") { ar.startMap() }.buttonStyle(.bordered).disabled(!ar.ready)
+                } else if ar.ready {
+                    Text("This room has no scan yet. Ask the person responsible to scan it.").font(.caption)
+                } else {
+                    ProgressView().accessibilityLabel("Starting camera")
+                }
             }
-            if ar.tool != .line { DisclosureGroup("Precise placement") { captureControls } }
+            .padding(12).frame(maxWidth: .infinity)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
         }
     }
-    private var lockButton: some View {
-        Button(
-            ar.lockingView ? "Locking…" : (ar.frozenFrame == nil ? "Lock view" : "Live camera"),
-            systemImage: ar.frozenFrame == nil ? "viewfinder" : "camera"
-        ) { ar.freezeView() }
-        .font(.subheadline).lineLimit(1).disabled(
-            ar.lockingView || !ar.trackingNormal || (ar.frozenFrame == nil && !ar.targetReady)
-        ).accessibilityIdentifier("drawing.lock").frame(minHeight: 44)
+
+    /// One line that says what to do with the chosen tool.
+    private var hint: some View {
+        Label(hintText.localized, systemImage: ar.drawingPlane == nil ? "hand.point.up.left" : "lock.fill")
+            .font(.caption.weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(.regularMaterial, in: Capsule())
     }
-    private var imageButton: some View {
-        Button("Choose image", systemImage: "photo") { pickingPhoto = true }.font(.subheadline).lineLimit(1).frame(
-            minHeight: 44
-        ).accessibilityIdentifier("drawing.image")
+    private var hintText: String {
+        if ar.imageLoading { return "Loading photo…" }
+        if !ar.trackingNormal { return ar.surfaceTarget }
+        switch ar.tool {
+        case .area: return ar.draft.isEmpty ? "Drag on a surface to draw the shape" : "Drag again to redraw it, or save"
+        case .image:
+            return ar.draftImage == nil ? "Choose a photo" : "Tap a surface to place the photo"
+        default:
+            return ar.draft.isEmpty ? "Drag on a surface to draw" : "Keep drawing, or save"
+        }
     }
-    private var saveBar: some View {
+
+    /// Rectangle, circle or triangle; the drawn shape changes with it.
+    private var shapePicker: some View {
+        HStack(spacing: 4) {
+            ForEach(DrawingShape.allCases) { shape in
+                let selected = ar.shape == shape
+                Button {
+                    ar.shape = shape
+                } label: {
+                    Image(systemName: Self.symbol(of: shape)).symbolVariant(selected ? .fill : .none)
+                        .font(.title3).frame(width: 52, height: 44)
+                        .background(
+                            selected ? AnyShapeStyle(.tint.opacity(0.25)) : AnyShapeStyle(.clear), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Self.name(of: shape))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("drawing.shape.\(shape.rawValue)")
+            }
+        }
+        .padding(.horizontal, 6).background(.regularMaterial, in: Capsule())
+    }
+    private static func symbol(of shape: DrawingShape) -> String {
+        switch shape {
+        case .rectangle: "rectangle"
+        case .circle: "circle"
+        case .triangle: "triangle"
+        }
+    }
+    private static func name(of shape: DrawingShape) -> LocalizedStringKey {
+        switch shape {
+        case .rectangle: "Rectangle"
+        case .circle: "Circle"
+        case .triangle: "Triangle"
+        }
+    }
+    private var imageWidthRow: some View {
         HStack(spacing: 10) {
-            Button {
-                ar.undoPoint()
-            } label: {
-                Image(systemName: "arrow.uturn.backward").frame(width: 22, height: 22)
+            if let image = ar.draftImage {
+                Image(uiImage: image).resizable().scaledToFit().frame(width: 36, height: 32).accessibilityHidden(true)
+                Text("\(ar.imageWidth, format: .number.precision(.fractionLength(2))) m")
+                    .font(.subheadline.monospacedDigit())
+                Spacer(minLength: 4)
+                let maximum = min(Float(3), 3 / Float(image.size.height / image.size.width))
+                Stepper("Photo width", value: $ar.imageWidth, in: min(0.05, maximum)...maximum, step: 0.05)
+                    .labelsHidden().fixedSize()
+                Button {
+                    ar.imageQuarterTurns += 1
+                } label: {
+                    Image(systemName: "rotate.left").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Rotate Photo")
+                .accessibilityIdentifier("drawing.rotate")
             }
-            .buttonStyle(.bordered).frame(minWidth: 44, minHeight: 44).accessibilityLabel(
-                ar.tool == .line ? "Undo stroke" : "Undo"
-            ).disabled(ar.draft.isEmpty)
+        }
+        .padding(.horizontal, 14).frame(minHeight: 44).background(.regularMaterial, in: Capsule())
+    }
+
+    /// Tools on the left, then freeze, undo and save, as in Markup.
+    private var drawingToolbar: some View {
+        HStack(spacing: 4) {
+            toolButton(.line, title: "Draw", symbol: "scribble")
+            toolButton(.area, title: "Shape", symbol: "square.on.circle")
+            toolButton(.image, title: "Photo", symbol: "photo")
+            Divider().frame(height: 28).padding(.horizontal, 4)
             Button {
-                ar.clearDraft()
+                ar.freezeView()
             } label: {
-                Image(systemName: "trash").frame(width: 22, height: 22)
+                Image(systemName: ar.frozenFrame == nil ? "pause.circle" : "play.circle")
+                    .frame(width: 44, height: 44)
             }
-            .buttonStyle(.bordered).frame(minWidth: 44, minHeight: 44).accessibilityLabel("Clear drawing").disabled(
-                ar.draft.isEmpty && ar.drawingPlane == nil)
+            .disabled(ar.lockingView || !ar.trackingNormal || (ar.frozenFrame == nil && !ar.targetReady))
+            .accessibilityLabel(ar.frozenFrame == nil ? "Freeze View" : "Live Camera")
+            .accessibilityHint("A frozen view lets you draw without holding the iPhone still.")
+            .accessibilityIdentifier("drawing.lock")
+            Button {
+                if ar.draft.isEmpty && ar.drawingPlane != nil { ar.clearDraft() } else { ar.undoPoint() }
+            } label: {
+                Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44)
+            }
+            .disabled(ar.draft.isEmpty && ar.drawingPlane == nil)
+            .accessibilityLabel("Undo")
+            .contextMenu {
+                Button("Clear Drawing", systemImage: "trash", role: .destructive) { ar.clearDraft() }
+            }
+            Spacer(minLength: 4)
             Button {
                 saveDrawing()
             } label: {
-                Label("Save", systemImage: "checkmark").font(.headline).lineLimit(1).minimumScaleFactor(0.75).frame(
-                    maxWidth: .infinity, minHeight: 36)
+                Image(systemName: "checkmark").font(.headline).frame(width: 44, height: 44)
             }
-            .buttonStyle(.borderedProminent).prominentLabelContrast().accessibilityIdentifier("drawing.save").disabled(
-                ar.draft.isEmpty || saving || ar.imageLoading || (ar.tool == .image && ar.imageData == nil))
+            .buttonStyle(.borderedProminent).buttonBorderShape(.circle).prominentLabelContrast()
+            .disabled(ar.draft.isEmpty || saving || ar.imageLoading || (ar.tool == .image && ar.imageData == nil))
+            .accessibilityLabel("Save Drawing")
+            .accessibilityIdentifier("drawing.save")
         }
+        .font(.title3)
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(.regularMaterial, in: Capsule())
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("drawing.tools")
+    }
+
+    private func toolButton(_ kind: AnnotationKind, title: LocalizedStringKey, symbol: String) -> some View {
+        let selected = ar.tool == kind
+        return Button {
+            if selected && kind == .image { pickingPhoto = true } else { selectTool(kind) }
+        } label: {
+            Image(systemName: symbol)
+                .symbolVariant(selected ? .fill : .none)
+                .frame(width: 44, height: 44)
+                .background(selected ? AnyShapeStyle(.tint.opacity(0.25)) : AnyShapeStyle(.clear), in: Circle())
+        }
+        .accessibilityLabel(Text(title))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(kind == .image ? "drawing.image" : "drawing.tool.\(kind.rawValue)")
     }
     private func selectTool(_ kind: AnnotationKind) {
         guard kind == ar.tool || ar.draft.isEmpty else {
@@ -688,4 +731,33 @@ struct ARScreen: View {
                 store.annotations.filter { $0.room_id == room.id }, repository: store.requireRepository())
         } catch { ar.error = error.localizedDescription }
     }
+}
+
+/// How much trackable detail the camera sees, as signal bars. Recognition needs the details the scan saved, so
+/// more bars mean a better chance; the yellow feature points on screen are the same details.
+private struct DetailSignal: View {
+    let level: Int
+    var body: some View {
+        HStack(spacing: 8) {
+            HStack(alignment: .bottom, spacing: 3) {
+                ForEach(0..<4, id: \.self) { bar in
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(bar < level ? AnyShapeStyle(color) : AnyShapeStyle(.white.opacity(0.25)))
+                        .frame(width: 5, height: CGFloat(6 + bar * 4))
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: level)
+            Text(
+                level >= 3
+                    ? "Good detail – hold still"
+                    : level >= 1
+                        ? "Some detail – sweep slowly over edges and objects"
+                        : "Too little detail – point at furniture, a door frame or a picture, and turn on the light"
+            )
+            .font(.caption.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Visible detail: \(level) of 4"))
+    }
+    private var color: Color { level >= 3 ? .mint : level >= 1 ? .yellow : .orange }
 }

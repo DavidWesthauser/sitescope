@@ -1,6 +1,6 @@
 import Foundation
 
-/// A `comments` row (DATABASE_API.md): text, an image and/or a voice message on a project, house or room, optionally
+/// A `comments` row (DATABASE_API.md): text, a photo and/or a voice message on a project, house or room, optionally
 /// as a reply (`parent_id`) in the same place. The server sets `author_id` and `created_at`; only admins hide
 /// comments (`set_comment_hidden`), and nobody edits one.
 public struct Comment: Codable, Identifiable, Equatable, Sendable {
@@ -71,6 +71,13 @@ enum CommentDate {
     }
 }
 
+/// What can be attached to a comment besides text.
+public enum CommentAttachment: Sendable {
+    case photo, voice
+    public var fileExtension: String { self == .photo ? "jpg" : "m4a" }
+    public var contentType: String { self == .photo ? "image/jpeg" : "audio/mp4" }
+}
+
 /// The rules of the `comments` table, so the app only offers what the database allows.
 public enum CommentRules {
     /// `comments.body` holds 1 to 2000 characters after trimming.
@@ -80,6 +87,11 @@ public enum CommentRules {
     public static func normalized(_ text: String) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty || trimmed.count > maximumLength ? nil : trimmed
+    }
+    /// A comment needs text, a photo or a voice message (`comments_check1`); text that is there must fit.
+    public static func canPost(_ text: String, hasAttachment: Bool) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? hasAttachment : trimmed.count <= maximumLength
     }
     /// Everyone who can see a place can comment there, view-only people included (`comment_insert`: level ≥ 1).
     public static func canWrite(level: AccessLevel) -> Bool { level.canView }

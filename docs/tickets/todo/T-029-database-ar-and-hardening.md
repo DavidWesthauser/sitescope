@@ -1,30 +1,27 @@
-# T-029 Database: minimal changes for the app
+# T-029 Database: migrations, storage and pgTAP
 
 - Status: todo · Priority: P0 · Who: together · Owner: — · Depends on: T-003
-- Requirements: M1, M2, M3, M4, G3
+- Requirements: M1, M2, M3, M4, G2, G3, reproducible backend
 
 ## Description
 
-The hosted database runs the design in DATABASE_API.md (created in the SQL editor on 2026-11-26). The app (T-003, T-008) needs the changes below and nothing else; until they exist, rooms, drawings and scans stay on the phone ("couldn't upload"). The columns are the ones in `SyncEntity.insertFields` and `writableFields` (`sitescope/Core/Sync.swift`); the calls are in `sitescope/Services/RemoteStore.swift` and `Backend.swift`.
+The hosted project runs the design in DATABASE_API.md (created in the SQL editor on 2026-11-26), with `description` on projects, houses and rooms and the room counter `changes_count`. The app (T-003, T-008) needs no other table or column: a room's scan data and its drawings are one JSON file per room change in the storage-bucket (`RoomScan`, `StoragePaths.scanData`, `<project>/<house>/<room>/scan-<n>.json`), next to the scan, photo and image files. There is no `drawings` table and no scan columns on `rooms`.
 
-Nothing runs on the hosted project before a human reviewed the SQL. No existing function, policy or grant is replaced.
+The bucket and its policies exist on the hosted project. On 2026-12-08, at the team's request, three migrations were run there: the update grants (now also for profiles), removing the organization leftovers from `set_creator`, `is_active_user` and `guard_profile` (creating records and sharing failed after the organizations table was dropped), and comment files for everyone who may comment. What is missing is a reproducible copy of the database in Git and a human review.
 
-## Changes
+## Tasks
 
-1. **`revision`** (`bigint not null default 1`) on `projects`, `houses` and `rooms`, plus a `before update` trigger that raises it by 1 on every update. Clients never set it. The app writes and deletes with `…&revision=eq.<n>`.
-2. **`rooms`** gets `description`, `coordinate_id`, `map_path`, `scan_guide_jpeg`, `surfaces` and `spatial_version`. Insert may set `coordinate_id`, `description` and the scan columns; update grants for `name`, `description`, `map_path`, `scan_guide_jpeg`, `surfaces` and `spatial_version` (not `coordinate_id`).
-3. **New table `drawings`**: `id` (from the client), `room_id` (references `rooms`, cascade delete), `coordinate_id`, `kind` (`line`, `area` or `image`), `pose`, `points`, `strokes`, `image` and `revision` (with the same trigger). Read with level ≥ 1 on the room, insert, update and delete with level ≥ 2 (`scope_level` through the room's ids). Update grants for `pose`, `points`, `strokes` and `image`.
-4. **Storage**: private bucket `storage-bucket`, paths from `StoragePaths` (`<project>/image.jpg`, `<project>/<house>/image.jpg`, `<project>/<house>/<room>/<file>`). Written as `supabase/migrations/20261202120000_storage_bucket.sql`; not yet reviewed or run on the hosted project.
-
-## Order
-
-- [ ] Put the current design into Git as the first migration in `supabase/migrations/`, marked as applied on the hosted project.
-- [ ] Put changes 1–4 into a second migration.
-- [ ] A human reviews the SQL.
-- [ ] Only then run it on the hosted project.
+- [x] Storage: private bucket `storage-bucket` with policies by path (`supabase/migrations/20261202120000_storage_bucket.sql`).
+- [x] Column update grants on projects, houses, rooms and profiles (`supabase/migrations/20261202130000_update_grants.sql`); run on the hosted project 2026-12-08 (saving a scan failed with `permission denied for table rooms`).
+- [x] Organization leftovers removed (`supabase/migrations/20261208120000_drop_organization_leftovers.sql`); run on the hosted project 2026-12-08.
+- [x] Comment photos and voice messages (`supabase/migrations/20261208130000_comment_attachments.sql`, T-011); run on the hosted project 2026-12-08.
+- [ ] Put the hosted design into Git as the first migration (ordered before the two above), marked as applied on the hosted project.
+- [ ] A human reviews the four migrations against the hosted project.
+- [ ] Creating a project accepts any `responsible_id`; add a guard so only an admin may set someone else.
+- [ ] pgTAP in `supabase/tests/`: outsiders read nothing; a profile changes only by its owner; houses invisible to outsiders and delete cascades; allowed and denied actions per level (T-006); a removed member reads nothing; comment rules (any level ≥ 1 posts, own delete, responsible deletes any, hidden only for admins); storage paths by level.
 
 ## Acceptance criteria
 
-- [ ] `supabase db reset` rebuilds design plus changes locally.
+- [ ] `supabase db reset` rebuilds the hosted design plus both migrations locally, and `supabase test db` passes.
 - [ ] A human reviewed the SQL; afterwards the hosted schema equals `supabase/migrations/`.
 - [ ] The app syncs a room with its scan and drawings to the hosted project and back to a second phone (H-003).

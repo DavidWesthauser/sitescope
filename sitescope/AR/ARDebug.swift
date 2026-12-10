@@ -6,37 +6,20 @@
     import UIKit
 
     /// Developer toggles for the AR screen. Debug builds only. Everything is off at every launch, so a forgotten
-    /// toggle never changes a later test. None of these change what is saved in a room map; the mesh only changes the
-    /// session configuration.
+    /// toggle never changes a later test. None of these change what is saved in a room map. Feature points and the
+    /// LiDAR mesh are regular settings (`ARScenePreferences`).
     @MainActor final class ARDebugSettings: ObservableObject {
         static let shared = ARDebugSettings()
         /// Sent after a toggle that changes the AR view or the session has its new value.
         let changed = PassthroughSubject<Void, Never>()
         @Published var readout = false
-        @Published var featurePoints = false { didSet { changed.send() } }
-        /// Needs a LiDAR phone. Applied when the session next starts, because it changes the configuration.
-        @Published var sceneMesh = false {
-            didSet {
-                // Mesh drawing depends on the mesh; clearing it here keeps a greyed-out toggle from staying on.
-                if !sceneMesh { meshDrawing = false }
-                changed.send()
-            }
-        }
-        /// Freehand strokes follow the LiDAR mesh instead of one locked plane. Only takes effect in a session that
-        /// was started with the mesh; see `ARController.drawsOnMesh`.
-        @Published var meshDrawing = false { didSet { changed.send() } }
         @Published var anchorGeometry = false { didSet { changed.send() } }
         @Published var anchorOrigins = false { didSet { changed.send() } }
         @Published var worldOrigin = false { didSet { changed.send() } }
         @Published var statistics = false { didSet { changed.send() } }
-        /// Fixed for the device, so it is asked once instead of on every touch sample.
-        let meshSupported = ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh)
-        var drawsOnMesh: Bool { meshDrawing && sceneMesh && meshSupported }
         private init() {}
         var debugOptions: ARView.DebugOptions {
             var options: ARView.DebugOptions = []
-            if featurePoints { options.insert(.showFeaturePoints) }
-            if sceneMesh && meshSupported { options.insert(.showSceneUnderstanding) }
             if anchorGeometry { options.insert(.showAnchorGeometry) }
             if anchorOrigins { options.insert(.showAnchorOrigins) }
             if worldOrigin { options.insert(.showWorldOrigin) }
@@ -136,18 +119,6 @@
                         }.disabled(!settings.readout)
                     }
                     Section("Scene") {
-                        Toggle("Feature points", isOn: $settings.featurePoints)
-                        Toggle("LiDAR mesh", isOn: $settings.sceneMesh).disabled(!settings.meshSupported)
-                        Text(
-                            settings.meshSupported
-                                ? "The mesh starts with the next AR session: close and reopen AR. Restarting a scan would discard it."
-                                : "This phone has no LiDAR scanner."
-                        ).font(.footnote).foregroundStyle(.secondary)
-                        Toggle("Draw on mesh", isOn: $settings.meshDrawing).disabled(!settings.sceneMesh)
-                        Text(
-                            "Freehand lines follow the LiDAR mesh instead of a flat plane. Needs an AR session started with the mesh; the locked view and other tools are unchanged."
-                        )
-                        .font(.footnote).foregroundStyle(.secondary)
                         Toggle("Plane geometry", isOn: $settings.anchorGeometry)
                         Toggle("Anchor origins", isOn: $settings.anchorOrigins)
                         Toggle("World origin", isOn: $settings.worldOrigin)

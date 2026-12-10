@@ -56,7 +56,7 @@ struct HouseView: View {
                         RecordRow(
                             title: room.name, subtitle: subtitle(room),
                             systemImage: room.map_path == nil ? "viewfinder" : "cube.transparent",
-                            state: store.syncState(of: RecordKey(.room, room.id)))
+                            state: store.syncState(of: RecordKey(.room, room.id)), scope: .room(project, house, room))
                     }
                     .contextMenu { RetryMenuButton(key: RecordKey(.room, room.id)) }
                     .retrySwipe(RecordKey(.room, room.id), store: store)
@@ -66,8 +66,6 @@ struct HouseView: View {
                 }
             } header: {
                 Text("Rooms")
-            } footer: {
-                if level.canContribute { Text("Rooms can also be added offline; they upload later.") }
             }
             CommentsSection(scope: .house(project, house))
             PeopleSection(
@@ -78,7 +76,7 @@ struct HouseView: View {
                 DeleteSection(
                     title: "Delete House", name: house.name,
                     message: "This deletes the house with its rooms, scans and drawings for everyone.",
-                    footer: online ? "Removes the house for everyone with access." : "Deleting needs a connection.",
+                    footer: online ? nil : "Deleting needs a connection.",
                     identifier: "house.delete", enabled: online
                 ) {
                     store.run {
@@ -119,6 +117,6 @@ struct HouseView: View {
         let scan =
             room.map_path == nil
             ? "Not scanned" : counted(store.annotations.filter { $0.room_id == room.id }.count, "drawing")
-        return "\(room.status.label) · \(scan)"
+        return "\(room.status.label.localized) · \(scan)"
     }
 }

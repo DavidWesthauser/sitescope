@@ -19,7 +19,7 @@ final class ScanCoverageTests: XCTestCase {
     }
 
     func testBriefSweepDoesNotQualifyButPausedViewsDo() {
-        var coverage = ScanCoverage()
+        var coverage = ScanCoverage(dwell: 0.75)
         for i in 0..<4 {
             let angle = Float(i) * .pi / 2 + 0.2
             coverage.observe(
@@ -40,7 +40,7 @@ final class ScanCoverageTests: XCTestCase {
     }
 
     func testProgressAccumulatesOnlyWithinOneSteadySector() {
-        var coverage = ScanCoverage()
+        var coverage = ScanCoverage(dwell: 0.75)
         coverage.observe(position: .zero, forward: forward, reliable: true, at: 0)
         let heading = coverage.currentHeading!
         coverage.observe(position: SIMD3(0.1, 0, 0), forward: forward, reliable: true, at: 0.375)
@@ -54,7 +54,7 @@ final class ScanCoverageTests: XCTestCase {
     }
 
     func testMotionAndLongGapsRestartDwell() {
-        var coverage = ScanCoverage()
+        var coverage = ScanCoverage(dwell: 0.75)
         coverage.observe(position: .zero, forward: forward, reliable: true, at: 0)
         coverage.observe(position: SIMD3(0.36, 0, 0), forward: forward, reliable: true, at: 0.75)
         XCTAssertTrue(coverage.headings.isEmpty)
@@ -69,7 +69,7 @@ final class ScanCoverageTests: XCTestCase {
     }
 
     func testTrackingLossPreservesCompletedViewsAndResetsPendingView() {
-        var coverage = ScanCoverage()
+        var coverage = ScanCoverage(dwell: 0.75)
         pause(&coverage, at: 0)
         let confirmed = coverage.headings
         let other = SIMD3<Float>(1, 0, 0)
@@ -88,7 +88,7 @@ final class ScanCoverageTests: XCTestCase {
     }
 
     func testBackwardClockStartsFreshCandidateAndRepeatedTimeCannotFinish() {
-        var coverage = ScanCoverage()
+        var coverage = ScanCoverage(dwell: 0.75)
         coverage.observe(position: .zero, forward: forward, reliable: true, at: 10)
         coverage.observe(position: .zero, forward: forward, reliable: true, at: 10.5)
         coverage.observe(position: .zero, forward: forward, reliable: true, at: 9)
@@ -100,7 +100,7 @@ final class ScanCoverageTests: XCTestCase {
     }
 
     func testExplicitInterruptRetainsCompletedEvidenceAndClearsPendingTiming() {
-        var coverage = ScanCoverage()
+        var coverage = ScanCoverage(dwell: 0.75)
         pause(&coverage, at: 0)
         let headings = coverage.headings
         let positions = coverage.positions
@@ -124,7 +124,7 @@ final class ScanCoverageTests: XCTestCase {
             (.zero, SIMD3(.infinity, 0, 1), 1), (.zero, SIMD3(0, 1, 0), 1),
         ]
         for (position, direction, time) in invalid {
-            var coverage = ScanCoverage()
+            var coverage = ScanCoverage(dwell: 0.75)
             coverage.observe(position: .zero, forward: forward, reliable: true, at: 0)
             coverage.observe(position: position, forward: direction, reliable: true, at: time)
             XCTAssertNil(coverage.currentHeading)
@@ -136,7 +136,7 @@ final class ScanCoverageTests: XCTestCase {
     }
 
     func testQualifiedPositionsAreSpacedAndBounded() {
-        var coverage = ScanCoverage()
+        var coverage = ScanCoverage(dwell: 0.75)
         pause(&coverage, at: 0)
         pause(&coverage, position: SIMD3(0.49, 0, 0), at: 1)
         XCTAssertEqual(coverage.positions.count, 1)
@@ -156,10 +156,36 @@ final class ScanCoverageTests: XCTestCase {
     }
 
     func testOneQualifiedPauseCannotAddMultiplePositionSamples() {
-        var coverage = ScanCoverage()
+        var coverage = ScanCoverage(dwell: 0.75)
         coverage.observe(position: .zero, forward: forward, reliable: true, at: 0)
         coverage.observe(position: SIMD3(0.3, 0, 0), forward: forward, reliable: true, at: 0.75)
         coverage.observe(position: SIMD3(-0.3, 0, 0), forward: forward, reliable: true, at: 0.8)
         XCTAssertEqual(coverage.positions.count, 1)
+    }
+
+    func testTurnPointsToTheNearestMissingDirection() throws {
+        var coverage = ScanCoverage(dwell: 0.75)
+        // Nothing recorded: the nearest direction middle is 45 degrees away.
+        XCTAssertEqual(abs(try XCTUnwrap(coverage.turnToMissingDirection(fromYaw: 0))), .pi / 4, accuracy: 0.0001)
+        // Facing +z (yaw 0) records the sector [0, π/2); the nearest missing one is to the right, centred at -π/4.
+        pause(&coverage, at: 0)
+        XCTAssertEqual(coverage.headings, [2])
+        XCTAssertEqual(try XCTUnwrap(coverage.turnToMissingDirection(fromYaw: 0)), -.pi / 4, accuracy: 0.0001)
+        // Turns wrap around: from just below π the missing sector centred at 3π/4 is a small left turn back.
+        XCTAssertEqual(
+            try XCTUnwrap(coverage.turnToMissingDirection(fromYaw: .pi - 0.1)), 3 * .pi / 4 - (.pi - 0.1),
+            accuracy: 0.0001)
+        XCTAssertNil(coverage.turnToMissingDirection(fromYaw: .nan))
+    }
+
+    func testNoTurnOnceEveryDirectionIsRecorded() {
+        var coverage = ScanCoverage(dwell: 0.75)
+        for i in 0..<4 {
+            let angle = Float(i) * .pi / 2 + 0.2
+            pause(
+                &coverage, position: SIMD3(Float(i) * 0.6, 0, 0), forward: SIMD3(sin(angle), 0, cos(angle)),
+                at: Double(i) * 2)
+        }
+        XCTAssertNil(coverage.turnToMissingDirection(fromYaw: 1))
     }
 }

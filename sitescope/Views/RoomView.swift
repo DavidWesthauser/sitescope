@@ -1,8 +1,8 @@
 import ARKit
 import SwiftUI
 
-/// A room: sync problems first (only when there are any), then the image, description, dimensions and status
-/// (database columns), the scan and drawings (files in the storage-bucket), comments, people and, alone in the last
+/// A room: sync problems first (only when there are any), then the image, description, the scan and drawings (files
+/// in the storage-bucket), dimensions and status (database columns), comments, people and, alone in the last
 /// section, deleting (CONVENTIONS.md). Its name is the inline title; Edit (Contacts style) renames it and changes the
 /// image. Members (level ≥ 2) change everything inside the room, also offline, except renaming, which needs a
 /// connection; removing the image, deleting and adding people need level 3; handing the room over needs level 3 on
@@ -12,6 +12,9 @@ struct RoomView: View {
     @Environment(\.dismiss) private var dismiss
     let roomID: UUID
     @State private var arMode: ARMode?
+    /// The 3D view opens full screen: turning the model starts at the screen edge, where a pushed screen would
+    /// go back instead.
+    @State private var showing3D = false
     @State private var height = ""
     @State private var length = ""
     @State private var width = ""
@@ -52,8 +55,9 @@ struct RoomView: View {
                 guard !deleted else { return }
                 store.run { try await store.describeRoom(room, as: text) }
             }
-            details(room, editable: level.canContribute)
+            // The scan is the room's main feature, so it comes before the dimensions.
             scan(room, editable: level.canContribute)
+            details(room, editable: level.canContribute)
             CommentsSection(scope: scope)
             PeopleSection(
                 scope: scope, current: room.responsible_id,
@@ -63,8 +67,7 @@ struct RoomView: View {
                 DeleteSection(
                     title: "Delete Room", name: room.name,
                     message: "This deletes the room with its scan and drawings for everyone.",
-                    footer: online || !uploaded
-                        ? "Removes the room for everyone with access." : "Deleting needs a connection.",
+                    footer: online || !uploaded ? nil : "Deleting needs a connection.",
                     identifier: "room.delete", enabled: online || !uploaded
                 ) {
                     store.run {
@@ -98,6 +101,18 @@ struct RoomView: View {
         .onChange(of: editingDimension) { _, editing in if !editing { saveDetails(of: room) } }
         .onChange(of: status) { _, _ in saveDetails(of: room) }
         .onDisappear { saveDetails(of: room) }
+        .fullScreenCover(isPresented: $showing3D) {
+            NavigationStack {
+                RoomModelView(room: room)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button("Done") { showing3D = false }.fontWeight(.semibold)
+                                .accessibilityIdentifier("model.done")
+                        }
+                    }
+            }
+            .environmentObject(store)
+        }
         .fullScreenCover(item: $arMode) { mode in
             ARScreen(room: room, mode: mode, manager: level.canContribute).environmentObject(store)
         }
@@ -112,13 +127,13 @@ struct RoomView: View {
                 DimensionField(title: "Width", text: $width, focus: $editingDimension)
                 DimensionField(title: "Height", text: $height, focus: $editingDimension)
                 Picker("Status", selection: $status) {
-                    ForEach(RoomStatus.allCases) { Text($0.label).tag($0) }
+                    ForEach(RoomStatus.allCases) { Text($0.label.localized).tag($0) }
                 }.accessibilityIdentifier("room.status")
             } else {
                 LabeledContent("Length", value: Self.metres(room.length))
                 LabeledContent("Width", value: Self.metres(room.width))
                 LabeledContent("Height", value: Self.metres(room.height))
-                LabeledContent("Status", value: room.status.label)
+                LabeledContent("Status", value: room.status.label.localized)
             }
             LabeledContent("Area", value: area(room).map { "\(Self.number($0)) m²" } ?? "–")
         } header: {
@@ -130,8 +145,6 @@ struct RoomView: View {
                         "Use positive numbers in metres, e.g. \(Self.number(4.25)). Nothing is saved until all are valid."
                     )
                     .foregroundStyle(Color("Warning"))
-                } else {
-                    Text("Metres, saved when you tap Done. Leave empty if unknown.")
                 }
             }
         }
@@ -150,17 +163,30 @@ struct RoomView: View {
                     Label("Not scanned yet", systemImage: "viewfinder").foregroundStyle(.secondary)
                 }
             } else {
-                LabeledContent {
-                    Text("\(store.annotations.filter { $0.room_id == room.id }.count)")
-                } label: {
-                    Label("Drawings", systemImage: "scribble")
-                }
                 Button("View in AR", systemImage: "arkit") { arMode = .walkthrough }
                     .accessibilityIdentifier("room.view")
                 if editable {
                     Button("Draw in AR", systemImage: "pencil.tip.crop.circle") { arMode = .editing }
                         .accessibilityIdentifier("room.draw")
                 }
+            }
+            // The 3D model needs no camera, so it also opens on phones without AR and offline.
+            if !(room.surfaces ?? []).isEmpty || store.annotations.contains(where: { $0.room_id == room.id }) {
+                Button("View in 3D", systemImage: "cube") { showing3D = true }
+                    .accessibilityIdentifier("room.view3D")
+            }
+            let drawings = store.annotations.filter { $0.room_id == room.id }
+            if !drawings.isEmpty {
+                NavigationLink {
+                    DrawingListView(roomID: room.id, editable: editable)
+                } label: {
+                    LabeledContent {
+                        Text("\(drawings.count)")
+                    } label: {
+                        Label("Drawings", systemImage: "scribble")
+                    }
+                }
+                .accessibilityIdentifier("room.drawings")
             }
             NavigationLink {
                 TrackingTipsView()
@@ -170,12 +196,7 @@ struct RoomView: View {
         } header: {
             Text("Scan")
         } footer: {
-            Text(
-                !Self.canScan
-                    ? "Scanning and AR need an iPhone with a camera that supports AR."
-                    : room.map_path == nil
-                        ? "Scan the room once; drawings are placed on its walls and surfaces. Works offline."
-                        : "Drawings appear in place once the iPhone recognizes the room.")
+            if !Self.canScan { Text("Scanning and AR need an iPhone with a camera that supports AR.") }
         }
     }
 

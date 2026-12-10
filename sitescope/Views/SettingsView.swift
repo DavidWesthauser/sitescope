@@ -4,6 +4,8 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject var store: Store
     @AppStorage(AppearancePreference.storageKey) private var appearance = AppearancePreference.system
+    @AppStorage(ARScenePreferences.featurePointsKey) private var featurePoints = true
+    @AppStorage(ARScenePreferences.lidarMeshKey) private var lidarMesh = true
     @State private var name = ""
     @State private var signingOut = false
     @FocusState private var editingName: Bool
@@ -31,10 +33,7 @@ struct SettingsView: View {
             } header: {
                 Text("Account")
             } footer: {
-                Text(
-                    store.isOnline
-                        ? "Others see your name on projects you share. You sign in with your email."
-                        : "Your name can be changed when you’re online.")
+                if !store.isOnline { Text("Your name can be changed when you’re online.") }
             }
             Section {
                 if SyncStatusText.isVisible(store) {
@@ -49,7 +48,8 @@ struct SettingsView: View {
                 Text("Sync")
             } footer: {
                 Text(
-                    store.syncProblem ?? "Changes are saved on this iPhone first and upload when you’re online.")
+                    (store.syncProblem ?? "Changes are saved on this iPhone first and upload when you’re online.")
+                        .localized)
             }
             if !store.failedItems.isEmpty {
                 Section {
@@ -73,8 +73,16 @@ struct SettingsView: View {
             }
             SyncNoticesSection()
             Section("General") {
+                NavigationLink(value: Route.language) {
+                    LabeledContent {
+                        Text(verbatim: LanguageSettingsModel().current?.nativeName ?? "")
+                    } label: {
+                        Label("Language", systemImage: "globe")
+                    }
+                }
+                .accessibilityIdentifier("settings.language")
                 Picker(selection: $appearance) {
-                    ForEach(AppearancePreference.allCases) { Text($0.label).tag($0) }
+                    ForEach(AppearancePreference.allCases) { Text($0.label.localized).tag($0) }
                 } label: {
                     Label("Appearance", systemImage: "circle.lefthalf.filled")
                 }.accessibilityIdentifier("settings.appearance")
@@ -83,6 +91,18 @@ struct SettingsView: View {
                 } label: {
                     Label("Scanning Tips", systemImage: "lightbulb")
                 }
+            }
+            Section {
+                Toggle(isOn: $featurePoints) {
+                    Label("Feature Points", systemImage: "circle.dotted")
+                }.accessibilityIdentifier("settings.featurePoints")
+                if ARScenePreferences.meshSupported {
+                    Toggle(isOn: $lidarMesh) {
+                        Label("LiDAR Mesh", systemImage: "square.grid.3x3")
+                    }.accessibilityIdentifier("settings.lidarMesh")
+                }
+            } header: {
+                Text("Scanning")
             }
             Section {
                 LabeledContent("Version", value: Self.version)

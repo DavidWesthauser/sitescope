@@ -65,6 +65,19 @@ public enum StoragePaths {
     /// Scan files get a new name for every scan; the scan data file points at the current one.
     public static func scan(_ room: Room) -> String { "\(self.room(room))/scan-\(id(UUID())).worldmap" }
     public static func photo(_ room: Room) -> String { "\(self.room(room))/photo-\(id(UUID())).png" }
+    /// The folder of a project, house or room.
+    public static func folder(of scope: AccessScope) -> String {
+        switch scope {
+        case .project(let project): return self.project(project.id)
+        case .house(let project, let house): return self.house(house.id, in: project.id)
+        case .room(_, _, let room): return self.room(room)
+        }
+    }
+    /// A comment's photo or voice message, next to the place's other files. The database lets everyone who may
+    /// comment there upload exactly these names (`is_comment_file`).
+    public static func commentFile(_ scope: AccessScope, comment: UUID, kind: CommentAttachment) -> String {
+        "\(folder(of: scope))/comment-\(id(comment)).\(kind.fileExtension)"
+    }
     /// The scan data file of one room revision.
     public static func scanData(_ room: Room, revision: Int) -> String { "\(self.room(room))/scan-\(revision).json" }
 }

@@ -35,6 +35,7 @@
                 vertices: [Point3(.zero), Point3(SIMD3(2.4, 0, 0)), Point3(SIMD3(2.4, 0, 2)), Point3(SIMD3(0, 0, 2))],
                 vertical: true)
             var ready = ScanProgress()
+            ready.coverage = ScanCoverage(dwell: 0.75)
             ready.normalTracking = true
             ready.mapReady = true
             ready.stableSeconds = 3
@@ -60,7 +61,7 @@
                 let ar = ARController(room: room, mode: mode)
                 if name == "scan-partial" {
                     var partial = ready
-                    partial.coverage = ScanCoverage()
+                    partial.coverage = ScanCoverage(dwell: 0.75)
                     partial.coverage.observe(position: .zero, forward: SIMD3(0, 0, 1), reliable: true, at: 0)
                     partial.coverage.observe(position: .zero, forward: SIMD3(0, 0, 1), reliable: true, at: 0.375)
                     ar.ready = true
@@ -255,7 +256,8 @@
             XCTAssertEqual(ar.cachedSurfaceCount, 128)
             ar.renderScanSurfaces()
             XCTAssertEqual(ar.view.scene.anchors.count, 24)
-            XCTAssertEqual(ar.view.scene.anchors.reduce(0, { $0 + $1.children.count }), 48)
+            // Outline, halo and the scanning fill per patch.
+            XCTAssertEqual(ar.view.scene.anchors.reduce(0, { $0 + $1.children.count }), 72)
             let instruction = Annotation(
                 room: room, kind: .line, pose: .identity, points: [Point3(.zero), Point3(SIMD3(1, 0, 0))])
             ar.annotations = [instruction]
@@ -275,7 +277,8 @@
             XCTAssertEqual(ar.cachedSurfaceCount, 128)
             ar.renderScanSurfaces()
             XCTAssertEqual(ar.view.scene.anchors.count, 12)
-            XCTAssertEqual(ar.view.scene.anchors.reduce(0, { $0 + $1.children.count }), 12)
+            // Reduced: no halo, outline and fill only.
+            XCTAssertEqual(ar.view.scene.anchors.reduce(0, { $0 + $1.children.count }), 24)
             ar.stop()
         }
         func testMiniatureRendersWithoutAnAnimationClock() throws {
@@ -356,7 +359,8 @@
             ar.updateSurfacePatch(patch)
             ar.renderScanSurfaces()
             let root = try XCTUnwrap(ar.view.scene.anchors.first)
-            XCTAssertEqual(root.children.count, 2)  // One batched outline plus one halo, regardless of edge count.
+            // One batched outline, one halo and one fill, regardless of edge count.
+            XCTAssertEqual(root.children.count, 3)
             ar.updateSurfacePatch(patch)
             ar.renderScanSurfaces()
             XCTAssertTrue(root === ar.view.scene.anchors.first)

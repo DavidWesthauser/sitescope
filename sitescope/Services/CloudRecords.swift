@@ -32,26 +32,3 @@ struct GrantArguments: Encodable {
         try c.encode(role, forKey: .new_role)
     }
 }
-
-/// The columns of an organization an admin sets; the id only on insert.
-struct OrganizationRecord: Encodable {
-    let organization: Organization
-    let includesID: Bool
-    private enum Keys: String, CodingKey { case id, name, status, responsible_id }
-    func encode(to encoder: Encoder) throws {
-        var c = encoder.container(keyedBy: Keys.self)
-        if includesID { try c.encode(organization.id, forKey: .id) }
-        try c.encode(organization.name, forKey: .name)
-        try c.encode(organization.status, forKey: .status)
-        try c.encode(organization.responsible_id, forKey: .responsible_id)
-    }
-}
-
-struct OrganizationAssignment: Encodable {
-    let organization_id: UUID?
-    private enum Keys: String, CodingKey { case organization_id }
-    func encode(to encoder: Encoder) throws {
-        var c = encoder.container(keyedBy: Keys.self)
-        try c.encode(organization_id, forKey: .organization_id)
-    }
-}

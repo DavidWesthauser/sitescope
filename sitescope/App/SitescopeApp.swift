@@ -5,6 +5,8 @@ import UIKit
     @StateObject private var store = Store()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppearancePreference.storageKey) private var appearance = AppearancePreference.system
+    /// The language chosen in the app; empty follows the iPhone.
+    @AppStorage(LanguageOverride.storageKey) private var language = ""
     init() {
         // HIG (Text fields): show a Clear button at the trailing end of single-line text fields.
         UITextField.appearance().clearButtonMode = .whileEditing
@@ -26,6 +28,11 @@ import UIKit
                 }
             }
             .environmentObject(store)
+            // A chosen language applies at once: SwiftUI texts read the locale, plain strings `LanguageOverride`.
+            // A new identity redraws every screen, so no text stays in the old language; the project list then
+            // reopens Settings > Language (`LanguageOverride.takeReopenRequest`).
+            .environment(\.locale, language.isEmpty ? .autoupdatingCurrent : Locale(identifier: language))
+            .id(language)
             .appAppearance(appearance)
             .alert(
                 "Couldn’t Complete the Action",
@@ -33,7 +40,23 @@ import UIKit
             ) {
                 Button("OK") { store.error = nil }
             } message: {
-                Text(store.error ?? "")
+                Text((store.error ?? "").localized)
+            }
+            // Links from the confirmation and password emails come back here (`AuthLink.redirect`).
+            .onOpenURL { url in Task { await store.handleAuthLink(url) } }
+            .sheet(
+                isPresented: Binding(
+                    get: { store.choosingNewPassword }, set: { if !$0 { store.choosingNewPassword = false } })
+            ) {
+                NewPasswordView().environmentObject(store)
+            }
+            .alert(
+                "Done",
+                isPresented: Binding(get: { store.authNotice != nil }, set: { if !$0 { store.authNotice = nil } })
+            ) {
+                Button("OK") { store.authNotice = nil }
+            } message: {
+                Text((store.authNotice ?? "").localized)
             }
             // Coming back to the app uploads what waited and fetches what others changed (T-008).
             .onChange(of: scenePhase) { _, phase in

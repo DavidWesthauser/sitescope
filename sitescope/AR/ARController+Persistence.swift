@@ -55,10 +55,9 @@ extension ARController {
             try await repository.publishRoom(publication)
             return try finishMapPublication(publication, generation: generation)
         }
-        guard scan.canFinish else {
-            throw AppError.message(
-                "Pause at textured views in all four directions from at least three positions. Wait for stable tracking, detected surfaces and a ready room map."
-            )
+        // The checks advise; saving needs only what ARKit needs for a map (the user decides when the room is done).
+        guard scan.canSave else {
+            throw AppError.message("Hold the iPhone steady on a scanned area until tracking is normal, then try again.")
         }
         if mapSave.data == nil {
             let guide: String?
@@ -136,6 +135,7 @@ extension ARController {
     func beginEditing(_ savedRoom: Room) {
         room = savedRoom
         mode = .editing
+        removeScanGuides()
         showSurfaceGuides = false
         scannedThisSession = true
         localization.propose(.identity, method: .map)

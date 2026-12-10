@@ -52,7 +52,9 @@ struct ProjectView: View {
                 }
                 ForEach(houses) { house in
                     NavigationLink(value: Route.house(house.id)) {
-                        RecordRow(title: house.name, subtitle: roomCount(house), systemImage: "house", state: .synced)
+                        RecordRow(
+                            title: house.name, subtitle: roomCount(house), systemImage: "house", state: .synced,
+                            scope: .house(project, house))
                     }
                 }
                 if level.canManage {
@@ -73,7 +75,7 @@ struct ProjectView: View {
                 DeleteSection(
                     title: "Delete Project", name: project.name,
                     message: "This deletes the project with its houses, rooms, scans and drawings for everyone.",
-                    footer: online ? "Removes the project for everyone with access." : "Deleting needs a connection.",
+                    footer: online ? nil : "Deleting needs a connection.",
                     identifier: "project.delete", enabled: online
                 ) {
                     store.run {

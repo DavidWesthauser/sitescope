@@ -82,7 +82,7 @@ final class SpatialTests: XCTestCase {
         XCTAssertEqual(p.z, 1, accuracy: 0.0001)
     }
     func testCoverageNeedsTranslationAndDifferentDirections() {
-        var coverage = ScanCoverage()
+        var coverage = ScanCoverage(dwell: 0.75)
         for i in 0..<4 {
             let angle = Float(i) * Float.pi / 2 + 0.2
             for offset in [0.0, 0.75] {
@@ -106,7 +106,7 @@ final class SpatialTests: XCTestCase {
             }
         }
         XCTAssertTrue(coverage.ready)
-        var oneDirection = ScanCoverage()
+        var oneDirection = ScanCoverage(dwell: 0.75)
         for (i, x) in [Float(0), 0.6, 1.2].enumerated() {
             for offset in [0.0, 0.75] {
                 oneDirection.observe(
@@ -353,6 +353,7 @@ extension SpatialTests {
     }
     func testScanReadinessRequiresRealSurfacesAndStableTracking() throws {
         var progress = ScanProgress()
+        progress.coverage = ScanCoverage(dwell: 0.75)
         progress.normalTracking = true
         progress.mapReady = true
         progress.stableSeconds = 3
@@ -371,6 +372,26 @@ extension SpatialTests {
                     at: Double(i) + offset)
             }
         }
+        // Strict: walls all around, floor or ceiling, and ARKit's full mapping state, not just any surface.
+        XCTAssertFalse(progress.canFinish)
+        XCTAssertEqual(progress.nextStep, .walls, "Walls first, from the floor or from the ceiling")
+        progress.checklist.wallCoverage = 0.5
+        XCTAssertEqual(progress.nextStep, .walls)
+        XCTAssertEqual(progress.stepProgress ?? 0, 0.5 / 0.75, accuracy: 0.001)
+        progress.checklist.wallCoverage = 0.75
+        XCTAssertEqual(progress.nextStep, .floor)
+        // The ceiling is enough when the floor is hidden.
+        progress.checklist.ceilingProgress = 1
+        XCTAssertEqual(progress.nextStep, .mapping)
+        progress.mapComplete = true
+        XCTAssertEqual(progress.nextStep, .ready)
+        // Few feature points (a plain wall) never block scanning surfaces; they are asked for only at the end.
+        progress.featureCount = 3
+        progress.checklist.wallCoverage = 0.25
+        XCTAssertEqual(progress.nextStep, .walls)
+        progress.checklist.wallCoverage = 1
+        XCTAssertEqual(progress.nextStep, .findDetail)
+        progress.featureCount = ScanProgress.minimumFeatureCount
         XCTAssertTrue(progress.canFinish)
         XCTAssertEqual(progress.stage, 3)
         XCTAssertEqual(progress.horizontalCount, 1)

@@ -12,22 +12,56 @@ struct ProjectListView: View {
         query.isEmpty ? store.projects : store.projects.filter { $0.name.localizedCaseInsensitiveContains(query) }
     }
 
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var searching: Bool { !trimmedQuery.isEmpty }
+
+    /// Creates the searched name directly; the name rules are the same as for New Project.
+    private func creatingFromSearch() {
+        let name = trimmedQuery
+        store.run {
+            try await store.createProject(name: name)
+            query = ""
+        }
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             List {
-                SyncNoticesSection()
+                // While searching, only results: sync notices would sit under the empty-search message.
+                if !searching { SyncNoticesSection() }
                 ForEach(shown) { project in
                     NavigationLink(value: Route.project(project.id)) {
                         RecordRow(
                             title: project.name,
-                            subtitle: "Responsible: \(store.shownName(of: project.responsible_id))",
-                            systemImage: "building.2", state: .synced)
+                            subtitle: String(
+                                format: "Responsible: %@".localized, store.shownName(of: project.responsible_id)),
+                            systemImage: "building.2", state: .synced, scope: .project(project))
                     }
                 }
-                SyncStatusSection()
+                if searching
+                    && !store.projects.contains(where: { $0.name.caseInsensitiveCompare(trimmedQuery) == .orderedSame })
+                {
+                    Section {
+                        Button {
+                            creatingFromSearch()
+                        } label: {
+                            Label("Create Project “\(trimmedQuery)”", systemImage: "plus.circle.fill")
+                        }
+                        .disabled(!store.isOnline)
+                        .accessibilityIdentifier("projects.createFromSearch")
+                    } footer: {
+                        if shown.isEmpty {
+                            Text(
+                                store.isOnline
+                                    ? "No project matches “\(trimmedQuery)”."
+                                    : "No project matches “\(trimmedQuery)”. Creating a project needs a connection.")
+                        }
+                    }
+                }
+                if !searching { SyncStatusSection() }
             }
             .overlay {
-                if store.projects.isEmpty {
+                if store.projects.isEmpty && !searching {
                     ContentUnavailableView {
                         Label("No Projects", systemImage: "building.2")
                     } description: {
@@ -36,8 +70,6 @@ struct ProjectListView: View {
                         Button("New Project") { creating = true }.buttonStyle(.borderedProminent)
                             .disabled(!store.isOnline)
                     }
-                } else if shown.isEmpty {
-                    ContentUnavailableView.search(text: query)
                 }
             }
             .navigationTitle("Projects")
@@ -45,9 +77,7 @@ struct ProjectListView: View {
             .refreshable { await store.refresh() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink {
-                        SettingsView()
-                    } label: {
+                    NavigationLink(value: Route.settings) {
                         Label("Settings", systemImage: "gearshape")
                     }.accessibilityIdentifier("settings.open")
                 }
@@ -62,7 +92,13 @@ struct ProjectListView: View {
                 case .project(let id): ProjectView(projectID: id)
                 case .house(let id): HouseView(houseID: id)
                 case .room(let id): RoomView(roomID: id)
+                case .settings: SettingsView()
+                case .language: LanguageSettingsView()
                 }
+            }
+            // After a language change the whole app is redrawn; this brings the Language screen back.
+            .onAppear {
+                if LanguageOverride.takeReopenRequest() { path = [.settings, .language] }
             }
             .namePrompt("New Project", placeholder: "Project Name", isPresented: $creating) { name in
                 store.run {

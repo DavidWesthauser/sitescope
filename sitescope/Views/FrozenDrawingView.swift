@@ -99,10 +99,18 @@ struct FrozenDrawingView: View {
                         if ar.tool == .line || ar.tool == .arrow {
                             ar.beginStroke()
                             capture(value.location, in: geometry.size)
+                        } else if ar.tool == .area, hypot(value.translation.width, value.translation.height) > 6 {
+                            // A real drag (not a tap) draws the shape from where it started.
+                            if !ar.shapeDragging {
+                                ar.beginShapeDrag()
+                                capture(value.startLocation, in: geometry.size)
+                            }
+                            capture(value.location, in: geometry.size)
                         }
                     }.onEnded { value in
                         capture(value.location, in: geometry.size)
                         ar.endStroke()
+                        ar.endShapeDrag()
                     }
                 )
                 .onDisappear { ar.endStroke() }
