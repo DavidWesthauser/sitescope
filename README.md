@@ -2,7 +2,7 @@
 
 Zeichnungen, die dort bleiben, wo die Arbeit ist. Man scannt einen Raum einmal mit der iPhone-Kamera und zeichnet dann Linien und Formen auf Wände und Flächen oder heftet Fotos daran; was zu tun ist, steht in der Beschreibung des Raums. Öffnet später ein Kollege denselben Raum und das iPhone erkennt ihn wieder, erscheint jede Zeichnung an ihrem Platz. Außerhalb des Raums öffnet sich derselbe Raum als 3D-Modell.
 
-Native iOS-App ab iOS 17 (SwiftUI, ARKit, RealityKit) mit Supabase als Backend. LiDAR ist nicht nötig, und es gibt keine iOS-Abhängigkeiten von Drittanbietern. Projekt im Kurs TIF24A der DHBW von Leonard Aichele und David Westhauser. Repository: <https://github.com/DavidWesthauser/sitescope>.
+Native iOS-App ab iOS 17 (SwiftUI, ARKit, RealityKit) mit Supabase als Backend. LiDAR hilft beim Scannen, ist aber nicht nötig. Es gibt keine iOS-Abhängigkeiten von Drittanbietern. Projekt im Kurs TIF24A der DHBW von Leonard Aichele und David Westhauser. Repository: <https://github.com/DavidWesthauser/sitescope>.
 
 Inhalt: [Anforderungen und Umsetzungsstand](#anforderungen-und-umsetzungsstand) · [Installation und Ausführung](#installation-und-ausführung) · [Cloud-Backend](#cloud-backend) · [Automatisierte Tests](#automatisierte-tests) · [Bedienung](#bedienung) · [KI-Nutzung](#ki-nutzung) · [Dokumentation](#dokumentation)
 
@@ -46,14 +46,14 @@ Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt
 | ID | Funktion | Stand | Was gebaut ist und wo es in der App liegt |
 |---|---|---|---|
 | N1 | Spracheinstellung | ✅ | Englisch und Deutsch, auch die Texte der Berechtigungsabfragen. **Einstellungen → Sprache** stellt die App sofort um, unabhängig von der Sprache des iPhones. |
-| N2 | LiDAR-Funktion nutzen zur Erstellung von präzisen 3D-Modellen eines Raums | ❌ | Nicht umgesetzt |
+| N2 | LiDAR-Funktion nutzen zur Erstellung von präzisen 3D-Modellen eines Raums | 🟡 | Teilweise: Auf iPhones mit LiDAR nutzt ARKit den Sensor beim Scannen automatisch, um Wände, Boden und Decke zu finden. Daraus entsteht das 3D-Modell in **In 3D ansehen**. Das LiDAR-Mesh wird nicht verwendet |
 | N3 | Exportfunktion (3D-Datei, Video) | 🟡 | Teilweise: In einem Raum teilt **In 3D ansehen → Exportieren** ein 3D-Modell mit Fotos als Textur (USDZ) oder nur das Netz (OBJ) über das Teilen-Menü. Der Video-Export fehlt |
 | N4 | 2-Factor-Authentication | ❌ | Nicht gebaut |
 | — | Ansichtsfoto zum Wiedererkennen | ✅ | Beim Scannen unter **Scan-Optionen → Ansichtsfoto sichern**. Wird der Raum wieder geöffnet, zeigt das Foto, nach welcher Ansicht man suchen soll. Auf zwei iPhones getestet |
 
 ## Installation und Ausführung
 
-**Unterstützte Plattform:** iPhone ab iOS 17 (ARKit World Tracking). LiDAR ist optional. iPad und Mac werden nicht unterstützt. Im Simulator läuft alles außer Kamera, AR und Scannen.
+**Unterstützte Plattform:** iPhone ab iOS 17 (ARKit World Tracking). LiDAR ist optional und wird, wenn vorhanden, beim Scannen genutzt. iPad und Mac werden nicht unterstützt. Im Simulator läuft alles außer Kamera, AR und Scannen.
 
 **Getestet auf:**
 
