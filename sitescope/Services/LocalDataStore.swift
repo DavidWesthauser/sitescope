@@ -16,7 +16,7 @@ struct LocalData: Codable, Sendable {
     var projects: [Project] = []
     var houses: [House] = []
     var rooms: [Room] = []
-    var drawings: [Annotation] = []
+    var drawings: [Drawing] = []
     /// Keyed by the room id (lowercased).
     var roomBases: [String: RoomBase] = [:]
     var outbox: [OutboxItem] = []
@@ -40,7 +40,7 @@ struct LocalData: Codable, Sendable {
         projects = try c.decodeIfPresent([Project].self, forKey: .projects) ?? []
         houses = try c.decodeIfPresent([House].self, forKey: .houses) ?? []
         rooms = try c.decodeIfPresent([Room].self, forKey: .rooms) ?? []
-        drawings = try c.decodeIfPresent([Annotation].self, forKey: .drawings) ?? []
+        drawings = try c.decodeIfPresent([Drawing].self, forKey: .drawings) ?? []
         roomBases = try c.decodeIfPresent([String: RoomBase].self, forKey: .roomBases) ?? [:]
         outbox = try c.decodeIfPresent([OutboxItem].self, forKey: .outbox) ?? []
         pendingAssets = try c.decodeIfPresent([String].self, forKey: .pendingAssets) ?? []

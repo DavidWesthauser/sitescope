@@ -152,7 +152,7 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
         }
     }
 }
-public enum AnnotationKind: String, Codable, CaseIterable, Sendable { case marker, text, area, line, arrow, image }
+public enum DrawingKind: String, Codable, CaseIterable, Sendable { case marker, text, area, line, arrow, image }
 public struct SpatialImage: Codable, Equatable, Sendable {
     public var path: String
     public var width: Float
@@ -170,17 +170,17 @@ public struct SpatialImage: Codable, Equatable, Sendable {
     }
 }
 /// A drawing placed in a room's scan: a freehand line, a marked area or a pinned photo. It has no text of its own. `marker`, `text` and `arrow` are no longer created (T-027).
-public struct Annotation: Codable, Identifiable, Equatable, Sendable {
+public struct Drawing: Codable, Identifiable, Equatable, Sendable {
     public var id: UUID = UUID()
     public var room_id: UUID
     public var coordinate_id: UUID
-    public var kind: AnnotationKind
+    public var kind: DrawingKind
     public var pose: Pose
     /// Vertices local to pose. Areas close the polygon; lines/arrows connect in order.
     public var points: [Point3]
     public var strokes: [[Point3]]?
     public var image: SpatialImage?
-    public init(room: Room, kind: AnnotationKind, pose: Pose, points: [Point3] = []) {
+    public init(room: Room, kind: DrawingKind, pose: Pose, points: [Point3] = []) {
         room_id = room.id
         coordinate_id = room.coordinate_id
         self.kind = kind

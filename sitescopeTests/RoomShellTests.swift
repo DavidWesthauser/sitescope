@@ -52,7 +52,7 @@ final class RoomShellTests: XCTestCase {
         XCTAssertEqual(floors.count, 1, "One floor surface")
         XCTAssertTrue(cleaned.contains(table), "The table stays as scanned")
         // The result still builds a model.
-        XCTAssertFalse(RoomModel(surfaces: cleaned, drawings: []).isEmpty)
+        XCTAssertFalse(RoomGeometry(surfaces: cleaned, drawings: []).isEmpty)
     }
 
     func testCeilingHeightStaysPlausible() throws {
@@ -191,7 +191,7 @@ final class ScanChecklistTests: XCTestCase {
         let ceiling = try XCTUnwrap(cleaned.first(where: \.isCeiling))
         XCTAssertEqual(RoomShell.level(of: ceiling), 2, accuracy: 0.001)
         XCTAssertTrue(cleaned.contains { !$0.vertical && !$0.isCeiling && abs(RoomShell.level(of: $0)) < 0.001 })
-        let model = RoomModel(surfaces: cleaned, drawings: [])
+        let model = RoomGeometry(surfaces: cleaned, drawings: [])
         XCTAssertFalse(model.ceilings.isEmpty)
     }
 

@@ -4,7 +4,7 @@ import simd
 /// A scanned room as 3D geometry, without the camera (T-009): the saved surfaces as filled polygons and the
 /// drawings as tubes, all in room coordinates, exactly where AR shows them. Camera-only iPhones have no mesh, so the
 /// surfaces are the model.
-public struct RoomModel: Equatable, Sendable {
+public struct RoomGeometry: Equatable, Sendable {
     /// Walls and other vertical surfaces.
     public var walls = TriangleMesh()
     /// Floors, tables and other horizontal surfaces.
@@ -44,7 +44,7 @@ public struct RoomModel: Equatable, Sendable {
     static let edgeRadius: Float = 0.006
     static let drawingRadius: Float = 0.008
 
-    public init(surfaces: [SurfacePatch], drawings: [Annotation]) {
+    public init(surfaces: [SurfacePatch], drawings: [Drawing]) {
         for patch in surfaces {
             guard let fill = Self.fill(patch) else { continue }
             if patch.vertical {
@@ -91,7 +91,7 @@ public struct RoomModel: Equatable, Sendable {
 
     /// Where a drawing runs, in room coordinates. Lines are smoothed like in AR; areas and image frames are
     /// closed. Old `marker` and `text` drawings have no path (T-027).
-    static func paths(of item: Annotation) -> [[SIMD3<Float>]] {
+    static func paths(of item: Drawing) -> [[SIMD3<Float>]] {
         let pose = item.pose.matrix
         func room(_ local: [SIMD3<Float>]) -> [SIMD3<Float>] { local.map { (pose * SIMD4($0, 1)).xyz } }
         switch item.kind {
@@ -174,7 +174,7 @@ public struct OrbitCamera: Equatable, Sendable {
     static let pitchLimit: Float = 1.45
 
     /// Looks at the whole room from above one corner.
-    public init(framing bounds: RoomModel.Bounds) {
+    public init(framing bounds: RoomGeometry.Bounds) {
         target = bounds.center
         yaw = .pi / 4
         pitch = 0.6

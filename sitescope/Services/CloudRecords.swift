@@ -1,7 +1,7 @@
 import Foundation
 
 /// Request bodies for the rights RPCs and admin tables in docs/DATABASE_API.md. Synced records are sent as field
-/// dictionaries by `RemoteStore`. Optional values are sent as `null`, never left out, so clearing a field works and
+/// dictionaries by `SupabaseService`. Optional values are sent as `null`, never left out, so clearing a field works and
 /// RPCs get every argument.
 
 struct ResponsibleUpdate: Encodable {

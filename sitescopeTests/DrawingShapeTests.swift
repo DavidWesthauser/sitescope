@@ -35,7 +35,7 @@ final class DrawingShapeTests: XCTestCase {
         let room = Room(project_id: UUID(), house_id: UUID(), name: "Shapes")
         for shape in DrawingShape.allCases {
             let outline = try XCTUnwrap(shape.outline(from: .zero, to: SIMD2(0.4, 0.3)))
-            let area = Annotation(
+            let area = Drawing(
                 room: room, kind: .area, pose: .identity, points: outline.map { Point3(SIMD3($0, 0)) })
             XCTAssertNoThrow(try area.validate(room: room), shape.rawValue)
         }

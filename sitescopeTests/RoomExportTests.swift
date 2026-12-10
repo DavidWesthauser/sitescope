@@ -9,7 +9,7 @@ import simd
 
 /// The 3D export (USDZ and OBJ) of a small room: one floor, one wall, a line and a photo.
 final class RoomExportTests: XCTestCase {
-    private func model() throws -> RoomModel {
+    private func model() throws -> RoomGeometry {
         let floor = SurfacePatch(
             id: UUID(), pose: .identity,
             vertices: [Point3(.zero), Point3(SIMD3(2, 0, 0)), Point3(SIMD3(2, 0, 2)), Point3(SIMD3(0, 0, 2))],
@@ -20,11 +20,11 @@ final class RoomExportTests: XCTestCase {
             vertices: [Point3(.zero), Point3(SIMD3(2, 0, 0)), Point3(SIMD3(2, 0, 2.4)), Point3(SIMD3(0, 0, 2.4))],
             vertical: true)
         let room = Room(project_id: UUID(), house_id: UUID(), name: "Export")
-        let line = Annotation(
+        let line = Drawing(
             room: room, kind: .line, pose: .identity, points: [Point3(SIMD3(0, 1, 0)), Point3(SIMD3(1, 1, 0))])
-        var photo = Annotation(room: room, kind: .image, pose: .identity)
+        var photo = Drawing(room: room, kind: .image, pose: .identity)
         photo.image = SpatialImage(path: "p/photo.png", width: 0.4, height: 0.3)
-        return RoomModel(surfaces: [floor, wall], drawings: [line, photo])
+        return RoomGeometry(surfaces: [floor, wall], drawings: [line, photo])
     }
 
     func testObjListsEveryPartWithItsMaterial() throws {

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Settings: your name and account, sync, appearance, help and the app version; signing out last.
 struct SettingsView: View {
-    @EnvironmentObject var store: Store
+    @Environment(AppViewModel.self) var appModel
     @AppStorage(AppearancePreference.storageKey) private var appearance = AppearancePreference.system
     @AppStorage(ARScenePreferences.featurePointsKey) private var featurePoints = true
     @AppStorage(ARScenePreferences.lidarMeshKey) private var lidarMesh = true
@@ -19,11 +19,11 @@ struct SettingsView: View {
                         .textContentType(.name).submitLabel(.done)
                         .focused($editingName)
                         .onSubmit(saveName)
-                        .disabled(!store.isOnline || store.myProfile == nil)
+                        .disabled(!appModel.isOnline || appModel.myProfile == nil)
                         .accessibilityIdentifier("settings.displayName")
                 }
-                LabeledContent("Email", value: store.accountEmail ?? "–")
-                if store.isAdmin {
+                LabeledContent("Email", value: appModel.accountEmail ?? "–")
+                if appModel.isAdmin {
                     NavigationLink {
                         AdministrationView()
                     } label: {
@@ -33,38 +33,38 @@ struct SettingsView: View {
             } header: {
                 Text("Account")
             } footer: {
-                if !store.isOnline { Text("Your name can be changed when you’re online.") }
+                if !appModel.isOnline { Text("Your name can be changed when you’re online.") }
             }
             Section {
-                if SyncStatusText.isVisible(store) {
+                if SyncStatusText.isVisible(appModel) {
                     LabeledContent("Status") { SyncStatusText() }
                 }
-                if store.pendingChanges > 0 {
-                    LabeledContent("Waiting to Upload", value: "\(store.pendingChanges)")
+                if appModel.pendingChanges > 0 {
+                    LabeledContent("Waiting to Upload", value: "\(appModel.pendingChanges)")
                 }
-                Button("Sync Now", systemImage: "arrow.triangle.2.circlepath") { Task { await store.syncNow() } }
-                    .disabled(!store.isOnline || store.isSyncing)
+                Button("Sync Now", systemImage: "arrow.triangle.2.circlepath") { Task { await appModel.syncNow() } }
+                    .disabled(!appModel.isOnline || appModel.isSyncing)
             } header: {
                 Text("Sync")
             } footer: {
                 Text(
-                    (store.syncProblem ?? "Changes are saved on this iPhone first and upload when you’re online.")
+                    (appModel.syncProblem ?? "Changes are saved on this iPhone first and upload when you’re online.")
                         .localized)
             }
-            if !store.failedItems.isEmpty {
+            if !appModel.failedItems.isEmpty {
                 Section {
-                    ForEach(store.failedItems, id: \.key) { item in
+                    ForEach(appModel.failedItems, id: \.key) { item in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.name)
                             Text(item.reason).font(.footnote).foregroundStyle(.secondary)
                         }
                         .swipeActions {
-                            Button("Retry", systemImage: "arrow.clockwise") { Task { await store.retry(item.key) } }
+                            Button("Retry", systemImage: "arrow.clockwise") { Task { await appModel.retry(item.key) } }
                                 .tint(.accentColor)
                         }
                     }
-                    Button("Retry All", systemImage: "arrow.clockwise") { Task { await store.retry() } }
-                        .disabled(!store.isOnline || store.isSyncing)
+                    Button("Retry All", systemImage: "arrow.clockwise") { Task { await appModel.retry() } }
+                        .disabled(!appModel.isOnline || appModel.isSyncing)
                 } header: {
                     Text("Couldn’t Upload")
                 } footer: {
@@ -75,7 +75,7 @@ struct SettingsView: View {
             Section("General") {
                 NavigationLink(value: Route.language) {
                     LabeledContent {
-                        Text(verbatim: LanguageSettingsModel().current?.nativeName ?? "")
+                        Text(verbatim: LanguageSettingsViewModel().current?.nativeName ?? "")
                     } label: {
                         Label("Language", systemImage: "globe")
                     }
@@ -119,31 +119,31 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
-        .onAppear { name = store.myProfile?.display_name ?? "" }
+        .onAppear { name = appModel.myProfile?.display_name ?? "" }
         .onChange(of: editingName) { _, editing in
             if !editing { saveName() }
         }
         .alert("Sign Out?", isPresented: $signingOut) {
-            Button("Sign Out", role: .destructive) { store.run { await store.signOut() } }
+            Button("Sign Out", role: .destructive) { appModel.run { await appModel.signOut() } }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(
-                store.waitingChanges == 0
+                appModel.waitingChanges == 0
                     ? "Your projects stay on this iPhone for the next sign-in."
-                    : store.waitingChanges == 1
+                    : appModel.waitingChanges == 1
                         ? "1 change hasn’t uploaded yet. It stays on this iPhone and uploads after you sign in again."
-                        : "\(store.waitingChanges) changes haven’t uploaded yet. They stay on this iPhone and upload after you sign in again."
+                        : "\(appModel.waitingChanges) changes haven’t uploaded yet. They stay on this iPhone and upload after you sign in again."
             )
         }
     }
 
     private func saveName() {
         let text = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let current = store.myProfile?.display_name, text != current, !text.isEmpty else {
-            name = store.myProfile?.display_name ?? name
+        guard let current = appModel.myProfile?.display_name, text != current, !text.isEmpty else {
+            name = appModel.myProfile?.display_name ?? name
             return
         }
-        store.run { try await store.setDisplayName(text) }
+        appModel.run { try await appModel.setDisplayName(text) }
     }
 
     private static var version: String {

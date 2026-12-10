@@ -26,21 +26,21 @@ struct SyncBadge: View {
 
 /// The sync state for the Sync section in Settings, only while there is something to say.
 struct SyncStatusText: View {
-    @EnvironmentObject var store: Store
+    @Environment(AppViewModel.self) var appModel
 
     /// Whether the line has anything to show.
-    static func isVisible(_ store: Store) -> Bool {
-        store.isSyncing || !store.isOnline || store.failedChanges > 0
+    static func isVisible(_ appModel: AppViewModel) -> Bool {
+        appModel.isSyncing || !appModel.isOnline || appModel.failedChanges > 0
     }
 
     var body: some View {
         Group {
-            if store.isSyncing {
+            if appModel.isSyncing {
                 Text("Syncing…")
-            } else if !store.isOnline {
+            } else if !appModel.isOnline {
                 Text("Offline")
-            } else if store.failedChanges > 0 {
-                Text(counted(store.failedChanges, "change") + " not uploaded")
+            } else if appModel.failedChanges > 0 {
+                Text(counted(appModel.failedChanges, "change") + " not uploaded")
             }
         }
         .accessibilityIdentifier("sync.status")
@@ -51,21 +51,21 @@ struct SyncStatusText: View {
 /// problem. It names what failed and says what happens next (HIG Feedback). Offline, everything waits on the phone;
 /// online, rooms the server refused are listed by name with a Retry button.
 struct SyncStatusSection: View {
-    @EnvironmentObject var store: Store
+    @Environment(AppViewModel.self) var appModel
     /// The rooms this screen is about; nil for all of them.
     var rooms: Set<UUID>?
 
     private var failed: [(key: RecordKey, name: String, reason: String)] {
-        store.failedItems.filter { rooms?.contains($0.key.id) ?? true }
+        appModel.failedItems.filter { rooms?.contains($0.key.id) ?? true }
     }
     private var waiting: Int {
-        store.outbox.filter { $0.lastError == nil && (rooms?.contains($0.key.id) ?? true) }.count
+        appModel.outbox.filter { $0.lastError == nil && (rooms?.contains($0.key.id) ?? true) }.count
     }
 
     var body: some View {
-        if !store.isOnline || !failed.isEmpty {
+        if !appModel.isOnline || !failed.isEmpty {
             Section {
-                if !store.isOnline {
+                if !appModel.isOnline {
                     Label {
                         Text(waiting > 0 ? counted(waiting, "change") + " waiting to upload" : "You’re offline")
                     } icon: {
@@ -85,16 +85,16 @@ struct SyncStatusSection: View {
                 }
                 if !failed.isEmpty {
                     Button("Retry Upload", systemImage: "arrow.clockwise") {
-                        Task { for item in failed { await store.retry(item.key) } }
+                        Task { for item in failed { await appModel.retry(item.key) } }
                     }
-                    .disabled(!store.isOnline || store.isSyncing)
+                    .disabled(!appModel.isOnline || appModel.isSyncing)
                     .accessibilityIdentifier("sync.retry")
                 }
             } header: {
                 Text("Sync")
             } footer: {
                 Text(
-                    store.isOnline
+                    appModel.isOnline
                         ? "Your changes are saved on this iPhone and are not lost."
                         : "Changes are saved on this iPhone and upload when you’re back online.")
             }
@@ -105,19 +105,19 @@ struct SyncStatusSection: View {
 
 /// What sync resolved on the user's behalf (T-008: no change is dropped silently), until they dismiss it.
 struct SyncNoticesSection: View {
-    @EnvironmentObject var store: Store
+    @Environment(AppViewModel.self) var appModel
     var body: some View {
-        if !store.notices.isEmpty {
+        if !appModel.notices.isEmpty {
             Section {
-                ForEach(store.notices) { notice in
+                ForEach(appModel.notices) { notice in
                     Label(notice.text, systemImage: "arrow.triangle.merge")
-                        .swipeActions { Button("Dismiss", role: .destructive) { store.dismissNotice(notice) } }
+                        .swipeActions { Button("Dismiss", role: .destructive) { appModel.dismissNotice(notice) } }
                 }
             } header: {
                 HStack {
                     Text("Resolved while syncing")
                     Spacer()
-                    Button("Clear") { store.dismissAllNotices() }
+                    Button("Clear") { appModel.dismissAllNotices() }
                         .font(.subheadline)
                         .textCase(nil)
                         .accessibilityIdentifier("notices.clear")
@@ -131,21 +131,22 @@ struct SyncNoticesSection: View {
 
 /// "Retry Upload" for context menus of rows the server refused.
 struct RetryMenuButton: View {
-    @EnvironmentObject var store: Store
+    @Environment(AppViewModel.self) var appModel
     let key: RecordKey
     var body: some View {
-        if case .failed = store.syncState(of: key) {
-            Button("Retry Upload", systemImage: "arrow.clockwise") { Task { await store.retry(key) } }
+        if case .failed = appModel.syncState(of: key) {
+            Button("Retry Upload", systemImage: "arrow.clockwise") { Task { await appModel.retry(key) } }
         }
     }
 }
 
 extension View {
     /// Swipe to retry a change the server refused.
-    func retrySwipe(_ key: RecordKey, store: Store) -> some View {
+    func retrySwipe(_ key: RecordKey, appModel: AppViewModel) -> some View {
         swipeActions(edge: .leading) {
-            if case .failed = store.syncState(of: key) {
-                Button("Retry", systemImage: "arrow.clockwise") { Task { await store.retry(key) } }.tint(.accentColor)
+            if case .failed = appModel.syncState(of: key) {
+                Button("Retry", systemImage: "arrow.clockwise") { Task { await appModel.retry(key) } }.tint(
+                    .accentColor)
             }
         }
     }

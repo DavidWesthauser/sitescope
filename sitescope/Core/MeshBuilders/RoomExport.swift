@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-/// Files for other 3D apps, built from a `RoomModel`: USDZ (Quick Look, Reality Composer, Blender) with the pinned
+/// Files for other 3D apps, built from a `RoomGeometry`: USDZ (Quick Look, Reality Composer, Blender) with the pinned
 /// photos as textures, and OBJ with an MTL for tools that don't read USD. Coordinates stay in metres, Y up, as in AR.
 /// The scan saves surface outlines, not camera images of the walls, so walls and floors are coloured, not textured.
 public enum RoomExport {
@@ -17,7 +17,7 @@ public enum RoomExport {
     static let edge = Look(name: "Edge", color: SIMD3(0.35, 0.35, 0.38), opacity: 1)
     static let drawing = Look(name: "Drawing", color: SIMD3(0.2, 0.68, 0.9), opacity: 1)
 
-    private static func parts(_ model: RoomModel) -> [(Look, TriangleMesh)] {
+    private static func parts(_ model: RoomGeometry) -> [(Look, TriangleMesh)] {
         [
             (floor, model.floors), (wall, model.walls), (ceiling, model.ceilings), (edge, model.edges),
             (drawing, model.drawings),
@@ -27,7 +27,7 @@ public enum RoomExport {
 
     /// The four corners of a pinned photo in room coordinates, counter-clockwise from bottom left, slightly in
     /// front of its surface like in AR.
-    static func corners(of image: RoomModel.PlacedImage) -> [SIMD3<Float>] {
+    static func corners(of image: RoomGeometry.PlacedImage) -> [SIMD3<Float>] {
         let w = image.width / 2
         let h = image.height / 2
         return [SIMD3(-w, -h, 0.002), SIMD3(w, -h, 0.002), SIMD3(w, h, 0.002), SIMD3(-w, h, 0.002)]
@@ -37,7 +37,7 @@ public enum RoomExport {
     // MARK: OBJ
 
     /// An OBJ file and the MTL it names (`materialFile`). Photos are left out: OBJ would need separate image files.
-    public static func obj(_ model: RoomModel, materialFile: String = "room.mtl") -> (obj: String, mtl: String) {
+    public static func obj(_ model: RoomGeometry, materialFile: String = "room.mtl") -> (obj: String, mtl: String) {
         var obj = "# sitescope room export, metres, Y up\nmtllib \(materialFile)\n"
         var mtl = "# sitescope room materials\n"
         var offset = 1
@@ -58,7 +58,7 @@ public enum RoomExport {
     // MARK: USD
 
     /// A USDA layer. `textures[i]` is the package path of photo `i` (nil leaves that photo out).
-    public static func usda(_ model: RoomModel, textures: [String?]) -> String {
+    public static func usda(_ model: RoomGeometry, textures: [String?]) -> String {
         var text = """
             #usda 1.0
             (
@@ -91,7 +91,7 @@ public enum RoomExport {
     }
 
     /// A USDZ package: the USDA layer first, then each photo (PNG or JPEG data) as a texture.
-    public static func usdz(_ model: RoomModel, images: [Data?]) -> Data {
+    public static func usdz(_ model: RoomGeometry, images: [Data?]) -> Data {
         var files: [(name: String, data: Data)] = []
         var textures: [String?] = []
         for (index, data) in images.enumerated() {

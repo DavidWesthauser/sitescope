@@ -5,7 +5,7 @@ import simd
 /// Markers in the room for what the scan still lacks. While walls are missing, one orange marker sits where to look
 /// next (a wall to sweep up, or the largest gap around the room); while directions are missing, one beacon 1.5 m
 /// from the start in each of them. A marker disappears once its part is captured.
-extension ARController {
+extension ARViewModel {
     func renderScanGuides() {
         guard mode == .mapping, let origin = scanOrigin else {
             removeScanGuides()
