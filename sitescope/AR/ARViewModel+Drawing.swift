@@ -54,29 +54,39 @@ extension ARViewModel {
     @objc func tapped(_ recognizer: UITapGestureRecognizer) {
         let point = recognizer.location(in: view)
         guard mode != .mapping, localization.state == .aligned else { return }
-        let touched = replacing == nil ? drawing(at: point) : nil
+        let touched = canEdit ? drawing(at: point) : nil
         // Tapping beside the touched drawing only lets go of it.
         if touched != nil || selected != nil {
             selected = touched
             return
         }
-        guard mode == .editing, tool != .line else { return }
+        guard mode == .editing, !selecting, tool != .line else { return }
         guard !needsPhoto else { return flashHint("Choose a photo") }
         startOver()
         captureScreenPoint(point)
         commitDraft()
     }
     @objc func dragged(_ recognizer: UIPanGestureRecognizer) {
-        guard mode == .editing, [.line, .arrow, .area].contains(tool) else { return }
+        let point = recognizer.location(in: view)
+        if recognizer.state == .began {
+            // A drag is noticed a little after the touch; what counts is where the finger went down.
+            let moved = recognizer.translation(in: view)
+            if startMove(at: CGPoint(x: point.x - moved.x, y: point.y - moved.y)) { return }
+        }
+        if moving != nil {
+            if recognizer.state == .changed { move(to: point) } else { endMove() }
+            return
+        }
+        guard mode == .editing, !selecting, [.line, .arrow, .area].contains(tool) else { return }
         switch recognizer.state {
         case .began:
             selected = nil
             beginStroke()
             if tool == .area { beginShapeDrag() }
-            captureScreenPoint(recognizer.location(in: view), reportMiss: false)
-        case .changed: captureScreenPoint(recognizer.location(in: view), reportMiss: false)
+            captureScreenPoint(point, reportMiss: false)
+        case .changed: captureScreenPoint(point, reportMiss: false)
         case .ended:
-            captureScreenPoint(recognizer.location(in: view), reportMiss: false)
+            captureScreenPoint(point, reportMiss: false)
             endStroke()
             endShapeDrag()
         case .cancelled, .failed:
@@ -139,7 +149,7 @@ extension ARViewModel {
     /// space is sessionFromRoom × roomFromPlane; the hit is mapped back with inverse(sessionFromRoom).
     func captureScreenPoint(_ point: CGPoint, reportMiss: Bool = true) {
         // On a locked view the snapshot's own projection and alignment are authoritative; live tracking is not needed.
-        guard mode == .editing, !lockingView, keepsDrawing(trackingIssue) || frozenFrame != nil,
+        guard mode == .editing, !lockingView, !waitingForRoom || frozenFrame != nil,
             let alignment = frozenFrame?.sessionFromRoom ?? localization.roomToSession
         else { return }
         guard let camera = view.session.currentFrame?.camera else { return }
@@ -183,7 +193,10 @@ extension ARViewModel {
 
     /// The surface under a touch, in session coordinates: what ARKit sees there right now, else what the scan or this
     /// session has found. Without the second, a wall that was scanned can't be drawn on until ARKit sees it anew.
-    func surface(at point: CGPoint, ray: SpatialRay, alignment: Pose) -> (point: SIMD3<Float>, normal: SIMD3<Float>)? {
+    /// With `guessing`, ARKit's guess counts too where nothing is known.
+    func surface(at point: CGPoint, ray: SpatialRay, alignment: Pose, guessing: Bool = true) -> (
+        point: SIMD3<Float>, normal: SIMD3<Float>
+    )? {
         // A locked view shows the past, so the live camera says nothing about it.
         if frozenFrame == nil, let hit = hit(point) { return (hit.columns.3.xyz, hit.columns.1.xyz) }
         let roomFromSession = simd_inverse(alignment.matrix)
@@ -191,7 +204,7 @@ extension ARViewModel {
             origin: (roomFromSession * SIMD4(ray.origin, 1)).xyz,
             direction: (roomFromSession * SIMD4(ray.direction, 0)).xyz)
         guard let found = DrawingGeometry.nearestHit(inRoom, surfaces: knownSurfaces(alignment)) else {
-            return estimatedSurface(at: point)
+            return guessing ? estimatedSurface(at: point) : nil
         }
         return ((alignment.matrix * SIMD4(found.point, 1)).xyz, (alignment.matrix * SIMD4(found.normal, 0)).xyz)
     }
@@ -206,7 +219,7 @@ extension ARViewModel {
         return (place, result.worldTransform.columns.1.xyz)
     }
     /// The ray through a point of the live camera image, in session coordinates.
-    private func liveRay(_ point: CGPoint, camera: ARCamera) -> SpatialRay? {
+    func liveRay(_ point: CGPoint, camera: ARCamera) -> SpatialRay? {
         let viewport = view.bounds.size
         guard viewport.width > 0, viewport.height > 0 else { return nil }
         let projection =

@@ -8,13 +8,22 @@ extension ARScreen {
     /// Done, undo and a menu with what is rarely needed.
     var drawingBar: some View {
         HStack(spacing: 10) {
-            Button {
-                dismiss()
-            } label: {
-                Text("Done").fontWeight(.semibold).coachBarCapsule()
+            if ar.selected != nil, manager {
+                Button {
+                    ar.selected = nil
+                } label: {
+                    Text("Done").fontWeight(.semibold).coachBarCapsule()
+                }
+                .accessibilityIdentifier("selection.done")
+            } else {
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Done").fontWeight(.semibold).coachBarCapsule()
+                }
+                .accessibilityHint("Closes AR and goes back to the room.")
+                .accessibilityIdentifier("ar.done")
             }
-            .accessibilityHint("Closes AR and goes back to the room.")
-            .accessibilityIdentifier("ar.done")
             Spacer()
             if ar.canUndo {
                 Button {
@@ -25,13 +34,24 @@ extension ARScreen {
                 .accessibilityLabel("Undo")
                 .accessibilityIdentifier("drawing.undo")
             }
-            Menu {
-                moreMenu
-            } label: {
-                barSymbol("ellipsis")
+            if let item = ar.selected, manager {
+                // No question first: Undo brings it back.
+                Button(role: .destructive) {
+                    ar.deleteDrawing(item)
+                } label: {
+                    barSymbol("trash").foregroundStyle(.red)
+                }
+                .accessibilityLabel("Delete")
+                .accessibilityIdentifier("drawing.delete")
+            } else {
+                Menu {
+                    moreMenu
+                } label: {
+                    barSymbol("ellipsis")
+                }
+                .accessibilityLabel("More")
+                .accessibilityIdentifier("drawing.more")
             }
-            .accessibilityLabel("More")
-            .accessibilityIdentifier("drawing.more")
         }
         .font(.body).buttonStyle(.plain).foregroundStyle(.white)
     }
@@ -48,6 +68,7 @@ extension ARScreen {
                 ar.showSurfaceGuides = scanMore
             }
             Button("Choose Photo from Files", systemImage: "folder") {
+                ar.selecting = false
                 ar.tool = .image
                 importing = true
             }
@@ -62,13 +83,16 @@ extension ARScreen {
             if manager { selectionCard(item) }
         } else if mode == .walkthrough {
             if manager {
-                Button {
-                    ar.startDrawing()
-                } label: {
-                    Label("Draw", systemImage: "pencil.tip.crop.circle").coachCapsule(prominent: true)
+                VStack(spacing: 10) {
+                    if !ar.annotations.isEmpty { hint("Tap a drawing to change it") }
+                    Button {
+                        ar.startDrawing()
+                    } label: {
+                        Label("Draw", systemImage: "pencil.tip.crop.circle").coachCapsule(prominent: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("drawing.start")
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("drawing.start")
             }
         } else if scanMore {
             VStack(spacing: 10) {
@@ -83,13 +107,6 @@ extension ARScreen {
         } else {
             VStack(spacing: 10) {
                 if let hintText { hint(hintText) }
-                if ar.replacing != nil {
-                    Button {
-                        ar.cancelReposition()
-                    } label: {
-                        Text("Cancel Moving").coachCapsule()
-                    }.buttonStyle(.plain)
-                }
                 VStack(spacing: 0) {
                     if choosingColor {
                         DrawingColorRow(selected: ar.color) {
@@ -98,7 +115,7 @@ extension ARScreen {
                         }
                         .padding(.horizontal, 8)
                     }
-                    if ar.tool == .area { shapePicker }
+                    if ar.tool == .area, !ar.selecting { shapePicker }
                     drawingToolbar
                 }
                 .background(panel)
@@ -114,6 +131,7 @@ extension ARScreen {
     /// What to do, only while it isn't obvious: a short note, or before the first drawing.
     var hintText: String? {
         if let hint = ar.hint { return hint }
+        if ar.selecting { return "Tap a drawing to select it, or drag it" }
         if ar.imageLoading { return "Loading photo…" }
         if ar.tool == .image { return ar.draftImage == nil ? "Choose a photo" : "Tap a surface to place the photo" }
         if ar.canUndo || !ar.draft.isEmpty { return nil }
@@ -126,56 +144,79 @@ extension ARScreen {
             .allowsHitTesting(false)
     }
 
-    /// Line, shape, photo, then the colour and holding the view, as in Markup.
+    /// Selecting, then line, shape, photo, then the colour and holding the view, as in Markup.
     var drawingToolbar: some View {
         HStack(spacing: 0) {
+            Button {
+                choosingColor = false
+                ar.cancelImageRequest()
+                ar.selecting = true
+            } label: {
+                toolLabel("Select", selected: ar.selecting) { Image(systemName: "hand.tap") }
+            }
+            .accessibilityAddTraits(ar.selecting ? .isSelected : [])
+            .accessibilityIdentifier("drawing.select")
             toolButton(.line, title: "Draw", symbol: "scribble")
             toolButton(.area, title: "Shape", symbol: "square.on.circle")
             toolButton(.image, title: "Photo", symbol: "photo")
             Button {
                 choosingColor.toggle()
             } label: {
-                DrawingColorDot(color: ar.color, size: 26, ringed: choosingColor)
-                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+                toolLabel("Color", selected: false) {
+                    DrawingColorDot(color: ar.color, size: 24, ringed: choosingColor)
+                }
             }
             .accessibilityLabel("Color")
             .accessibilityValue(Text(ar.color.name))
             .accessibilityIdentifier("drawing.color")
             Button {
+                ar.selecting = false
                 ar.freezeView()
             } label: {
-                Image(systemName: ar.frozenFrame == nil ? "pause.circle" : "play.circle.fill")
-                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+                toolLabel(ar.frozenFrame == nil ? "Freeze" : "Live", selected: ar.frozenFrame != nil) {
+                    Image(systemName: ar.frozenFrame == nil ? "pause.circle" : "play.circle")
+                }
             }
             .disabled(ar.lockingView || (ar.frozenFrame == nil && !ar.targetReady))
             .accessibilityLabel(ar.frozenFrame == nil ? "Freeze View" : "Live Camera")
             .accessibilityHint("A frozen view lets you draw without holding the iPhone still.")
             .accessibilityIdentifier("drawing.lock")
         }
-        .font(.title3).buttonStyle(.plain).foregroundStyle(.white)
+        .font(.title3).dynamicTypeSize(...DynamicTypeSize.xxLarge).buttonStyle(.plain).foregroundStyle(.white)
         .padding(.horizontal, 8).padding(.vertical, 6)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("drawing.tools")
     }
 
     func toolButton(_ kind: DrawingKind, title: LocalizedStringKey, symbol: String) -> some View {
-        let selected = ar.tool == kind
+        let selected = ar.tool == kind && !ar.selecting
         return Button {
             selectTool(kind)
         } label: {
-            Image(systemName: symbol)
-                .symbolVariant(selected ? .fill : .none)
-                .frame(width: 44, height: 44)
-                .background(selected ? AnyShapeStyle(.white.opacity(0.22)) : AnyShapeStyle(.clear), in: Circle())
-                .frame(maxWidth: .infinity)
-                .contentShape(Rectangle())
+            toolLabel(title, selected: selected) { Image(systemName: symbol) }
         }
-        .accessibilityLabel(Text(title))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(kind == .image ? "drawing.image" : "drawing.tool.\(kind.rawValue)")
     }
+    /// A symbol with its name below.
+    private func toolLabel(_ title: LocalizedStringKey, selected: Bool, @ViewBuilder icon: () -> some View)
+        -> some View
+    {
+        VStack(spacing: 2) {
+            icon().symbolVariant(selected ? .fill : .none).frame(height: 32)
+            Text(title).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(
+            selected ? AnyShapeStyle(.white.opacity(0.22)) : AnyShapeStyle(.clear),
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+        .contentShape(Rectangle())
+    }
     func selectTool(_ kind: DrawingKind) {
         choosingColor = false
+        ar.selecting = false
         if kind != .image && ar.tool == .image { ar.cancelImageRequest() }
         ar.clearDraft()
         ar.tool = kind
@@ -220,7 +261,7 @@ extension ARScreen {
 
     // MARK: A touched drawing
 
-    /// What can be done with the drawing that was tapped: its colour or size, moving and deleting it.
+    /// What can be done with the drawing that was tapped: its colour or size. Dragging moves it, the bin is at the top.
     func selectionCard(_ item: Drawing) -> some View {
         VStack(spacing: 12) {
             HStack {
@@ -239,21 +280,7 @@ extension ARScreen {
             } else {
                 DrawingColorRow(selected: item.tint) { color in ar.change(item) { $0.tint = color } }
             }
-            HStack(spacing: 10) {
-                Button {
-                    ar.reposition(item)
-                } label: {
-                    Label("Move", systemImage: "arrow.up.and.down.and.arrow.left.and.right").coachCapsule()
-                }
-                .accessibilityIdentifier("drawing.move")
-                Spacer()
-                Button {
-                    ar.deleteDrawing(item)
-                } label: {
-                    Label("Delete", systemImage: "trash").coachCapsule().foregroundStyle(.red)
-                }
-                .accessibilityIdentifier("drawing.delete")
-            }
+            Text("Drag the drawing to move it.").font(.footnote).foregroundStyle(.secondary)
         }
         .buttonStyle(.plain).foregroundStyle(.white)
         .padding(.horizontal, 16).padding(.vertical, 12)

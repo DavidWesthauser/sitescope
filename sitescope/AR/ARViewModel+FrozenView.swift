@@ -59,14 +59,6 @@ extension ARViewModel {
         cancelViewCapture()
         frozenFrame = nil
         if draft.isEmpty { drawingPlane = nil }
-        // Tracking may have dropped while the view was locked; apply the deferred de-alignment now.
-        if !trackingNormal, localization.state == .aligned {
-            localization.searching()
-            normalSince = nil
-            startedAt = Date()
-            clearVisuals()
-            hideSurfaces()
-        }
     }
     /// Session-level loss (background, interruption, failure) still ends a locked view.
     func leaveFrozenView() {

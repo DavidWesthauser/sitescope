@@ -53,7 +53,8 @@ struct FrozenDrawingFrame {
     var imageHeight: Float { imageWidth * Float((draftImage?.size.height ?? 1) / (draftImage?.size.width ?? 1)) }
     var frozenFrame: FrozenDrawingFrame?
     var drawingPlane: Pose?  // roomFromDrawingPlane; immutable for this stroke.
-    var selected: Drawing?
+    var selected: Drawing? { didSet { if oldValue != selected { updateSelectionFrame() } } }
+    @ObservationIgnored var selectionFrame: Entity?
     /// The message shown in the AR screen's alert; set through `report`, cleared through `dismissError`.
     private(set) var error: String?
     var ready = false
@@ -80,8 +81,22 @@ struct FrozenDrawingFrame {
             renderDraft()
         }
     }
-    /// The saved drawing being placed again; the next one drawn replaces it.
-    var replacing: Drawing?
+    /// The select tool: touching a drawing selects or moves it instead of drawing.
+    var selecting = false {
+        didSet {
+            guard selecting else { return }
+            clearDraft()
+            resumeCamera()
+        }
+    }
+    /// Whether this person may change drawings.
+    var canEdit = true
+    @ObservationIgnored var moving: Move?
+    /// ARKit lost its place in the recognized room and is finding it again. Its origin stays the same, so nothing has
+    /// to be recognized anew; until then drawings are hidden and can't be changed.
+    @ObservationIgnored private(set) var waitingForRoom = false {
+        didSet { content?.isEnabled = !waitingForRoom }
+    }
     /// Feature points and the mesh are scan visuals, so they change with the mode.
     var mode: ARMode { didSet { applySceneOptions() } }
     /// True after Finish turns a fresh scan into drawing: alignment comes from this scan, not from recognizing a saved one.
@@ -261,6 +276,9 @@ struct FrozenDrawingFrame {
         search = RoomSearch()
         normalSince = nil
         restoredSentinel = false
+        waitingForRoom = false
+        moving = nil
+        selected = nil
         scannedThisSession = false
         clearSurfaces()
         scan = ScanProgress()
@@ -340,10 +358,9 @@ struct FrozenDrawingFrame {
         updateTracking(.unavailable)
         guard running else { return }
         interrupted = true
-        localization.lose()
+        if !waitingForRoom { localization.lose() }
         trackingNormal = false
         leaveFrozenView()
-        clearVisuals()
         hideSurfaces()
         view.session.pause()
     }
@@ -358,7 +375,7 @@ struct FrozenDrawingFrame {
         view.session.run(configuration())
         normalSince = nil
         startedAt = Date()
-        if mode != .mapping { localization.searching() }
+        if mode != .mapping, localization.state != .aligned { localization.searching() }
     }
     /// Tracking is worse but the room stays where it is.
     func keepsDrawing(_ issue: TrackingIssue) -> Bool {
@@ -370,6 +387,11 @@ struct FrozenDrawingFrame {
         if trackingNormal != normal {
             trackingNormal = normal
             if normal { refreshSurfaceVisuals() } else { hideSurfaces() }
+        }
+        if normal {
+            waitingForRoom = false
+        } else if mode != .mapping, localization.state == .aligned, !keepsDrawing(issue) {
+            waitingForRoom = true
         }
         if !normal {
             normalSince = nil

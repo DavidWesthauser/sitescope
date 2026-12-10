@@ -107,6 +107,7 @@ struct ARScreen: View {
             await ar.prepare()
         }
         .task(id: room.scan_guide_jpeg) { scanGuideImage = room.scan_guide_jpeg.flatMap(ScanGuideImage.thumbnail) }
+        .onAppear { ar.canEdit = manager }
         .onDisappear { ar.stop() }
         .onChange(of: ar.localization.state) { old, new in
             guard new == .aligned, old != .aligned else { return }
@@ -122,6 +123,8 @@ struct ARScreen: View {
         .photosPicker(isPresented: $pickingPhoto, selection: $photoSelection, matching: .images)
         .onChange(of: photoSelection) { _, item in
             guard let item else { return }
+            // So the same photo can be picked again.
+            photoSelection = nil
             ar.placeImage {
                 guard let data = try await item.loadTransferable(type: Data.self) else {
                     throw AppError.message("Could not load this image.")

@@ -34,13 +34,6 @@ extension ARViewModel {
         imageWidth = min(0.4, 3 / Float(asset.image.size.height / asset.image.size.width))
         renderDraft()
     }
-    func restoreImageDraft(_ item: Drawing, request: UUID) async throws {
-        guard let image = item.image else { return }
-        let data = try await requireRepository().downloadAsset(path: image.path)
-        try await setImage(data, request: request)
-        guard imageRequestIsCurrent(request) else { throw CancellationError() }
-        imageWidth = image.width
-    }
     /// Loads an image the user picked and makes it the draft.
     func placeImage(_ load: @escaping @MainActor () async throws -> Data) {
         let request = beginImageRequest()

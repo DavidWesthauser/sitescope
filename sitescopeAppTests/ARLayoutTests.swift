@@ -218,13 +218,7 @@
             let data = try XCTUnwrap(sampleImage().pngData())
             try await ar.setImage(data)
             XCTAssertNotNil(ar.imageData)
-            var missing = Drawing(room: room, kind: .image, pose: .identity)
-            missing.image = SpatialImage(path: "missing/fixture.png", width: 0.4, height: 0.25)
             let restore = ar.beginImageRequest(clearExisting: true)
-            do {
-                try await ar.restoreImageDraft(missing, request: restore)
-                XCTFail("Missing image must fail")
-            } catch {}
             XCTAssertNil(ar.imageData)
             XCTAssertNil(ar.draftImage)
             ar.finishImageRequest(restore)

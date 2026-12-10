@@ -96,14 +96,39 @@ extension ARViewModel {
         let key = RenderedContent.Key(annotations: annotations, textures: Set(imageTextures.keys), alignment: alignment)
         if let renderedContent, renderedContent.key == key {
             content = renderedContent.anchor
+            renderedContent.anchor.isEnabled = !waitingForRoom
             view.scene.addAnchor(renderedContent.anchor)
+            updateSelectionFrame()
             return
         }
         let anchor = AnchorEntity(world: alignment.matrix)
         for item in annotations { anchor.addChild(entity(for: item)) }
         content = anchor
         view.scene.addAnchor(anchor)
+        anchor.isEnabled = !waitingForRoom
         renderedContent = RenderedContent(key: key, anchor: anchor)
+        updateSelectionFrame()
+    }
+    /// A white frame around the selected drawing.
+    func updateSelectionFrame() {
+        selectionFrame?.removeFromParent()
+        selectionFrame = nil
+        guard let selected, let drawing = content?.findEntity(named: selected.id.uuidString) else { return }
+        let roomToDrawing = simd_inverse(selected.pose.matrix)
+        let points = RoomGeometry.paths(of: selected).joined().map { (roomToDrawing * SIMD4($0, 1)).xyz }
+        guard let first = points.first else { return }
+        let low = points.reduce(first, simd_min) - 0.03
+        let high = points.reduce(first, simd_max) + 0.03
+        let corners = [
+            SIMD3(low.x, low.y, 0), SIMD3(high.x, low.y, 0), SIMD3(high.x, high.y, 0), SIMD3(low.x, high.y, 0),
+        ]
+        let frame = Entity()
+        for (index, corner) in corners.enumerated() {
+            addSegment(corner, corners[(index + 1) % 4], to: frame, color: .white, thickness: 0.004)
+            frame.addChild(dot(corner, color: .white, radius: 0.008))
+        }
+        drawing.addChild(frame)
+        selectionFrame = frame
     }
     /// Shows one drawing that is new or changed, without building the others again.
     func render(only item: Drawing) {
@@ -111,6 +136,7 @@ extension ARViewModel {
         content.findEntity(named: item.id.uuidString)?.removeFromParent()
         content.addChild(entity(for: item))
         rememberContent(content, alignment: alignment)
+        updateSelectionFrame()
     }
     func removeRendered(_ id: UUID) {
         guard let content, let alignment = localization.roomToSession else { return }

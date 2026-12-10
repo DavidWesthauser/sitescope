@@ -92,20 +92,7 @@ extension ARViewModel {
         }
         if normal { if normalSince == nil { normalSince = frame.timestamp } } else { normalSince = nil }
         if mode == .mapping { return }
-        // A locked view carries its own camera and alignment, so a tracking hiccup must not take it away mid-drawing.
-        // Only relocalizing (after an interruption) or no tracking at all makes the alignment uncertain. Fast moves,
-        // too little detail (pointing at a table while choosing a photo) keep ARKit's origin, so the room stays
-        // recognized and only placing waits for normal tracking.
-        if !normal && frozenFrame == nil && localization.state == .aligned
-            && (issue == .relocalizing || issue == .unavailable)
-        {
-            localization.searching()
-            normalSince = nil
-            clearVisuals()
-            hideSurfaces()
-            startedAt = Date()
-            return
-        }
+        // Losing tracking doesn't lose the room: ARKit keeps its origin (`waitingForRoom`).
         if localization.recoverMap(
             restoredRoomAnchor: restoredSentinel, normalTracking: normal,
             stableSeconds: Double(frame.timestamp - (normalSince ?? frame.timestamp)),
@@ -161,10 +148,9 @@ extension ARViewModel {
         mapSave.reset()
         updateTracking(.relocalizing)
         interrupted = true
-        localization.lose()
+        if !waitingForRoom { localization.lose() }
         trackingNormal = false
         leaveFrozenView()
-        clearVisuals()
         hideSurfaces()
     }
     func sessionInterruptionEnded(_ session: ARSession) { resume() }

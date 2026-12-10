@@ -18,13 +18,14 @@ extension ARViewModel {
     /// From looking to drawing, without recognizing the room again.
     func startDrawing() {
         selected = nil
+        selecting = false
         tool = .line
         mode = .editing
         showSurfaceGuides = false
     }
 
-    /// Turns what was just drawn into a drawing and saves it, or puts it in place of the one being moved. If that
-    /// isn't possible, the draft stays on screen.
+    /// Turns what was just drawn into a drawing and saves it. If that isn't possible, the draft stays on
+    /// screen.
     func commitDraft() {
         guard !draft.isEmpty, !needsPhoto else { return }
         do {
@@ -35,14 +36,7 @@ extension ARViewModel {
                 ? nil : SpatialImage(path: StoragePaths.photo(room), width: imageWidth, height: imageHeight)
             var item = try makeAnnotation(kind: tool, image: photo)
             item.tint = color
-            if let replacing {
-                item.id = replacing.id
-                item.color = replacing.color
-                edits.append(.changed(from: replacing))
-            } else {
-                edits.append(.added(item))
-            }
-            replacing = nil
+            edits.append(.added(item))
             if let photo, let draftImageTexture { imageTextures[photo.path] = draftImageTexture }
             clearDraft()
             show(item)
@@ -83,30 +77,6 @@ extension ARViewModel {
         selected = nil
         edits.append(.deleted(item))
         remove(item)
-    }
-    /// Places the drawing anew: the next one drawn takes its place.
-    func reposition(_ item: Drawing) {
-        startDrawing()
-        replacing = item
-        clearDraft()
-        tool = item.kind
-        guard item.kind == .image else { return }
-        let request = beginImageRequest(clearExisting: true)
-        Task {
-            defer { finishImageRequest(request) }
-            do {
-                try await restoreImageDraft(item, request: request)
-            } catch {
-                if imageRequestIsCurrent(request) { report(error) }
-            }
-        }
-    }
-    func cancelReposition() {
-        replacing = nil
-        cancelImageRequest()
-        clearDraftImage()
-        clearDraft()
-        tool = .line
     }
     func undo() {
         selected = nil
@@ -173,8 +143,14 @@ extension ARViewModel {
             for path in RoomGeometry.paths(of: item) {
                 let onScreen = path.compactMap { DrawingGeometry.project($0, viewProjection: projection) }
                     .map { $0 * SIMD2(Float(size.width), Float(size.height)) }
-                let inside = item.kind == .image && DrawingGeometry.contains(onScreen, touch)
-                let distance = inside ? 0 : DrawingGeometry.distance(from: touch, along: onScreen)
+                let inside = DrawingGeometry.contains(onScreen, touch)
+                // A shape is hollow: what is drawn inside it comes first.
+                let distance: Float =
+                    inside && item.kind == .image
+                    ? 0
+                    : inside && item.kind == .area
+                        ? min(29, DrawingGeometry.distance(from: touch, along: onScreen))
+                        : DrawingGeometry.distance(from: touch, along: onScreen)
                 if distance < best?.distance ?? 30 { best = (item, distance) }
             }
         }
