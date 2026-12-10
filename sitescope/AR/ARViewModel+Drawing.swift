@@ -146,7 +146,9 @@ extension ARViewModel {
     func endStroke() {
         if tool == .line {
             // Drags don't report single misses; say once per stroke why it left nothing behind.
-            if lineDraft.isDrawing, (lineDraft.strokes.last?.count ?? 0) < 2, drawingPlane == nil { flashHint(Self.noSurface) }
+            if lineDraft.isDrawing, (lineDraft.strokes.last?.count ?? 0) < 2, drawingPlane == nil {
+                flashHint(Self.noSurface)
+            }
             lineDraft.end()
             draft = lineDraft.points
             releaseUnusedPlane()
