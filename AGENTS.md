@@ -19,8 +19,8 @@ State: `docs/STATUS.md`. Tickets: `docs/tickets/todo/` and `docs/tickets/done/`,
 - Replace outdated doc text instead of appending.
 
 ## Gotchas
-- Never change persisted identifiers, or users lose data: bundle ID `de.davidwesthauser.sitescope`, AR anchor `sitescope.room.<id>`, data folder `sitescope/`, Keychain service `sitescope.auth`, file type `.sitescope`, 8-byte archive magic `sscope01`.
-- Never commit `sitescope/Resources/Secrets.xcconfig`. Only the publishable Supabase key goes in the app.
+- Never change persisted identifiers, or users lose data: bundle ID `de.dhbwloerrach.mobile2026.gruppec` (TestFlight), AR anchor `sitescope.room.<id>`, data folder `sitescope/`, Keychain service `sitescope.auth`, file type `.sitescope`, 8-byte archive magic `sscope01`.
+- Never commit `sitescope/Resources/Secrets.xcconfig`, a team or a personal bundle ID; both go in that file. Only the publishable Supabase key goes in the app.
 - Enforce access with RLS, not only in the UI.
 - Pure logic goes in `sitescope/Core/`, with unit tests.
 - AR only counts as working after a test on a real iPhone (`docs/DEVICE_TESTING.md`).

@@ -65,9 +65,11 @@ Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt
 
 1. Das Repository klonen und `sitescope.xcodeproj` öffnen.
 2. `sitescope/Resources/Secrets.example.xcconfig` nach `sitescope/Resources/Secrets.xcconfig` kopieren und die Supabase-URL und den Publishable Key eintragen (siehe unten). Git ignoriert diese Datei.
-3. In Xcode unter **Settings → Accounts** anmelden. Unter **Signing & Capabilities** des Targets das eigene Team wählen; mit einem kostenlosen Team auch eine eigene Bundle-ID.
+3. Für das eigene iPhone: in Xcode unter **Settings → Accounts** anmelden und in `Secrets.xcconfig` das eigene Team und eine eigene Bundle-ID eintragen (Beispiel in `Secrets.example.xcconfig`). Die Bundle-ID im Repository gehört dem DHBW-Team. Für den Simulator ist das nicht nötig.
 4. Das iPhone anschließen und dem Mac vertrauen, es als Ziel wählen und auf **Run** drücken. Ohne iPhone einen Simulator wählen.
 5. Registrieren oder anmelden. Ohne `Secrets.xcconfig` zeigt die App nur den Anmeldebildschirm mit einem Hinweis.
+
+**TestFlight:** Xcode Cloud baut einen Branch, wenn der Workflow „TestFlight“ von Hand gestartet wird. Der Workflow braucht die Umgebungsvariablen `SUPABASE_URL` und `SUPABASE_ANON_KEY` (Publishable Key); `ci_scripts/ci_post_clone.sh` macht daraus `Secrets.xcconfig`.
 
 Das Xcode-Projekt wird erzeugt: Änderungen gehören in `scripts/generate_project.py`, danach `python3 scripts/generate_project.py` ausführen. `project.pbxproj` nicht von Hand ändern.
 
