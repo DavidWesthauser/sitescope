@@ -46,7 +46,7 @@ Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt
 | ID | Funktion | Stand | Was gebaut ist und wo es in der App liegt |
 |---|---|---|---|
 | N1 | Spracheinstellung | ✅ | Englisch und Deutsch, auch die Texte der Berechtigungsabfragen. **Einstellungen → Sprache** stellt die App sofort um, unabhängig von der Sprache des iPhones. |
-| N2 | LiDAR-Funktion nutzen zur Erstellung von präzisen 3D-Modellen eines Raums | 🟡 | Teilweise: Auf iPhones mit LiDAR zeigt der Scan das erfasste Netz, und Linien folgen ihm. Auf einem iPhone Pro getestet. Das Netz wird nicht für die 3D-Ansicht gespeichert |
+| N2 | LiDAR-Funktion nutzen zur Erstellung von präzisen 3D-Modellen eines Raums | ❌ | Nicht umgesetzt |
 | N3 | Exportfunktion (3D-Datei, Video) | 🟡 | Teilweise: In einem Raum teilt **In 3D ansehen → Exportieren** ein 3D-Modell mit Fotos als Textur (USDZ) oder nur das Netz (OBJ) über das Teilen-Menü. Der Video-Export fehlt |
 | N4 | 2-Factor-Authentication | ❌ | Nicht gebaut |
 | — | Ansichtsfoto zum Wiedererkennen | ✅ | Beim Scannen unter **Scan-Optionen → Ansichtsfoto sichern**. Wird der Raum wieder geöffnet, zeigt das Foto, nach welcher Ansicht man suchen soll. Auf zwei iPhones getestet |

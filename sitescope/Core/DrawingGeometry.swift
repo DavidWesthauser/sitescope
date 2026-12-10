@@ -35,32 +35,6 @@ public enum DrawingGeometry {
         let y = simd_normalize(simd_cross(z, x))
         return try Pose(simd_float4x4(columns: (SIMD4(x, 0), SIMD4(y, 0), SIMD4(z, 0), SIMD4(point, 1))))
     }
-    /// A drawing point on a reconstructed surface: the normal is turned toward the viewer and the point is lifted
-    /// along it, so a stroke sits on top of a noisy mesh instead of inside it. Nil outside the 0.15–5 m placement
-    /// range or for degenerate input.
-    public static func surfacePoint(
-        hit: SIMD3<Float>, normal: SIMD3<Float>, viewer: SIMD3<Float>, lift: Float = 0.003
-    ) -> (point: SIMD3<Float>, normal: SIMD3<Float>)? {
-        guard [hit, normal, viewer].allSatisfy({ [$0.x, $0.y, $0.z].allSatisfy(\.isFinite) }),
-            simd_length(normal) > 0.001, (0.15...5).contains(simd_distance(hit, viewer))
-        else { return nil }
-        var facing = simd_normalize(normal)
-        if simd_dot(facing, viewer - hit) < 0 { facing = -facing }
-        return (hit + facing * lift, facing)
-    }
-    /// Mean of surface normals sampled around one touch, or nil when there are too few or one deviates by more
-    /// than `maximumAngle` from the mean. A single mesh triangle is too noisy to fix a drawing plane on.
-    public static func consistentNormal(
-        _ normals: [SIMD3<Float>], minimumCount: Int = 4, maximumAngle: Float = .pi / 9
-    ) -> SIMD3<Float>? {
-        let units = normals.filter { simd_length($0) > 0.001 }.map(simd_normalize)
-        guard units.count >= max(1, minimumCount) else { return nil }
-        let sum = units.reduce(SIMD3<Float>.zero, +)
-        guard simd_length(sum) > 0.001 else { return nil }
-        let mean = simd_normalize(sum)
-        let limit = cos(maximumAngle)
-        return units.allSatisfy({ simd_dot($0, mean) >= limit }) ? mean : nil
-    }
     /// A measured distance follows the selected screen ray, including off-centre crosshairs.
     public static func measuredPoint(camera: SIMD3<Float>, direction: SIMD3<Float>, distance: Float) -> SIMD3<Float>? {
         guard distance.isFinite, (0.1...10).contains(distance),
@@ -94,12 +68,36 @@ public enum DrawingGeometry {
         let point = ray.origin + ray.direction * distance
         return [point.x, point.y, point.z].allSatisfy(\.isFinite) ? point : nil
     }
+    /// Where a ray first meets one of `surfaces`, with that surface's normal turned toward the viewer. Scanned
+    /// surfaces usually end a bit before the real wall does, so up to `margin` beyond the outline counts too.
+    /// Nil outside the 0.15–5 m placement range.
+    public static func nearestHit(
+        _ ray: SpatialRay, surfaces: [SurfacePatch], margin: Float = 0.1
+    ) -> (point: SIMD3<Float>, normal: SIMD3<Float>)? {
+        var best: (point: SIMD3<Float>, normal: SIMD3<Float>, distance: Float)?
+        for patch in surfaces {
+            let matrix = patch.pose.matrix
+            let normal = matrix.columns.1.xyz
+            let slope = simd_dot(normal, ray.direction)
+            guard abs(slope) > 0.001 else { continue }
+            let along = simd_dot(matrix.columns.3.xyz - ray.origin, normal) / slope
+            let point = ray.origin + ray.direction * along
+            let distance = simd_distance(point, ray.origin)
+            guard along > 0, (0.15...5).contains(distance), distance < best?.distance ?? .infinity else { continue }
+            let local = simd_inverse(matrix) * SIMD4(point, 1)
+            let polygon = patch.vertices.map { SIMD2($0.x, $0.z) }
+            let flat = SIMD2(local.x, local.z)
+            guard contains(polygon, flat) || Self.distance(from: flat, to: polygon) <= margin else { continue }
+            best = (point, slope > 0 ? -normal : normal, distance)
+        }
+        return best.map { ($0.point, $0.normal) }
+    }
     /// Whether `point` lies on one of `surfaces` that shares the drawing plane: same orientation (within about
     /// 20 degrees), at most `planeTolerance` in front of or behind it, and inside its outline or at most `margin`
     /// outside. Placing on the endless mathematical plane beyond a detected wall or floor is what this prevents.
     /// True when no surface shares the plane (a plane from measured-distance placement has nothing to check).
     public static func isOnSurface(
-        _ point: SIMD3<Float>, plane: Pose, surfaces: [SurfacePatch], margin: Float = 0.08,
+        _ point: SIMD3<Float>, plane: Pose, surfaces: [SurfacePatch], margin: Float = 0.25,
         planeTolerance: Float = 0.08
     ) -> Bool {
         let normal = plane.matrix.columns.2.xyz

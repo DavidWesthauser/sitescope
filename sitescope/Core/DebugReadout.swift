@@ -25,7 +25,6 @@
         public var mappingStatus = "-"
         public var featurePoints = 0
         public var planes = 0
-        public var meshAnchors = 0
         public var thermal = "-"
         public var memoryMB = 0.0
         public var device = "-"
@@ -38,7 +37,6 @@
                 "Map \(mappingStatus)",
                 "Feature points \(featurePoints) (this frame)",
                 "Planes \(planes)",
-                "Mesh anchors \(meshAnchors)",
                 "Thermal \(thermal)",
                 String(format: "Memory %.0f MB", memoryMB),
                 "\(device) · \(system)",

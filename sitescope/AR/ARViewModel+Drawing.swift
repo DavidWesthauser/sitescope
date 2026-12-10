@@ -27,7 +27,8 @@ extension ARViewModel {
             let camera = view.session.currentFrame?.camera
         else {
             targetedSurface = nil
-            setTarget(ready: false, text: "Aim at a detected surface")
+            let known = mode == .editing && aimPoint.flatMap(liveSurface) != nil
+            setTarget(ready: known, text: "Aim at a detected surface")
             return
         }
         let distance = simd_distance(camera.transform.columns.3.xyz, result.worldTransform.columns.3.xyz)
@@ -36,7 +37,8 @@ extension ARViewModel {
             (try? Pose(plane.transform)).map {
                 placementSurfaceIsReady(id: plane.identifier, pose: $0, at: view.session.currentFrame?.timestamp ?? 0)
             } ?? false
-        let ready = settled && distance >= 0.15 && distance <= 5
+        // ARKit stops reporting a plane that no longer changes, which then never counts as settled.
+        let ready = (settled || mode == .editing) && distance >= 0.15 && distance <= 5
         targetedSurface = ready ? plane.identifier : nil
         // A 5 cm readout avoids republishing the whole screen for millimetre jitter.
         setTarget(
@@ -81,7 +83,10 @@ extension ARViewModel {
                 }
                 entity = current.parent
             }
-            if mode == .editing && tool != .line { captureScreenPoint(point) }
+            if mode == .editing && tool != .line {
+                startOver()
+                captureScreenPoint(point)
+            }
         }
     }
     @objc func dragged(_ recognizer: UIPanGestureRecognizer) {
@@ -106,10 +111,13 @@ extension ARViewModel {
     func beginShapeDrag() {
         shapeDragging = true
         shapeDrag = nil
+        startOver()
     }
     func endShapeDrag() {
         guard shapeDragging else { return }
         shapeDragging = false
+        if draft.isEmpty { flashHint(Self.noSurface) }
+        releaseUnusedPlane()
         // The throttled drag may have skipped the last position.
         renderDraft()
     }
@@ -137,12 +145,11 @@ extension ARViewModel {
     func beginStroke() { if !lockingView && tool == .line && !lineDraft.isDrawing { lineDraft.begin() } }
     func endStroke() {
         if tool == .line {
-            // Drags never report single misses; say once per stroke why a mesh stroke left nothing behind.
-            if lineDraft.isDrawing, (lineDraft.strokes.last?.count ?? 0) < 2, frozenFrame == nil, drawsOnMesh {
-                report("No mesh here yet. Move slowly so the LiDAR mesh can fill in, then draw again.")
-            }
+            // Drags don't report single misses; say once per stroke why it left nothing behind.
+            if lineDraft.isDrawing, (lineDraft.strokes.last?.count ?? 0) < 2, drawingPlane == nil { flashHint(Self.noSurface) }
             lineDraft.end()
             draft = lineDraft.points
+            releaseUnusedPlane()
             renderDraft()
         }
     }
@@ -167,17 +174,12 @@ extension ARViewModel {
             )
         }
         guard let ray = rayAt(point) else { return }
-        // A locked view keeps today's plane: the live mesh can change after the snapshot was taken.
-        if tool == .line, frozenFrame == nil, drawsOnMesh {
-            captureMeshPoint(point, rayAt: rayAt, camera: camera, alignment: alignment)
-            return
-        }
         if drawingPlane == nil {
-            guard let hit = hit(point) else {
-                if reportMiss { report("No surface here yet. Scan another angle, or use measured-distance placement.") }
+            guard let surface = surface(at: point, ray: ray, alignment: alignment) else {
+                if reportMiss { flashHint(Self.noSurface) }
                 return
             }
-            lockPlane(point: hit.columns.3.xyz, normal: hit.columns.1.xyz, camera: camera)
+            lockPlane(point: surface.point, normal: surface.normal, camera: camera)
         }
         guard let drawingPlane else { return }
         // A plane that no longer makes a valid pose after re-alignment gets no point; the next touch tries again.
@@ -188,13 +190,46 @@ extension ARViewModel {
         // The plane is endless; only points on the detected wall or floor it came from count.
         guard DrawingGeometry.isOnSurface(roomPoint, plane: drawingPlane, surfaces: knownSurfaces(alignment)) else {
             if reportMiss && tool != .line {
-                report("That’s off the surface. Place it on the detected wall or floor.")
+                flashHint("That’s off the surface. Place it on the detected wall or floor.")
             }
             return
         }
         appendPoint(Point3(roomPoint))
     }
-    /// The surfaces of the saved scan plus the ones detected in this session, in room coordinates.
+    static let noSurface = "No surface here yet. Point at it for a moment, then try again."
+
+    /// The surface under a touch, in session coordinates: what ARKit sees there right now, else what the scan or this
+    /// session has found. Without the second, a wall that was scanned can't be drawn on until ARKit sees it anew.
+    func surface(at point: CGPoint, ray: SpatialRay, alignment: Pose) -> (point: SIMD3<Float>, normal: SIMD3<Float>)? {
+        // A locked view shows the past, so the live camera says nothing about it.
+        if frozenFrame == nil, let hit = hit(point) { return (hit.columns.3.xyz, hit.columns.1.xyz) }
+        let roomFromSession = simd_inverse(alignment.matrix)
+        let inRoom = SpatialRay(
+            origin: (roomFromSession * SIMD4(ray.origin, 1)).xyz,
+            direction: (roomFromSession * SIMD4(ray.direction, 0)).xyz)
+        guard let found = DrawingGeometry.nearestHit(inRoom, surfaces: knownSurfaces(alignment)) else { return nil }
+        return ((alignment.matrix * SIMD4(found.point, 1)).xyz, (alignment.matrix * SIMD4(found.normal, 0)).xyz)
+    }
+    /// The ray through a point of the live camera image, in session coordinates.
+    private func liveRay(_ point: CGPoint, camera: ARCamera) -> SpatialRay? {
+        let viewport = view.bounds.size
+        guard viewport.width > 0, viewport.height > 0 else { return nil }
+        let projection =
+            camera.projectionMatrix(for: .portrait, viewportSize: viewport, zNear: 0.01, zFar: 100)
+            * camera.viewMatrix(for: .portrait)
+        return DrawingGeometry.ray(
+            screen: SIMD2(Float(point.x / viewport.width), Float(point.y / viewport.height)),
+            inverseViewProjection: simd_inverse(projection))
+    }
+    /// The surface at a point of the live camera image.
+    func liveSurface(at point: CGPoint) -> (point: SIMD3<Float>, normal: SIMD3<Float>)? {
+        guard trackingNormal, let alignment = localization.roomToSession,
+            let camera = view.session.currentFrame?.camera, let ray = liveRay(point, camera: camera)
+        else { return nil }
+        return surface(at: point, ray: ray, alignment: alignment)
+    }
+    /// The surfaces of the saved scan, also as whole walls from floor to ceiling, plus the ones detected in this
+    /// session, in room coordinates.
     private func knownSurfaces(_ alignment: Pose) -> [SurfacePatch] {
         let roomFromSession = simd_inverse(alignment.matrix)
         let live = detectedSurfaces.values.compactMap { patch -> SurfacePatch? in
@@ -204,7 +239,15 @@ extension ARViewModel {
             moved.pose = pose
             return moved
         }
-        return (room.surfaces ?? []) + live
+        return scannedSurfaces + live
+    }
+    /// Lets go of the wall that was touched when nothing was drawn on it, so the next touch can pick another one.
+    private func releaseUnusedPlane() {
+        if draft.isEmpty && frozenFrame == nil { drawingPlane = nil }
+    }
+    /// A new shape or photo replaces the one drawn before, so it may go onto another wall.
+    private func startOver() {
+        if frozenFrame == nil { drawingPlane = nil }
     }
     /// Stores the drawing plane in room coordinates (inverse(sessionFromRoom) × session plane), so it stays fixed
     /// to the room when ARKit re-aligns the session.
@@ -267,7 +310,7 @@ extension ARViewModel {
             matrix.columns.3 = SIMD4(position, 1)
         } else {
             guard let hit = hit(point) else {
-                report("No surface found. Move slowly, try another angle, or choose explicit distance placement.")
+                flashHint(Self.noSurface)
                 return
             }
             matrix = hit

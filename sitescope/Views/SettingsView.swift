@@ -5,7 +5,6 @@ struct SettingsView: View {
     @Environment(AppViewModel.self) var appModel
     @AppStorage(AppearancePreference.storageKey) private var appearance = AppearancePreference.system
     @AppStorage(ARScenePreferences.featurePointsKey) private var featurePoints = true
-    @AppStorage(ARScenePreferences.lidarMeshKey) private var lidarMesh = true
     @State private var name = ""
     @State private var signingOut = false
     @FocusState private var editingName: Bool
@@ -96,11 +95,6 @@ struct SettingsView: View {
                 Toggle(isOn: $featurePoints) {
                     Label("Feature Points", systemImage: "circle.dotted")
                 }.accessibilityIdentifier("settings.featurePoints")
-                if ARScenePreferences.meshSupported {
-                    Toggle(isOn: $lidarMesh) {
-                        Label("LiDAR Mesh", systemImage: "square.grid.3x3")
-                    }.accessibilityIdentifier("settings.lidarMesh")
-                }
             } header: {
                 Text("Scanning")
             }

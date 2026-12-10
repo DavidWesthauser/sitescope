@@ -135,8 +135,6 @@ struct RecordRow: View {
     var scope: AccessScope?
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var thumbnailSize: CGFloat = 40
-    /// Small and decoded once: the stored image is up to 1600 px, far too large to decode for every row redrawn.
-    @State private var thumbnail: UIImage?
 
     var body: some View {
         // At accessibility sizes the badge goes under the text, so long names keep the full row width.
@@ -150,8 +148,8 @@ struct RecordRow: View {
                     Text(subtitle.localized).font(.subheadline).foregroundStyle(.secondary)
                 }
             } icon: {
-                if let thumbnail {
-                    Image(uiImage: thumbnail).resizable().scaledToFill()
+                if let data = scope.flatMap(appModel.image(of:)), let image = UIImage(data: data) {
+                    Image(uiImage: image).resizable().scaledToFill()
                         .frame(width: thumbnailSize, height: thumbnailSize)
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .accessibilityHidden(true)
@@ -163,12 +161,6 @@ struct RecordRow: View {
             SyncBadge(state: state)
         }
         .accessibilityElement(children: .combine)
-        .task(id: appModel.imageVersion) {
-            guard let scope else { return }
-            await appModel.loadImage(of: scope)
-            let data = appModel.image(of: scope)
-            thumbnail = await data.flatMap(UIImage.init(data:))?.byPreparingThumbnail(
-                ofSize: CGSize(width: 160, height: 160))
-        }
+        .task(id: appModel.imageVersion) { if let scope { await appModel.loadImage(of: scope) } }
     }
 }

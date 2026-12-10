@@ -136,17 +136,9 @@ extension ARViewModel {
     func process(_ anchors: [ARAnchor]) {
         guard running, !interrupted, !stopped else { return }
         for anchor in anchors {
-            if let plane = anchor as? ARPlaneAnchor, isDue(plane) { updateSurface(plane) }
+            if let plane = anchor as? ARPlaneAnchor { updateSurface(plane) }
             if anchor.name == sentinelName { restoredSentinel = true }
         }
-    }
-    /// ARKit refines most planes on every frame, 60 times a second. Five times is enough for outlines and settling,
-    /// and keeps the main thread free in rooms with many surfaces.
-    private func isDue(_ plane: ARPlaneAnchor) -> Bool {
-        let now = ProcessInfo.processInfo.systemUptime
-        if let last = planeTimes[plane.identifier], now - last < 0.2 { return false }
-        planeTimes[plane.identifier] = now
-        return true
     }
     func session(_ session: ARSession, didRemove anchors: [ARAnchor]) {
         for anchor in anchors {

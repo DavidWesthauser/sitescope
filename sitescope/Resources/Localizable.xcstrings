@@ -675,17 +675,6 @@
         }
       }
     },
-    "Aim at a detected wall or floor and hold steady briefly while it refines. Use measured-distance placement if no surface is detected." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ziele auf eine erkannte Wand oder einen Boden und halte kurz still, während sie sich verfeinert. Nutze die Platzierung mit gemessenem Abstand, wenn keine Fläche erkannt wird."
-          }
-        }
-      }
-    },
     "Allow the microphone for sitescope in Settings to record voice messages." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2209,16 +2198,6 @@
         }
       }
     },
-    "LiDAR Mesh" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LiDAR-Mesh"
-          }
-        }
-      }
-    },
     "Line" : {
       "localizations" : {
         "de" : {
@@ -2777,17 +2756,6 @@
         }
       }
     },
-    "No mesh here yet. Move slowly so the LiDAR mesh can fill in, then draw again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hier gibt es noch kein Mesh. Bewege dich langsam, damit sich das LiDAR-Mesh füllt, und zeichne dann erneut."
-          }
-        }
-      }
-    },
     "No project matches “%@”." : {
       "localizations" : {
         "de" : {
@@ -2839,24 +2807,13 @@
         }
       }
     },
-    "No surface found. Move slowly, try another angle, or choose explicit distance placement." : {
+    "No surface here yet. Point at it for a moment, then try again." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine Fläche gefunden. Bewege dich langsam, versuche einen anderen Winkel oder wähle die Platzierung mit Abstand."
-          }
-        }
-      }
-    },
-    "No surface here yet. Scan another angle, or use measured-distance placement." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hier ist noch keine Fläche. Scanne aus einem anderen Winkel oder nutze die Platzierung mit gemessenem Abstand."
+            "value" : "Hier ist noch keine Fläche erkannt. Richte das iPhone kurz darauf und versuch es noch einmal."
           }
         }
       }

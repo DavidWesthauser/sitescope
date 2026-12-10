@@ -39,7 +39,6 @@ extension ARViewModel {
         placementStability.removeValue(forKey: id)
         placementTimes.removeValue(forKey: id)
         renderedPatches.removeValue(forKey: id)
-        planeTimes.removeValue(forKey: id)
         if let root = surfaceEntities.removeValue(forKey: id) {
             root.isEnabled = false
             for child in Array(root.children) { child.removeFromParent() }
@@ -187,9 +186,9 @@ extension ARViewModel {
             root.addChild(model)
         }
     }
-    /// Boundary jitter under 2 cm is hardly visible at room scale and not worth a new mesh.
+    /// Sub-centimetre boundary jitter is invisible at room scale and not worth a new mesh.
     private static func outlineMatches(_ a: [Point3], _ b: [Point3]) -> Bool {
-        a.count == b.count && zip(a, b).allSatisfy { simd_distance_squared($0.vector, $1.vector) < 0.0004 }
+        a.count == b.count && zip(a, b).allSatisfy { simd_distance_squared($0.vector, $1.vector) < 0.0001 }
     }
     /// One engine-managed animation per outline, without per-frame mesh regeneration.
     private func revealOutline(_ root: Entity) {
@@ -242,6 +241,5 @@ extension ARViewModel {
         surfaceStability = [:]
         placementStability = [:]
         placementTimes = [:]
-        planeTimes = [:]
     }
 }

@@ -47,6 +47,7 @@ extension ARScreen {
             .background(.regularMaterial, in: Capsule())
     }
     var hintText: String {
+        if let hint = ar.hint { return hint }
         if ar.imageLoading { return "Loading photo…" }
         if !ar.trackingNormal { return ar.surfaceTarget }
         switch ar.tool {

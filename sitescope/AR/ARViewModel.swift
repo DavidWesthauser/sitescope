@@ -63,7 +63,12 @@ struct FrozenDrawingFrame {
     var ready = false
     /// Session is configured by hand in `reset`/`resume`, so each run explicitly chooses fresh or saved-map tracking.
     let view = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
-    @ObservationIgnored var room: Room
+    @ObservationIgnored var room: Room { didSet { if oldValue.surfaces != room.surfaces { readScannedSurfaces() } } }
+    /// The scan's surfaces, and the whole walls the 3D view makes of them.
+    @ObservationIgnored private(set) var scannedSurfaces: [SurfacePatch] = []
+    /// A short note in place of the drawing hint, such as why nothing was drawn. An alert would interrupt drawing.
+    private(set) var hint: String?
+    @ObservationIgnored private var hintTask: Task<Void, Never>?
     /// The phone's storage; nil when nobody is signed in.
     @ObservationIgnored private let repository: DataRepository?
     /// A drawing or the room is being saved.
@@ -99,8 +104,6 @@ struct FrozenDrawingFrame {
     @ObservationIgnored var surfaceStability: [UUID: SurfaceStability] = [:]
     @ObservationIgnored var placementStability: [UUID: SurfaceStability] = [:]
     @ObservationIgnored var placementTimes: [UUID: TimeInterval] = [:]
-    /// When each plane was last read (`process`).
-    @ObservationIgnored var planeTimes: [UUID: TimeInterval] = [:]
     @ObservationIgnored var renderedPatches: [UUID: SurfacePatch] = [:]
     @ObservationIgnored var outlineFade: AnimationResource?
     /// Written once in init and read only in deinit, so the nonisolated deinit cannot race with it.
@@ -141,6 +144,7 @@ struct FrozenDrawingFrame {
         self.repository = repository
         self.mode = mode
         super.init()
+        readScannedSurfaces()
         showSurfaceGuides = mode == .mapping
         // Overlays are flat unlit guides; skip camera post-processing and scene understanding the app never uses.
         view.renderOptions = [
@@ -169,12 +173,6 @@ struct FrozenDrawingFrame {
         guard !renderingReduced else { return }
         renderingReduced = true
         releaseSurfaceRendering()
-        // The LiDAR mesh is the most expensive part. The session goes on without it; scanning and drawing then use
-        // the detected planes, as on iPhones without LiDAR.
-        if sessionHasMesh && running && !interrupted && !stopped {
-            view.session.run(configuration())
-            applySceneOptions()
-        }
     }
     /// True when the device cannot run world tracking at all (for example the simulator). Drives the alert title
     /// instead of comparing message text; it never changes back because such a device never starts AR.
@@ -241,10 +239,6 @@ struct FrozenDrawingFrame {
         config.initialWorldMap = map
         // No depth stream or environment probes: nothing reads them, and both cost GPU time every frame.
         config.environmentTexturing = .none
-        // The mesh is shown while scanning and drawn on while editing; looking at a room doesn't need it.
-        if ARScenePreferences.lidarMesh && mode != .walkthrough && !renderingReduced {
-            config.sceneReconstruction = .mesh
-        }
         return config
     }
     /// Starts a session from scratch: tracking and anchors are dropped so the new origin is never mixed with the old one.
@@ -286,7 +280,6 @@ struct FrozenDrawingFrame {
     /// The sentinel anchor marks this room's origin; a saved map is only accepted if it still contains it.
     func startMapping() {
         guard ready else { return }
-        renderingReduced = false
         reset(configuration())
         view.session.add(anchor: ARAnchor(name: sentinelName, transform: matrix_identity_float4x4))
     }
@@ -295,12 +288,25 @@ struct FrozenDrawingFrame {
             report("The room’s scan can’t be used. Ask the person responsible to scan the room again.")
             return
         }
-        renderingReduced = false
         reset(configuration(map: savedMap))
     }
     func requireRepository() throws -> DataRepository {
         guard let repository else { throw AppError.message("Please sign in.") }
         return repository
+    }
+    private func readScannedSurfaces() {
+        let surfaces = room.surfaces ?? []
+        scannedSurfaces = surfaces + RoomShell.clean(surfaces)
+    }
+    /// Shows a note for a moment.
+    func flashHint(_ text: String) {
+        hint = text
+        hintTask?.cancel()
+        hintTask = Task { [weak self] in
+            // Cancelled by the next note, which then clears itself.
+            guard (try? await Task.sleep(for: .seconds(3))) != nil else { return }
+            self?.hint = nil
+        }
     }
     /// Shows an error in the AR screen's alert.
     func report(_ error: Error) { self.error = error.localizedDescription }
