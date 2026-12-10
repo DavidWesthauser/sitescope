@@ -19,6 +19,7 @@ extension ARViewModel {
         guard distance >= 0.15, distance <= 5 else { return nil }
         return result.worldTransform
     }
+    /// Whether the view can be frozen on what the camera points at.
     func updateTarget() {
         guard trackingNormal, let point = aimPoint,
             let query = view.makeRaycastQuery(from: point, allowing: .existingPlaneGeometry, alignment: .any),
@@ -27,37 +28,15 @@ extension ARViewModel {
             let camera = view.session.currentFrame?.camera
         else {
             targetedSurface = nil
-            let known = mode == .editing && aimPoint.flatMap(liveSurface) != nil
-            setTarget(ready: known, text: "Aim at a detected surface")
+            setTarget(ready: mode == .editing && aimPoint.flatMap(liveSurface) != nil)
             return
         }
         let distance = simd_distance(camera.transform.columns.3.xyz, result.worldTransform.columns.3.xyz)
-        let settled =
-            // An invalid plane transform means the plane is not settled yet.
-            (try? Pose(plane.transform)).map {
-                placementSurfaceIsReady(id: plane.identifier, pose: $0, at: view.session.currentFrame?.timestamp ?? 0)
-            } ?? false
-        // ARKit stops reporting a plane that no longer changes, which then never counts as settled.
-        let ready = (settled || mode == .editing) && distance >= 0.15 && distance <= 5
+        let ready = mode == .editing && distance >= 0.15 && distance <= 5
         targetedSurface = ready ? plane.identifier : nil
-        // A 5 cm readout avoids republishing the whole screen for millimetre jitter.
-        setTarget(
-            ready: ready,
-            text: distance > 5
-                ? "Move closer to the surface"
-                : (distance < 0.15
-                    ? "Move slightly away from the surface"
-                    : (!settled
-                        ? "Surface refining — hold steady briefly"
-                        : String(
-                            format: "%@ · %.2f m",
-                            plane.alignment == .vertical ? "Vertical surface" : "Horizontal surface",
-                            (distance * 20).rounded() / 20))))
+        setTarget(ready: ready)
     }
-    private func setTarget(ready: Bool, text: String) {
-        if targetReady != ready { targetReady = ready }
-        if surfaceTarget != text { surfaceTarget = text }
-    }
+    private func setTarget(ready: Bool) { if targetReady != ready { targetReady = ready } }
     /// Placement tracking is independent of the display cache, including large/offscreen planes.
     func placementSurfaceIsReady(id: UUID, pose: Pose, at time: TimeInterval) -> Bool {
         if placementStability[id] == nil, placementStability.count >= 4,
@@ -74,25 +53,24 @@ extension ARViewModel {
     }
     @objc func tapped(_ recognizer: UITapGestureRecognizer) {
         let point = recognizer.location(in: view)
-        if mode != .mapping, localization.state == .aligned {
-            var entity = view.entity(at: point)
-            while let current = entity {
-                if let id = UUID(uuidString: current.name), let item = annotations.first(where: { $0.id == id }) {
-                    selected = item
-                    return
-                }
-                entity = current.parent
-            }
-            if mode == .editing && tool != .line {
-                startOver()
-                captureScreenPoint(point)
-            }
+        guard mode != .mapping, localization.state == .aligned else { return }
+        let touched = replacing == nil ? drawing(at: point) : nil
+        // Tapping beside the touched drawing only lets go of it.
+        if touched != nil || selected != nil {
+            selected = touched
+            return
         }
+        guard mode == .editing, tool != .line else { return }
+        guard !needsPhoto else { return flashHint("Choose a photo") }
+        startOver()
+        captureScreenPoint(point)
+        commitDraft()
     }
     @objc func dragged(_ recognizer: UIPanGestureRecognizer) {
         guard mode == .editing, [.line, .arrow, .area].contains(tool) else { return }
         switch recognizer.state {
         case .began:
+            selected = nil
             beginStroke()
             if tool == .area { beginShapeDrag() }
             captureScreenPoint(recognizer.location(in: view), reportMiss: false)
@@ -116,10 +94,12 @@ extension ARViewModel {
     func endShapeDrag() {
         guard shapeDragging else { return }
         shapeDragging = false
-        if draft.isEmpty { flashHint(Self.noSurface) }
-        releaseUnusedPlane()
-        // The throttled drag may have skipped the last position.
-        renderDraft()
+        if draft.isEmpty {
+            if drawingPlane == nil { flashHint(Self.noSurface) }
+            releaseUnusedPlane()
+        } else {
+            commitDraft()
+        }
     }
     /// Draws the shape for a point on the drawing plane: while dragging, from where the drag started; for a tap,
     /// a small shape around the point.
@@ -143,24 +123,23 @@ extension ARViewModel {
         renderDraft(throttled: shapeDragging)
     }
     func beginStroke() { if !lockingView && tool == .line && !lineDraft.isDrawing { lineDraft.begin() } }
+    /// A finished stroke is a drawing of its own.
     func endStroke() {
-        if tool == .line {
-            // Drags don't report single misses; say once per stroke why it left nothing behind.
-            if lineDraft.isDrawing, (lineDraft.strokes.last?.count ?? 0) < 2, drawingPlane == nil {
-                flashHint(Self.noSurface)
-            }
-            lineDraft.end()
-            draft = lineDraft.points
-            releaseUnusedPlane()
-            renderDraft()
+        guard tool == .line else { return }
+        // Drags don't report single misses; say once per stroke why it left nothing behind.
+        if lineDraft.isDrawing, (lineDraft.strokes.last?.count ?? 0) < 2, drawingPlane == nil {
+            flashHint(Self.noSurface)
         }
+        lineDraft.end()
+        draft = lineDraft.points
+        if draft.isEmpty { releaseUnusedPlane() } else { commitDraft() }
     }
     /// Unprojects a screen point onto the room-fixed drawing plane. A locked view uses the snapshot's own
     /// view-projection, so drawing stays correct after the camera moves. Transform order: the plane in session
     /// space is sessionFromRoom × roomFromPlane; the hit is mapped back with inverse(sessionFromRoom).
     func captureScreenPoint(_ point: CGPoint, reportMiss: Bool = true) {
         // On a locked view the snapshot's own projection and alignment are authoritative; live tracking is not needed.
-        guard mode == .editing, !lockingView, trackingNormal || frozenFrame != nil,
+        guard mode == .editing, !lockingView, keepsDrawing(trackingIssue) || frozenFrame != nil,
             let alignment = frozenFrame?.sessionFromRoom ?? localization.roomToSession
         else { return }
         guard let camera = view.session.currentFrame?.camera else { return }
@@ -190,7 +169,9 @@ extension ARViewModel {
         else { return }
         let roomPoint = (simd_inverse(alignment.matrix) * SIMD4(position, 1)).xyz
         // The plane is endless; only points on the detected wall or floor it came from count.
-        guard DrawingGeometry.isOnSurface(roomPoint, plane: drawingPlane, surfaces: knownSurfaces(alignment)) else {
+        guard
+            DrawingGeometry.isOnSurface(roomPoint, plane: drawingPlane, surfaces: knownSurfaces(alignment), margin: 0.6)
+        else {
             if reportMiss && tool != .line {
                 flashHint("That’s off the surface. Place it on the detected wall or floor.")
             }
@@ -209,8 +190,20 @@ extension ARViewModel {
         let inRoom = SpatialRay(
             origin: (roomFromSession * SIMD4(ray.origin, 1)).xyz,
             direction: (roomFromSession * SIMD4(ray.direction, 0)).xyz)
-        guard let found = DrawingGeometry.nearestHit(inRoom, surfaces: knownSurfaces(alignment)) else { return nil }
+        guard let found = DrawingGeometry.nearestHit(inRoom, surfaces: knownSurfaces(alignment)) else {
+            return estimatedSurface(at: point)
+        }
         return ((alignment.matrix * SIMD4(found.point, 1)).xyz, (alignment.matrix * SIMD4(found.normal, 0)).xyz)
+    }
+    /// Last resort where nothing was scanned or detected yet: ARKit's guess from the points it sees there.
+    private func estimatedSurface(at point: CGPoint) -> (point: SIMD3<Float>, normal: SIMD3<Float>)? {
+        guard frozenFrame == nil, trackingNormal, let camera = view.session.currentFrame?.camera,
+            let query = view.makeRaycastQuery(from: point, allowing: .estimatedPlane, alignment: .any),
+            let result = view.session.raycast(query).first
+        else { return nil }
+        let place = result.worldTransform.columns.3.xyz
+        guard (0.15...5).contains(simd_distance(camera.transform.columns.3.xyz, place)) else { return nil }
+        return (place, result.worldTransform.columns.1.xyz)
     }
     /// The ray through a point of the live camera image, in session coordinates.
     private func liveRay(_ point: CGPoint, camera: ARCamera) -> SpatialRay? {
@@ -282,68 +275,6 @@ extension ARViewModel {
         }
         renderDraft(throttled: tool == .line && lineDraft.isDrawing)
     }
-    /// Capture at the centre crosshair; manual distance is an explicit adjustment, never a silent fallback.
-    func capture(distance: Float? = nil) {
-        guard !lockingView else { return }
-        guard trackingNormal, let frame = view.session.currentFrame else {
-            report("Wait for normal tracking.")
-            return
-        }
-        let point = aimPoint ?? CGPoint(x: view.bounds.midX, y: view.bounds.midY)
-        if mode == .editing, distance == nil || drawingPlane != nil {
-            captureScreenPoint(point)
-            return
-        }
-        var matrix: simd_float4x4
-        if let distance {
-            let viewport = view.bounds.size
-            guard viewport.width > 0, viewport.height > 0 else { return }
-            let vp =
-                frame.camera.projectionMatrix(for: .portrait, viewportSize: viewport, zNear: 0.01, zFar: 100)
-                * frame.camera.viewMatrix(for: .portrait)
-            guard
-                let ray = DrawingGeometry.ray(
-                    screen: SIMD2(Float(point.x / viewport.width), Float(point.y / viewport.height)),
-                    inverseViewProjection: simd_inverse(vp)),
-                let position = DrawingGeometry.measuredPoint(
-                    camera: frame.camera.transform.columns.3.xyz, direction: ray.direction, distance: distance)
-            else { return }
-            matrix = frame.camera.transform
-            matrix.columns.3 = SIMD4(position, 1)
-        } else {
-            guard let hit = hit(point) else {
-                flashHint(Self.noSurface)
-                return
-            }
-            matrix = hit
-        }
-        let position = Point3(matrix.columns.3.xyz)
-        if mode == .mapping { return }
-        guard mode == .editing, let alignment = localization.roomToSession else {
-            report("Confirm room alignment before placing instructions.")
-            return
-        }
-        if drawingPlane == nil {
-            lockPlane(point: position.vector, normal: frame.camera.transform.columns.2.xyz, camera: frame.camera)
-        }
-        let roomPoint = (simd_inverse(alignment.matrix) * SIMD4(position.vector, 1)).xyz
-        appendPoint(Point3(roomPoint))
-    }
-    func undoPoint() {
-        guard !draft.isEmpty else { return }
-        if tool == .line {
-            lineDraft.undo()
-            draft = lineDraft.points
-        } else if tool == .area {
-            // A shape is one piece: undo removes it.
-            draft = []
-            shapeDrag = nil
-        } else {
-            draft.removeLast()
-        }
-        if draft.isEmpty && frozenFrame == nil { drawingPlane = nil }
-        renderDraft()
-    }
     func clearDraft() {
         lineDraft.clear()
         draft = []
@@ -351,18 +282,13 @@ extension ARViewModel {
         if frozenFrame == nil { drawingPlane = nil }
         if let preview { view.scene.removeAnchor(preview) }
         preview = nil
-        imageQuarterTurns = 0
     }
     /// Stores points relative to the first draft point in the drawing plane's frame, so the annotation moves with
-    /// its surface rather than with the session origin. Throws unless the room is aligned and the shape validates.
+    /// its surface rather than with the session origin. Throws unless the shape validates.
     func makeAnnotation(kind: DrawingKind, image: SpatialImage? = nil) throws -> Drawing {
-        guard localization.roomToSession != nil, let first = draft.first else {
-            throw AppError.message("Capture a point after aligning the room.")
-        }
+        guard let first = draft.first else { throw AppError.message(Self.noSurface) }
         var matrix = drawingPlane?.matrix ?? matrix_identity_float4x4
         matrix.columns.3 = SIMD4(first.vector, 1)
-        // A photo keeps its turn in the pose; its points are just the centre, so they don't change.
-        if kind == .image { matrix = matrix * imageRotation }
         let inverse = simd_inverse(matrix)
         let paths =
             kind == .line

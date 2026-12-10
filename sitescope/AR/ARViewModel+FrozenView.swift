@@ -15,10 +15,6 @@ extension ARViewModel {
         guard mode == .editing, !lockingView, trackingNormal, let alignment = localization.roomToSession,
             let frame = view.session.currentFrame
         else { return }
-        guard draft.isEmpty else {
-            report("Save or clear this drawing before locking a new view.")
-            return
-        }
         let viewport = view.bounds.size
         guard let surface = liveSurface(at: aimPoint ?? CGPoint(x: viewport.width / 2, y: viewport.height / 2)) else {
             flashHint(Self.noSurface)
@@ -48,7 +44,8 @@ extension ARViewModel {
                     return
                 }
                 self.frozenFrame = FrozenDrawingFrame(
-                    image: image, viewProjection: vp, viewport: viewport, sessionFromRoom: alignment)
+                    image: image, viewProjection: vp, viewport: viewport, sessionFromRoom: alignment,
+                    shown: Set(self.annotations.map(\.id)))
             }
         }
     }

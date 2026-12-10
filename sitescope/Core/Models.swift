@@ -119,6 +119,24 @@ public struct Room: Codable, Identifiable, Equatable, Sendable {
         }
     }
 }
+/// The colours to draw in. The names are stored with the drawings; keep them stable.
+public enum DrawingColor: String, CaseIterable, Identifiable, Sendable {
+    case cyan, red, orange, yellow, green, purple, white, black
+    public var id: String { rawValue }
+    /// Linear RGB, for the export.
+    public var rgb: SIMD3<Float> {
+        switch self {
+        case .cyan: return SIMD3(0.2, 0.68, 0.9)
+        case .red: return SIMD3(1, 0.04, 0.03)
+        case .orange: return SIMD3(1, 0.3, 0)
+        case .yellow: return SIMD3(1, 0.6, 0)
+        case .green: return SIMD3(0.03, 0.57, 0.1)
+        case .purple: return SIMD3(0.42, 0.09, 0.74)
+        case .white: return SIMD3(1, 1, 1)
+        case .black: return SIMD3(0, 0, 0)
+        }
+    }
+}
 public enum DrawingKind: String, Codable, CaseIterable, Sendable { case marker, text, area, line, arrow, image }
 public struct SpatialImage: Codable, Equatable, Sendable {
     public var path: String
@@ -147,6 +165,13 @@ public struct Drawing: Codable, Identifiable, Equatable, Sendable {
     public var points: [Point3]
     public var strokes: [[Point3]]?
     public var image: SpatialImage?
+    /// A `DrawingColor`, as text: a colour only a newer version knows must not make the drawing unreadable. Nil in
+    /// drawings from before there were colours.
+    public var color: String?
+    public var tint: DrawingColor {
+        get { color.flatMap(DrawingColor.init(rawValue:)) ?? .cyan }
+        set { color = newValue.rawValue }
+    }
     public init(room: Room, kind: DrawingKind, pose: Pose, points: [Point3] = []) {
         room_id = room.id
         coordinate_id = room.coordinate_id

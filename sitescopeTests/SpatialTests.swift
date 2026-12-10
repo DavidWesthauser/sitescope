@@ -71,16 +71,6 @@ final class SpatialTests: XCTestCase {
         XCTAssertEqual(oneDirection.positions.count, 3)
         XCTAssertFalse(oneDirection.ready)
     }
-    func testMeasuredDistanceUsesOffCentreScreenDirection() throws {
-        let camera = SIMD3<Float>(1, 2, 3)
-        let direction = SIMD3<Float>(1, 0, -1)
-        let point = try XCTUnwrap(DrawingGeometry.measuredPoint(camera: camera, direction: direction, distance: 2))
-        XCTAssertEqual(simd_distance(point, camera), 2, accuracy: 0.0001)
-        XCTAssertGreaterThan(point.x, camera.x)
-        XCTAssertEqual(point.y, camera.y)
-        XCTAssertNil(DrawingGeometry.measuredPoint(camera: camera, direction: .zero, distance: 2))
-        XCTAssertNil(DrawingGeometry.measuredPoint(camera: camera, direction: direction, distance: .nan))
-    }
     func testPoseRejectsScaleReflectionNaNAndMalformedJSON() throws {
         var m = matrix_identity_float4x4
         m.columns.0.x = 2

@@ -10,6 +10,8 @@ struct FrozenDrawingFrame {
     let viewProjection: simd_float4x4
     let viewport: CGSize
     let sessionFromRoom: Pose
+    /// The drawings already in the picture.
+    let shown: Set<UUID>
 }
 
 /// All session callbacks are delivered on the main queue. Views never invent spatial positions.
@@ -34,12 +36,6 @@ struct FrozenDrawingFrame {
     var lineDraft = FreehandDraft()
     var draftImage: UIImage?
     var imageWidth: Float = 0.4 { didSet { renderDraft() } }
-    /// Quarter turns of the photo being placed, counter-clockwise on its surface; saved as part of its pose.
-    var imageQuarterTurns = 0 { didSet { renderDraft() } }
-    /// The draft photo's turn about its surface normal (the plane's z axis).
-    var imageRotation: simd_float4x4 {
-        simd_float4x4(simd_quatf(angle: Float(imageQuarterTurns % 4) * .pi / 2, axis: SIMD3(0, 0, 1)))
-    }
     @ObservationIgnored var imageData: Data?
     @ObservationIgnored var draftImageTexture: TextureResource?
     @ObservationIgnored var imageTextures: [String: TextureResource] = [:]
@@ -71,16 +67,26 @@ struct FrozenDrawingFrame {
     @ObservationIgnored private var hintTask: Task<Void, Never>?
     /// The phone's storage; nil when nobody is signed in.
     @ObservationIgnored private let repository: DataRepository?
-    /// A drawing or the room is being saved.
+    /// The scan is being saved.
     var saving = false
-    /// The saved drawing being placed again; the next save replaces it.
+    /// What was done to drawings since the screen opened, for `undo`.
+    var edits: [Edit] = []
+    /// The last of the saves under way; each waits for the one before.
+    @ObservationIgnored var storing: Task<Void, Never>?
+    /// The colour to draw in, kept for next time.
+    var color = DrawingColor(rawValue: UserDefaults.standard.string(forKey: "drawing.color") ?? "") ?? .cyan {
+        didSet {
+            UserDefaults.standard.set(color.rawValue, forKey: "drawing.color")
+            renderDraft()
+        }
+    }
+    /// The saved drawing being placed again; the next one drawn replaces it.
     var replacing: Drawing?
     /// Feature points and the mesh are scan visuals, so they change with the mode.
     var mode: ARMode { didSet { applySceneOptions() } }
     /// True after Finish turns a fresh scan into drawing: alignment comes from this scan, not from recognizing a saved one.
     var scannedThisSession = false
     var scan = ScanProgress()
-    var surfaceTarget = "Find a surface"
     var targetedSurface: UUID? { didSet { if oldValue != targetedSurface { refreshSurfaceColors() } } }
     var tool: DrawingKind = .line { didSet { renderDraft() } }
     /// The shape the area tool draws; changing it reshapes the drawn one.
@@ -112,7 +118,7 @@ struct FrozenDrawingFrame {
     @ObservationIgnored var lastProgressUpdate: TimeInterval = 0
     @ObservationIgnored var lastMiniatureUpdate: TimeInterval = 0
     @ObservationIgnored var coverage = ScanCoverage()
-    @ObservationIgnored var annotations: [Drawing] = []
+    var annotations: [Drawing] = []
     @ObservationIgnored var savedMap: ARWorldMap?
     @ObservationIgnored var normalSince: TimeInterval?
     @ObservationIgnored var startedAt = Date()
@@ -354,6 +360,10 @@ struct FrozenDrawingFrame {
         startedAt = Date()
         if mode != .mapping { localization.searching() }
     }
+    /// Tracking is worse but the room stays where it is.
+    func keepsDrawing(_ issue: TrackingIssue) -> Bool {
+        [.none, .excessiveMotion, .insufficientFeatures].contains(issue)
+    }
     func updateTracking(_ issue: TrackingIssue) {
         if trackingIssue != issue { trackingIssue = issue }
         let normal = issue == .none
@@ -375,7 +385,8 @@ struct FrozenDrawingFrame {
             targetedSurface = nil
             cancelViewCapture()
             if targetReady { targetReady = false }
-            if frozenFrame == nil, lineDraft.isDrawing { endStroke() }
+            // Moving fast or seeing little for a moment keeps the room where it is, so drawing goes on.
+            if frozenFrame == nil, lineDraft.isDrawing, !keepsDrawing(issue) { endStroke() }
         }
     }
 }

@@ -777,6 +777,16 @@
         }
       }
     },
+    "Black" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwarz"
+          }
+        }
+      }
+    },
     "Building" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -859,6 +869,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "Cancel Moving" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschieben abbrechen"
           }
         }
       }
@@ -1112,6 +1132,16 @@
         }
       }
     },
+    "Color" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbe"
+          }
+        }
+      }
+    },
     "Comments" : {
       "localizations" : {
         "de" : {
@@ -1294,6 +1324,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erstelle ein Projekt oder warte, bis jemand eines mit dir teilt."
+          }
+        }
+      }
+    },
+    "Cyan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Türkis"
           }
         }
       }
@@ -1846,6 +1886,16 @@
         }
       }
     },
+    "Green" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grün"
+          }
+        }
+      }
+    },
     "Hand Over" : {
       "localizations" : {
         "de" : {
@@ -2164,6 +2214,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sprache"
+          }
+        }
+      }
+    },
+    "Larger" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größer"
           }
         }
       }
@@ -2493,6 +2553,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mehr sichtbare Details nötig"
+          }
+        }
+      }
+    },
+    "Move" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschieben"
           }
         }
       }
@@ -2924,6 +2994,16 @@
         }
       }
     },
+    "Orange" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orange"
+          }
+        }
+      }
+    },
     "Over the whole height" : {
       "localizations" : {
         "de" : {
@@ -3191,6 +3271,16 @@
         }
       }
     },
+    "Purple" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lila"
+          }
+        }
+      }
+    },
     "Ready" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3261,6 +3351,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechteck"
+          }
+        }
+      }
+    },
+    "Red" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rot"
           }
         }
       }
@@ -4143,6 +4243,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schau langsam zurück auf eine Ecke vom Anfang. Das iPhone fügt alle Ansichten zu einer Karte zusammen."
+          }
+        }
+      }
+    },
+    "Smaller" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleiner"
           }
         }
       }
@@ -5453,6 +5563,16 @@
         }
       }
     },
+    "White" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiß"
+          }
+        }
+      }
+    },
     "Width" : {
       "localizations" : {
         "de" : {
@@ -5470,6 +5590,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Welt-Ursprung"
+          }
+        }
+      }
+    },
+    "Yellow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelb"
           }
         }
       }

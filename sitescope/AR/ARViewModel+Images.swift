@@ -9,13 +9,14 @@ extension ARViewModel {
         // begin() cannot return nil here: cancel() has just cleared the active request.
         let request = draftImageRequest.begin()!
         imageLoading = true
-        if clearExisting {
-            imageData = nil
-            draftImage = nil
-            draftImageTexture = nil
-            renderDraft()
-        }
+        if clearExisting { clearDraftImage() }
         return request
+    }
+    func clearDraftImage() {
+        imageData = nil
+        draftImage = nil
+        draftImageTexture = nil
+        renderDraft()
     }
     func imageRequestIsCurrent(_ request: UUID) -> Bool { !stopped && draftImageRequest.accepts(request) }
     func finishImageRequest(_ request: UUID) { if draftImageRequest.finish(request) { imageLoading = false } }

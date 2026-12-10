@@ -15,13 +15,14 @@ public enum RoomExport {
     static let ceiling = Look(name: "Ceiling", color: SIMD3(0.85, 0.85, 0.87), opacity: 0.35)
     static let wall = Look(name: "Wall", color: SIMD3(0.72, 0.72, 0.75), opacity: 0.55)
     static let edge = Look(name: "Edge", color: SIMD3(0.35, 0.35, 0.38), opacity: 1)
-    static let drawing = Look(name: "Drawing", color: SIMD3(0.2, 0.68, 0.9), opacity: 1)
+    static func drawing(_ color: DrawingColor) -> Look {
+        Look(name: color == .cyan ? "Drawing" : "Drawing_\(color.rawValue)", color: color.rgb, opacity: 1)
+    }
 
     private static func parts(_ model: RoomGeometry) -> [(Look, TriangleMesh)] {
-        [
+        ([
             (floor, model.floors), (wall, model.walls), (ceiling, model.ceilings), (edge, model.edges),
-            (drawing, model.drawings),
-        ]
+        ] + DrawingColor.allCases.compactMap { color in model.drawings[color].map { (drawing(color), $0) } })
         .filter { !$0.1.isEmpty }
     }
 

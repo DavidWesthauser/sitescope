@@ -24,6 +24,16 @@ struct FrozenDrawingView: View {
                         }
                         return CGPoint(x: CGFloat(p.x) * size.width, y: CGFloat(p.y) * size.height)
                     }
+                    // Drawn since the view was frozen, so not in the picture.
+                    for item in ar.annotations where !frame.shown.contains(item.id) {
+                        for points in RoomGeometry.paths(of: item) {
+                            var path = Path()
+                            path.addLines(points.compactMap(project))
+                            context.stroke(
+                                path, with: .color(Color(item.tint.uiColor)),
+                                style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                        }
+                    }
                     let p = ar.draft.compactMap { project($0.vector) }
                     guard let first = p.first else { return }
                     switch ar.tool {
@@ -31,11 +41,11 @@ struct FrozenDrawingView: View {
                         context.draw(
                             Text("Text").font(
                                 .system(size: 22, weight: .semibold)
-                            ).foregroundStyle(.orange), at: first, anchor: .topLeading)
+                            ).foregroundStyle(Color(ar.color.uiColor)), at: first, anchor: .topLeading)
                     case .marker:
                         context.stroke(
                             Path(ellipseIn: CGRect(x: first.x - 7, y: first.y - 7, width: 14, height: 14)),
-                            with: .color(.orange), lineWidth: 3)
+                            with: .color(Color(ar.color.uiColor)), lineWidth: 3)
                     case .arrow:
                         guard let tail = ar.draft.first, let tip = ar.draft.last, ar.draft.count >= 2,
                             let arrow = DrawingGeometry.arrow(
@@ -47,17 +57,19 @@ struct FrozenDrawingView: View {
                         var shaft = Path()
                         shaft.move(to: first)
                         shaft.addLine(to: base)
-                        context.stroke(shaft, with: .color(.orange), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        context.stroke(
+                            shaft, with: .color(Color(ar.color.uiColor)),
+                            style: StrokeStyle(lineWidth: 4, lineCap: .round))
                         var head = Path()
                         head.addLines([tipPoint, left, right])
                         head.closeSubpath()
-                        context.fill(head, with: .color(.orange))
+                        context.fill(head, with: .color(Color(ar.color.uiColor)))
                     case .line:
                         for stroke in ar.lineDraft.strokes where stroke.count >= 2 {
                             var path = Path()
                             path.addLines(DrawingGeometry.smoothStroke(stroke).compactMap { project($0.vector) })
                             context.stroke(
-                                path, with: .color(.orange),
+                                path, with: .color(Color(ar.color.uiColor)),
                                 style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                         }
                     case .area:
@@ -65,7 +77,7 @@ struct FrozenDrawingView: View {
                         path.addLines(p)
                         if p.count >= 3 { path.closeSubpath() }
                         context.stroke(
-                            path, with: .color(.orange),
+                            path, with: .color(Color(ar.color.uiColor)),
                             style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                     case .image:
                         guard let cg = ar.draftImage?.cgImage, let point = ar.draft.first else { return }
@@ -111,6 +123,8 @@ struct FrozenDrawingView: View {
                         capture(value.location, in: geometry.size)
                         ar.endStroke()
                         ar.endShapeDrag()
+                        // A tap with the shape or photo tool.
+                        ar.commitDraft()
                     }
                 )
                 .onDisappear { ar.endStroke() }

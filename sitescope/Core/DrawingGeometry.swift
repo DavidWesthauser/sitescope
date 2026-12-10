@@ -35,14 +35,6 @@ public enum DrawingGeometry {
         let y = simd_normalize(simd_cross(z, x))
         return try Pose(simd_float4x4(columns: (SIMD4(x, 0), SIMD4(y, 0), SIMD4(z, 0), SIMD4(point, 1))))
     }
-    /// A measured distance follows the selected screen ray, including off-centre crosshairs.
-    public static func measuredPoint(camera: SIMD3<Float>, direction: SIMD3<Float>, distance: Float) -> SIMD3<Float>? {
-        guard distance.isFinite, (0.1...10).contains(distance),
-            [camera.x, camera.y, camera.z, direction.x, direction.y, direction.z].allSatisfy(\.isFinite),
-            simd_length(direction) > 0.001
-        else { return nil }
-        return camera + simd_normalize(direction) * distance
-    }
     /// Screen coordinates are normalized top-left 0...1, using the captured camera's exact projection.
     /// The ray is built from the near (z = 0) and far (z = 1) NDC depths; the unprojected points are divided by w.
     public static func ray(screen: SIMD2<Float>, inverseViewProjection: simd_float4x4) -> SpatialRay? {
@@ -115,6 +107,14 @@ public enum DrawingGeometry {
             let flat = SIMD2(local.x, local.z)
             return contains(polygon, flat) || distance(from: flat, to: polygon) <= margin
         }
+    }
+    /// The distance from a point to a line of connected points; infinite for fewer than two.
+    static func distance(from p: SIMD2<Float>, along path: [SIMD2<Float>]) -> Float {
+        zip(path, path.dropFirst()).map { a, b in
+            let ab = b - a
+            let t = min(1, max(0, simd_dot(p - a, ab) / max(simd_length_squared(ab), 0.000001)))
+            return simd_distance(p, a + ab * t)
+        }.min() ?? .infinity
     }
     static func contains(_ polygon: [SIMD2<Float>], _ p: SIMD2<Float>) -> Bool {
         guard polygon.count >= 3 else { return false }
