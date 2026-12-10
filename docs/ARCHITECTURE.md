@@ -23,6 +23,7 @@ Model → service → view model → view, as in the rest of the code:
 | `Views/Room3DView`, `Room3DScene` | 3D view of a room without the camera (T-009) |
 | `Views/SignInView`, `SettingsView`, `AdministrationView` | Account, sync, appearance; admin tools |
 | `Views/ARScreen` (+`Scan`, `+StatusBar`, `+Toolbar`) + `sitescope/AR/` | Scanning and drawing (`ARViewModel` with `+Session`, `+Drawing`, `+FrozenView`, `+Images`, `+Mesh`, `+Persistence`, `+Rendering`, `+Surfaces`, `+ScanGuides`) |
+| `Views/ScanCoachView`, `RoomSearchView`, `CoachViews` | The guides for scanning a room and finding it again, and the parts they share |
 | `sitescopeTests/` | Core tests (`swift test`) |
 | `sitescopeAppTests/` | Service, sync (fake server with revisions), view model and AR layout tests |
 | `sitescopeUITests/` | Flows through the real app on `Services/FakeSupabase` (Supabase in memory, Debug only, `-fakeServer`) |

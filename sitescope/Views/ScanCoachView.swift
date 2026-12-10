@@ -32,40 +32,20 @@ struct ScanCoachView: View {
 
     private var card: some View {
         let done = progress.isDone(stage)
-        let value = progress.progress(of: stage)
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(.title3.weight(.bold)).accessibilityIdentifier("scan.instruction")
-                    Text(detail).font(.subheadline).foregroundStyle(.white.opacity(0.85))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                Button(action: showOptions) {
-                    Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 44, height: 44)
-                        .background(.white.opacity(0.15), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Scan options and progress")
+        return CoachCard(title: title, detail: detail) {
+            Button(action: showOptions) {
+                Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 44, height: 44)
+                    .background(.white.opacity(0.15), in: Circle())
             }
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(done ? "Looks good" : "Keep going")
-                    Spacer()
-                    Text(value, format: .percent.precision(.fractionLength(0))).monospacedDigit()
-                }
-                .font(.caption.weight(.semibold))
-                ProgressView(value: value).tint(done ? .mint : .white)
-                    .animation(.easeOut(duration: 0.3), value: value)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Scan options and progress")
+        } content: {
+            CoachProgress(value: progress.progress(of: stage), done: done) {
+                Text(done ? "Looks good" : "Keep going")
             }
-            .accessibilityElement(children: .combine)
             buttons(done: done)
             ScanStepsBar(progress: progress, stage: $stage)
         }
-        .padding(16)
-        .frame(maxWidth: 520)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .environment(\.colorScheme, .dark)
         .animation(.easeInOut(duration: 0.25), value: stage)
     }
 
@@ -77,8 +57,7 @@ struct ScanCoachView: View {
                 Button {
                     stage = previous
                 } label: {
-                    Text("Back").font(.body.weight(.semibold)).padding(.horizontal, 18).frame(minHeight: 44)
-                        .background(.white.opacity(0.15), in: Capsule())
+                    Text("Back").coachCapsule()
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("scan.back")
@@ -88,21 +67,13 @@ struct ScanCoachView: View {
                 Button {
                     stage = next
                 } label: {
-                    Text(done ? "Next" : "Next Anyway").font(.body.weight(.semibold)).padding(.horizontal, 22)
-                        .frame(minHeight: 44)
-                        .foregroundStyle(done ? Color.black : .white)
-                        .background(
-                            done ? AnyShapeStyle(Color.mint) : AnyShapeStyle(.white.opacity(0.15)), in: Capsule())
+                    Text(done ? "Next" : "Next Anyway").coachCapsule(prominent: done)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("scan.next")
             } else {
                 Button(action: finish) {
-                    Text("Finish").font(.body.weight(.semibold)).padding(.horizontal, 22).frame(minHeight: 44)
-                        .foregroundStyle(progress.canFinish ? Color.black : .white)
-                        .background(
-                            progress.canFinish ? AnyShapeStyle(Color.mint) : AnyShapeStyle(.white.opacity(0.15)),
-                            in: Capsule())
+                    Text("Finish").coachCapsule(prominent: progress.canFinish)
                 }
                 .buttonStyle(.plain)
                 .disabled(!progress.canSave || saving)
@@ -162,19 +133,12 @@ private struct ScanGuideArrow: View {
     let coverage: ScanCoverage
     let yaw: Float
     let targetTurn: Float?
-    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 76
 
     var body: some View {
-        VStack(spacing: 8) {
-            symbol
-                .font(.system(size: size, weight: .bold))
-                .foregroundStyle(color)
-                .shadow(color: .black.opacity(0.5), radius: 6)
-            if let caption {
-                Text(caption).font(.headline).shadow(color: .black.opacity(0.7), radius: 3)
-            }
-        }
-        .accessibilityHidden(true)
+        CoachArrow(
+            turn: turn, symbol: symbol, caption: caption,
+            color: problem != nil ? .orange : done || stage == .views ? .mint : .white,
+            pulses: problem == nil && !done)
     }
 
     private var turn: Float? {
@@ -185,36 +149,23 @@ private struct ScanGuideArrow: View {
         default: return nil
         }
     }
-    private var pointing: Bool { turn.map { abs($0) > Self.holdAngle } ?? false }
 
-    @ViewBuilder private var symbol: some View {
+    private var symbol: String {
         if let problem {
-            Image(systemName: problem == .excessiveMotion ? "tortoise.circle.fill" : "exclamationmark.circle.fill")
-        } else if done {
-            Image(systemName: "checkmark.circle.fill")
-        } else if pointing, let turn {
-            // Up is straight ahead; a left turn (positive) tilts the arrow left.
-            Image(systemName: "arrow.up.circle.fill")
-                .rotationEffect(.radians(Double(-turn)))
-                .animation(.easeOut(duration: 0.2), value: turn)
-        } else {
-            switch stage {
-            case .level, .walls: Image(systemName: "arrow.up.and.down.circle.fill").symbolEffect(.pulse)
-            case .spots: Image(systemName: "figure.walk.circle.fill").symbolEffect(.pulse)
-            case .views: Image(systemName: "hand.raised.circle.fill").symbolEffect(.pulse)
-            case .connect: Image(systemName: "arrow.uturn.backward.circle.fill").symbolEffect(.pulse)
-            }
+            return problem == .excessiveMotion ? "tortoise.circle.fill" : "exclamationmark.circle.fill"
+        }
+        if done { return "checkmark.circle.fill" }
+        switch stage {
+        case .level, .walls: return "arrow.up.and.down.circle.fill"
+        case .spots: return "figure.walk.circle.fill"
+        case .views: return "hand.raised.circle.fill"
+        case .connect: return "arrow.uturn.backward.circle.fill"
         }
     }
 
     private var caption: LocalizedStringKey? {
         if problem != nil { return nil }
         if done { return "Done – tap Next" }
-        if pointing, let turn {
-            let degrees = Int((abs(turn) * 180 / .pi / 5).rounded() * 5)
-            if degrees > 135 { return "Turn around" }
-            return turn > 0 ? "Turn left · \(degrees)°" : "Turn right · \(degrees)°"
-        }
         switch stage {
         case .level: return "Floor or ceiling"
         case .walls: return "Over the whole height"
@@ -222,14 +173,6 @@ private struct ScanGuideArrow: View {
         default: return nil
         }
     }
-
-    private var color: Color {
-        if problem != nil { return .orange }
-        return done || (!pointing && stage == .views) ? .mint : .white
-    }
-
-    /// Within this angle of a target, the arrow gives way to holding still or sweeping.
-    static let holdAngle: Float = .pi / 6
 }
 
 /// The five steps, in order: done in mint, the current one ringed. Tapping one goes to it.
@@ -264,23 +207,9 @@ private struct ScanStepsBar: View {
                 Button {
                     stage = item
                 } label: {
-                    VStack(spacing: 5) {
-                        Image(systemName: done ? "checkmark" : symbol(item))
-                            .font(.footnote.weight(.bold))
-                            .frame(width: 34, height: 34)
-                            .foregroundStyle(done ? Color.black : .white)
-                            .background(
-                                done ? AnyShapeStyle(Color.mint) : AnyShapeStyle(.white.opacity(0.12)), in: Circle()
-                            )
-                            .overlay { if item == stage { Circle().strokeBorder(.white, lineWidth: 2) } }
-                        Text(title(item)).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
-                            .foregroundStyle(done || item == stage ? .white : .white.opacity(0.6))
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
+                    CoachStep(title: title(item), symbol: symbol(item), done: done, current: item == stage)
                 }
                 .buttonStyle(.plain)
-                .accessibilityValue(done ? Text("Done") : Text("Missing"))
                 .accessibilityAddTraits(item == stage ? .isSelected : [])
             }
         }

@@ -16,9 +16,14 @@ struct FrozenDrawingFrame {
 @MainActor @Observable final class ARViewModel: NSObject, Identifiable, @preconcurrency ARSessionDelegate {
     /// Feature points also show while searching for the room, so a change of state updates the scan visuals.
     var localization = Localization() {
-        didSet { if oldValue.state != localization.state { applySceneOptions() } }
+        didSet {
+            guard oldValue.state != localization.state else { return }
+            if oldValue.state == .aligned { search = RoomSearch() }
+            applySceneOptions()
+        }
     }
-    var guidance = "Preparing camera…"
+    /// The search for a scanned room, while it isn't recognized.
+    var search = RoomSearch()
     var trackingNormal = false
     private(set) var trackingIssue: TrackingIssue = .initializing
     var targetReady = false
@@ -94,6 +99,8 @@ struct FrozenDrawingFrame {
     @ObservationIgnored var surfaceStability: [UUID: SurfaceStability] = [:]
     @ObservationIgnored var placementStability: [UUID: SurfaceStability] = [:]
     @ObservationIgnored var placementTimes: [UUID: TimeInterval] = [:]
+    /// When each plane was last read (`process`).
+    @ObservationIgnored var planeTimes: [UUID: TimeInterval] = [:]
     @ObservationIgnored var renderedPatches: [UUID: SurfacePatch] = [:]
     @ObservationIgnored var outlineFade: AnimationResource?
     /// Written once in init and read only in deinit, so the nonisolated deinit cannot race with it.
@@ -162,6 +169,12 @@ struct FrozenDrawingFrame {
         guard !renderingReduced else { return }
         renderingReduced = true
         releaseSurfaceRendering()
+        // The LiDAR mesh is the most expensive part. The session goes on without it; scanning and drawing then use
+        // the detected planes, as on iPhones without LiDAR.
+        if sessionHasMesh && running && !interrupted && !stopped {
+            view.session.run(configuration())
+            applySceneOptions()
+        }
     }
     /// True when the device cannot run world tracking at all (for example the simulator). Drives the alert title
     /// instead of comparing message text; it never changes back because such a device never starts AR.
@@ -208,7 +221,6 @@ struct FrozenDrawingFrame {
                 startMap()
             } else {
                 localization.fail()
-                guidance = "This room has no scan. Ask the person responsible to scan it again."
             }
             if mode != .mapping {
                 await loadImageTextures()
@@ -217,7 +229,6 @@ struct FrozenDrawingFrame {
         } catch {
             updateTracking(.unavailable)
             report(error)
-            guidance = "AR isn’t available on this device"
         }
     }
     var mapAvailable: Bool { savedMap != nil }
@@ -230,7 +241,10 @@ struct FrozenDrawingFrame {
         config.initialWorldMap = map
         // No depth stream or environment probes: nothing reads them, and both cost GPU time every frame.
         config.environmentTexturing = .none
-        if ARScenePreferences.lidarMesh { config.sceneReconstruction = .mesh }
+        // The mesh is shown while scanning and drawn on while editing; looking at a room doesn't need it.
+        if ARScenePreferences.lidarMesh && mode != .walkthrough && !renderingReduced {
+            config.sceneReconstruction = .mesh
+        }
         return config
     }
     /// Starts a session from scratch: tracking and anchors are dropped so the new origin is never mixed with the old one.
@@ -244,6 +258,7 @@ struct FrozenDrawingFrame {
         frozenFrame = nil
         clearVisuals()
         localization.searching()
+        search = RoomSearch()
         normalSince = nil
         restoredSentinel = false
         scannedThisSession = false
@@ -271,24 +286,17 @@ struct FrozenDrawingFrame {
     /// The sentinel anchor marks this room's origin; a saved map is only accepted if it still contains it.
     func startMapping() {
         guard ready else { return }
+        renderingReduced = false
         reset(configuration())
         view.session.add(anchor: ARAnchor(name: sentinelName, transform: matrix_identity_float4x4))
-        guidance = "Move slowly around the room. Look at textured walls, floor and furniture."
     }
     func startMap() {
         guard ready, let savedMap else {
             report("The room’s scan can’t be used. Ask the person responsible to scan the room again.")
             return
         }
+        renderingReduced = false
         reset(configuration(map: savedMap))
-        guidance = "Searching for the room. Look at captured details from overlapping viewpoints."
-    }
-    func continueSearching() {
-        guard running, savedMap != nil, localization.state == .failed else { return }
-        localization.searching()
-        normalSince = nil
-        startedAt = Date()
-        guidance = "Search continues. Move to a scanned area and look at familiar details."
     }
     func requireRepository() throws -> DataRepository {
         guard let repository else { throw AppError.message("Please sign in.") }
@@ -326,10 +334,6 @@ struct FrozenDrawingFrame {
         clearVisuals()
         hideSurfaces()
         view.session.pause()
-        guidance =
-            mode == .mapping
-            ? "Scan paused. Return to continue scanning."
-            : "Session paused. Return to the same spot to recover alignment."
     }
     /// Re-run without reset: ARKit keeps its in-memory map and anchors and relocalizes against them
     /// (see `sessionShouldAttemptRelocalization`). A full reset would throw away the scan in progress.
@@ -343,10 +347,6 @@ struct FrozenDrawingFrame {
         normalSince = nil
         startedAt = Date()
         if mode != .mapping { localization.searching() }
-        guidance =
-            mode == .mapping
-            ? "Scan resumed. Point at an area you already scanned so tracking can reconnect."
-            : TrackingIssue.relocalizing.instruction
     }
     func updateTracking(_ issue: TrackingIssue) {
         if trackingIssue != issue { trackingIssue = issue }

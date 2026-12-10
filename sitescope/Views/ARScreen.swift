@@ -54,21 +54,13 @@ struct ARScreen: View {
     @State var restartingScan = false
     @State var showingScanGuide = false
     @State var scanGuideImage: UIImage?
+    /// Shown for a moment once the room is recognized or its scan saved.
+    @State var recognized: LocalizedStringKey?
     /// Tests pass `startSession: false` to show a given state without starting a camera.
     init(viewModel: ARViewModel, manager: Bool, startSession: Bool = true) {
         self.manager = manager
         self.startSession = startSession
         ar = viewModel
-    }
-    var statusTitle: String {
-        if !ar.trackingNormal && ar.ready { return ar.trackingIssue.title }
-        switch ar.localization.state {
-        // Right after a scan the room was never "recognized"; it is the map that was just saved.
-        case .aligned: return ar.scannedThisSession ? "Room map saved" : "Room recognized"
-        case .failed: return "Room not recognized"
-        case .lost: return "Tracking lost"
-        default: return ar.scannedThisSession ? "Reconnecting to the room…" : "Recognizing room…"
-        }
     }
     var body: some View {
         ZStack {
@@ -79,6 +71,8 @@ struct ARScreen: View {
             if let frame = ar.frozenFrame { FrozenDrawingView(ar: ar, frame: frame).ignoresSafeArea() }
             if mode == .mapping {
                 scanOverlay
+            } else if ar.localization.state != .aligned {
+                searchOverlay
             } else {
                 VStack(spacing: 8) {
                     topBar
@@ -99,6 +93,10 @@ struct ARScreen: View {
                     bottomControls
                 }.padding(.horizontal, 12).padding(.bottom, 8)
             }
+            if let recognized {
+                CoachArrow(symbol: "checkmark.circle.fill", caption: recognized, color: .mint)
+                    .transition(.opacity).allowsHitTesting(false)
+            }
             if ar.saving {
                 Color.black.opacity(0.3).ignoresSafeArea()
                 ProgressView("Saving room…").padding().background(
@@ -117,6 +115,16 @@ struct ARScreen: View {
         }
         .task(id: room.scan_guide_jpeg) { scanGuideImage = room.scan_guide_jpeg.flatMap(ScanGuideImage.thumbnail) }
         .onDisappear { ar.stop() }
+        .onChange(of: ar.localization.state) { old, new in
+            guard new == .aligned, old != .aligned else { return }
+            recognized = ar.scannedThisSession ? "Room map saved" : "Room recognized"
+        }
+        .task(id: recognized != nil) {
+            guard recognized != nil else { return }
+            // Cancelled only when the screen closes.
+            try? await Task.sleep(for: .seconds(1.5))
+            withAnimation { recognized = nil }
+        }
         .modifier(ARSessionFeedback(ar: ar))
         .sheet(isPresented: $showingPlacement) {
             DrawingPlacementSettings(measured: $manualDistance, distance: $distance)

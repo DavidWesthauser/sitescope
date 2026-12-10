@@ -65,6 +65,8 @@ extension ARViewModel {
         defer { saving = false }
         do {
             beginEditing(try await saveMap())
+            // The saved map is on disk now; its copy in memory (up to tens of MB) is not needed any more.
+            mapSave.reset()
         } catch MapSaveTransaction.Failure.savedSessionChanged {
             report(MapSaveTransaction.Failure.savedSessionChanged)
         } catch {
@@ -204,7 +206,6 @@ extension ARViewModel {
             localization.lose()
             clearVisuals()
             clearSurfaces()
-            guidance = error.localizedDescription
             throw error
         }
         return published
@@ -221,7 +222,6 @@ extension ARViewModel {
         localization.confirm(normalTracking: trackingNormal)
         render()
         refreshSurfaceVisuals()
-        guidance = "Draw on detected surfaces. Drag for a line, or tap corners for an area."
     }
 }
 

@@ -5,55 +5,37 @@ import SwiftUI
 /// The bottom controls while drawing: tools, shapes, image size, hints.
 extension ARScreen {
     @ViewBuilder var bottomControls: some View {
-        if ar.localization.state == .aligned {
-            if mode == .editing {
-                if scanMore {
-                    VStack(spacing: 10) {
-                        Text("Move around missed walls and corners.").font(.caption)
-                        Button("Done Scanning") {
-                            scanMore = false
-                            ar.showSurfaceGuides = false
-                        }.buttonStyle(.borderedProminent).prominentLabelContrast()
-                    }.padding(12).frame(maxWidth: .infinity).background(
-                        .regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-                } else {
-                    VStack(spacing: 8) {
-                        if let replacing = ar.replacing {
-                            HStack {
-                                Text("Moving \(Text(DrawingListView.name(of: replacing.kind)))").font(
-                                    .subheadline.weight(.semibold))
-                                Spacer()
-                                Button("Cancel") {
-                                    ar.replacing = nil
-                                    ar.cancelImageRequest()
-                                    ar.clearDraft()
-                                    ar.resumeCamera()
-                                }
-                            }.padding(.horizontal, 14).frame(minHeight: 44).background(.regularMaterial, in: Capsule())
-                        }
-                        if ar.tool == .image, ar.draftImage != nil { imageWidthRow }
-                        if ar.tool == .area { shapePicker }
-                        hint
-                        drawingToolbar
+        if mode == .editing {
+            if scanMore {
+                VStack(spacing: 10) {
+                    Text("Move around missed walls and corners.").font(.caption)
+                    Button("Done Scanning") {
+                        scanMore = false
+                        ar.showSurfaceGuides = false
+                    }.buttonStyle(.borderedProminent).prominentLabelContrast()
+                }.padding(12).frame(maxWidth: .infinity).background(
+                    .regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+            } else {
+                VStack(spacing: 8) {
+                    if let replacing = ar.replacing {
+                        HStack {
+                            Text("Moving \(Text(DrawingListView.name(of: replacing.kind)))").font(
+                                .subheadline.weight(.semibold))
+                            Spacer()
+                            Button("Cancel") {
+                                ar.replacing = nil
+                                ar.cancelImageRequest()
+                                ar.clearDraft()
+                                ar.resumeCamera()
+                            }
+                        }.padding(.horizontal, 14).frame(minHeight: 44).background(.regularMaterial, in: Capsule())
                     }
+                    if ar.tool == .image, ar.draftImage != nil { imageWidthRow }
+                    if ar.tool == .area { shapePicker }
+                    hint
+                    drawingToolbar
                 }
             }
-        } else {
-            HStack(spacing: 10) {
-                if ar.mapAvailable {
-                    if ar.localization.state == .failed {
-                        Button("Keep Searching") { ar.continueSearching() }.buttonStyle(.borderedProminent)
-                            .prominentLabelContrast()
-                    }
-                    Button("Restart Recognition") { ar.startMap() }.buttonStyle(.bordered).disabled(!ar.ready)
-                } else if ar.ready {
-                    Text("This room has no scan yet. Ask the person responsible to scan it.").font(.caption)
-                } else {
-                    ProgressView().accessibilityLabel("Starting camera")
-                }
-            }
-            .padding(12).frame(maxWidth: .infinity)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
         }
     }
 

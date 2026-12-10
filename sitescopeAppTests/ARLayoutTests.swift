@@ -77,7 +77,6 @@
                     ar.updateTracking(.none)
                     ar.scan = partial
                     ar.mapped = true
-                    ar.guidance = partial.coverage.instruction
                 }
                 if name == "scan-ready" || name == "scan-reduced" {
                     ar.scan = ready
@@ -97,7 +96,6 @@
                     ar.ready = true
                     ar.updateTracking(issue)
                     ar.localization.searching()
-                    ar.guidance = issue.instruction
                 }
                 if name == "recognizing" { ar.localization.searching() }
                 if name == "area-editor" { ar.tool = .area }

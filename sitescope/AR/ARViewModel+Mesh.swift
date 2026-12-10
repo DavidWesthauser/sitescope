@@ -5,8 +5,8 @@ import simd
 /// Scan visuals and mesh drawing. With the LiDAR mesh on (`ARScenePreferences`), freehand points land on the scene
 /// mesh; the locked plane still supplies the annotation's pose and tube orientation, so the saved format is unchanged.
 extension ARViewModel {
-    /// Feature points show while scanning and recognizing, the mesh while scanning. The mesh gets collision shapes,
-    /// which the mesh raycast for drawing needs, whenever the session has one.
+    /// Feature points show while scanning and recognizing, the mesh while scanning. The mesh gets collision shapes
+    /// only for drawing, whose raycast needs them: building them for a growing mesh is expensive.
     func applySceneOptions() {
         var options: ARView.DebugOptions = []
         // Feature points while scanning and while searching for the room: recognition matches the same points.
@@ -18,7 +18,7 @@ extension ARViewModel {
             options.formUnion(ARDebugSettings.shared.debugOptions)
         #endif
         view.debugOptions = options
-        view.environment.sceneUnderstanding.options = sessionHasMesh ? [.collision] : []
+        view.environment.sceneUnderstanding.options = sessionHasMesh && mode == .editing ? [.collision] : []
     }
     /// The setting alone is not enough: the mesh only exists once a session was started with it.
     var sessionHasMesh: Bool {

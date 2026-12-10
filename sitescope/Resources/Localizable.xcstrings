@@ -481,28 +481,6 @@
         }
       }
     },
-    "AR interrupted. Recover alignment after returning." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AR unterbrochen. Stelle die Ausrichtung nach der Rückkehr wieder her."
-          }
-        }
-      }
-    },
-    "AR isn’t available on this device" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AR ist auf diesem Gerät nicht verfügbar"
-          }
-        }
-      }
-    },
     "AR unavailable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -776,6 +754,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wie gescannt"
+          }
+        }
+      }
+    },
+    "Ask the person responsible to scan it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte die verantwortliche Person, ihn zu scannen."
           }
         }
       }
@@ -1631,17 +1619,6 @@
         }
       }
     },
-    "Draw on detected surfaces. Drag for a line, or tap corners for an area." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeichne auf erkannten Flächen. Ziehen für eine Linie, Ecken antippen für eine Fläche."
-          }
-        }
-      }
-    },
     "Drawings" : {
       "localizations" : {
         "de" : {
@@ -1880,16 +1857,6 @@
         }
       }
     },
-    "Good detail – hold still" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gute Details – ruhig halten"
-          }
-        }
-      }
-    },
     "Hand Over" : {
       "localizations" : {
         "de" : {
@@ -1968,6 +1935,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halte das iPhone ruhig auf einen gescannten Bereich, bis das Tracking normal ist, und versuche es erneut."
+          }
+        }
+      }
+    },
+    "Hold the iPhone still for a moment, then the drawings appear." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte das iPhone kurz ruhig, dann erscheinen die Zeichnungen."
           }
         }
       }
@@ -2160,16 +2137,6 @@
         }
       }
     },
-    "Keep Searching" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weiter suchen"
-          }
-        }
-      }
-    },
     "Keep drawing, or save" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2187,17 +2154,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weitermachen"
-          }
-        }
-      }
-    },
-    "Keep moving gently until surfaces are detected and tracking is stable." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bewege dich weiter ruhig, bis Flächen erkannt sind und das Tracking stabil ist."
           }
         }
       }
@@ -2365,13 +2321,22 @@
         }
       }
     },
-    "Look at a textured corner or door frame and pause briefly. More visible detail is needed for this view." : {
-      "extractionState" : "manual",
+    "Look around" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schau auf eine strukturierte Ecke oder einen Türrahmen und halte kurz inne. Für diese Ansicht braucht es mehr sichtbare Details."
+            "value" : "Umschauen"
+          }
+        }
+      }
+    },
+    "Look around · %lld of 4" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umschauen · %lld von 4"
           }
         }
       }
@@ -2404,17 +2369,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schau auf strukturierte Gegenstände, Türrahmen oder Ecken. Sorge für besseres Licht; meide leere Wände, Spiegel und Blendung."
-          }
-        }
-      }
-    },
-    "Look back at captured details as you return, so the room map connects." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schau beim Zurückgehen auf bereits erfasste Details, damit sich die Raumkarte verbindet."
           }
         }
       }
@@ -2607,17 +2561,6 @@
         }
       }
     },
-    "Move slowly around the room. Look at textured walls, floor and furniture." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geh langsam durch den Raum. Schau auf strukturierte Wände, Boden und Möbel."
-          }
-        }
-      }
-    },
     "Move slowly to begin" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2718,6 +2661,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trotzdem weiter"
+          }
+        }
+      }
+    },
+    "No active account with this email." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu dieser E-Mail-Adresse gibt es keinen aktiven Account."
           }
         }
       }
@@ -2907,6 +2861,17 @@
         }
       }
     },
+    "Not allowed to change the responsible person. Refresh or sign in again if access expired." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du darfst die verantwortliche Person hier nicht ändern."
+          }
+        }
+      }
+    },
     "Not scanned" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2977,6 +2942,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf dem Weg zu einem geteilten Raum"
+          }
+        }
+      }
+    },
+    "Only the responsible person or an admin can grant access. Refresh or sign in again if access expired." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die verantwortliche Person oder ein Admin kann Zugriff geben."
           }
         }
       }
@@ -3187,6 +3163,26 @@
         }
       }
     },
+    "Point at furniture, a door frame or a picture, and turn on the light." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richte das iPhone auf Möbel, einen Türrahmen oder ein Bild und mach Licht an."
+          }
+        }
+      }
+    },
+    "Point at something you just scanned." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richte das iPhone auf etwas, das du gerade gescannt hast."
+          }
+        }
+      }
+    },
     "Positions" : {
       "localizations" : {
         "de" : {
@@ -3203,17 +3199,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Senden"
-          }
-        }
-      }
-    },
-    "Preparing camera…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kamera wird vorbereitet …"
           }
         }
       }
@@ -3256,17 +3241,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fertig"
-          }
-        }
-      }
-    },
-    "Recognizing room…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raum wird erkannt …"
           }
         }
       }
@@ -3559,6 +3533,16 @@
         }
       }
     },
+    "Restart" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu starten"
+          }
+        }
+      }
+    },
     "Restart Recognition" : {
       "localizations" : {
         "de" : {
@@ -3650,6 +3634,26 @@
         }
       }
     },
+    "Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum"
+          }
+        }
+      }
+    },
+    "Room found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum gefunden"
+          }
+        }
+      }
+    },
     "Room Name" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3703,17 +3707,6 @@
         }
       }
     },
-    "Room map ready. Finish scanning to start drawing." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raumkarte fertig. Beende den Scan, um zu zeichnen."
-          }
-        }
-      }
-    },
     "Room map saved" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3721,28 +3714,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raumkarte gesichert"
-          }
-        }
-      }
-    },
-    "Room not recognized" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raum nicht erkannt"
-          }
-        }
-      }
-    },
-    "Room not recognized yet. Look at captured corners and textured surfaces. Continue searching without a restart; drawings stay hidden." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raum noch nicht erkannt. Schau auf erfasste Ecken und strukturierte Flächen. Such ohne Neustart weiter; Zeichnungen bleiben verborgen."
           }
         }
       }
@@ -3764,17 +3735,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raum erkannt"
-          }
-        }
-      }
-    },
-    "Room recognized. Saved drawings are restored." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raum erkannt. Gespeicherte Zeichnungen sind wieder da."
           }
         }
       }
@@ -3963,34 +3923,12 @@
         }
       }
     },
-    "Scan paused. Return to continue scanning." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan pausiert. Kehre zurück, um weiterzuscannen."
-          }
-        }
-      }
-    },
     "Scan progress" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scan-Fortschritt"
-          }
-        }
-      }
-    },
-    "Scan resumed. Point at an area you already scanned so tracking can reconnect." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan fortgesetzt. Ziele auf einen bereits gescannten Bereich, damit sich das Tracking wieder verbindet."
           }
         }
       }
@@ -4083,39 +4021,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Projekte durchsuchen"
-          }
-        }
-      }
-    },
-    "Search continues. Move to a scanned area and look at familiar details." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Suche läuft weiter. Geh zu einem gescannten Bereich und schau auf bekannte Details."
-          }
-        }
-      }
-    },
-    "Searching for the room. Look at captured details from overlapping viewpoints." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raum wird gesucht. Schau auf erfasste Details aus sich überlappenden Blickwinkeln."
-          }
-        }
-      }
-    },
-    "Session paused. Return to the same spot to recover alignment." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sitzung pausiert. Kehre an dieselbe Stelle zurück, um die Ausrichtung wiederherzustellen."
           }
         }
       }
@@ -4281,28 +4186,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schau langsam zurück auf eine Ecke vom Anfang. Das iPhone fügt alle Ansichten zu einer Karte zusammen."
-          }
-        }
-      }
-    },
-    "Slowly revisit captured details so ARKit can connect the room map." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schau langsam erneut auf erfasste Details, damit ARKit die Raumkarte verbinden kann."
-          }
-        }
-      }
-    },
-    "Some detail – sweep slowly over edges and objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Etwas Details – langsam über Kanten und Gegenstände schwenken"
           }
         }
       }
@@ -4684,28 +4567,6 @@
         }
       }
     },
-    "The saved room anchor was lost. Look at previously scanned details to recover alignment." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der gespeicherte Raumanker ging verloren. Schau auf bereits gescannte Details, um die Ausrichtung wiederherzustellen."
-          }
-        }
-      }
-    },
-    "The saved viewpoint photo could not be opened. Continue looking for familiar room details." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das gespeicherte Ansichtsfoto konnte nicht geöffnet werden. Such weiter nach bekannten Details im Raum."
-          }
-        }
-      }
-    },
     "The scan is paused. Recover tracking before saving the room." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4943,6 +4804,17 @@
         }
       }
     },
+    "This is already your password. Choose a different one." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist schon dein Passwort. Wähle ein anderes."
+          }
+        }
+      }
+    },
     "This link has expired or was already used. Request a new one from the sign-in screen." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4965,23 +4837,12 @@
         }
       }
     },
-    "This room has no scan yet. Ask the person responsible to scan it." : {
+    "This room has no scan" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser Raum hat noch keinen Scan. Bitte die verantwortliche Person, ihn zu scannen."
-          }
-        }
-      }
-    },
-    "This room has no scan. Ask the person responsible to scan it again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieser Raum hat keinen Scan. Bitte die verantwortliche Person, ihn erneut zu scannen."
+            "value" : "Dieser Raum hat keinen Scan"
           }
         }
       }
@@ -5062,13 +4923,12 @@
         }
       }
     },
-    "Too little detail – point at furniture, a door frame or a picture, and turn on the light" : {
-      "extractionState" : "manual",
+    "Too little to recognize" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zu wenig Details – richte es auf Möbel, einen Türrahmen oder ein Bild und mach das Licht an"
+            "value" : "Zu wenig zu erkennen"
           }
         }
       }
@@ -5101,28 +4961,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Tracking ist stabil. Scanne weiter aus sich überlappenden Blickwinkeln."
-          }
-        }
-      }
-    },
-    "Tracking lost" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tracking verloren"
-          }
-        }
-      }
-    },
-    "Tracking restored. Your drawings are back in place." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tracking wiederhergestellt. Deine Zeichnungen sind wieder an ihrem Platz."
           }
         }
       }
@@ -5211,6 +5049,16 @@
         }
       }
     },
+    "Turn the way the arrow points and stop there for a moment. Corners, furniture and door frames from the scan help most." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreh dich in Pfeilrichtung und halte dort kurz an. Ecken, Möbel und Türrahmen aus dem Scan helfen am meisten."
+          }
+        }
+      }
+    },
     "Turn the way the arrow points until it points straight up, then hold still for a second. Orange markers in the room show the missing directions." : {
       "localizations" : {
         "de" : {
@@ -5259,17 +5107,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dreh dich zur orangen Markierung: dort fehlt noch eine Wand. Schwenke langsam über ihre Höhe bis in die Kante zur Decke – diese Kante liefert auch die Deckenhöhe – und in die Ecken. Ist dort ein Fenster oder eine Tür, die sich nicht scannen lässt, tippe auf „Trotzdem weiter“."
-          }
-        }
-      }
-    },
-    "Turn toward each remaining direction and pause to capture a steady view." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dreh dich in jede fehlende Richtung und halte kurz inne, um eine ruhige Ansicht zu erfassen."
           }
         }
       }
@@ -5462,17 +5299,6 @@
         }
       }
     },
-    "View locked. Draw or type on this fixed surface, then resume the camera." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bild angehalten. Zeichne auf dieser festen Fläche und setze dann die Kamera fort."
-          }
-        }
-      }
-    },
     "Views %lld/4" : {
       "localizations" : {
         "de" : {
@@ -5597,13 +5423,12 @@
         }
       }
     },
-    "Walk to three positions at least 0.5 m apart. Pause at each to capture textured details." : {
-      "extractionState" : "manual",
+    "Walk to a spot where you stood during the scan and look around again. Drawings stay hidden until the room is certain." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geh zu drei Positionen mit mindestens 0,5 m Abstand. Halte an jeder inne, um strukturierte Details zu erfassen."
+            "value" : "Geh an eine Stelle, an der du beim Scannen standest, und schau noch einmal rundum. Die Zeichnungen bleiben verborgen, bis der Raum sicher erkannt ist."
           }
         }
       }
@@ -5808,6 +5633,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dafür hast du hier keine Rechte"
+          }
+        }
+      }
+    },
+    "You don’t have the rights for this here. Refresh or sign in again if access expired." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür hast du hier keine Rechte. Aktualisiere oder melde dich neu an, falls der Zugriff abgelaufen ist."
           }
         }
       }

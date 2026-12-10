@@ -51,7 +51,6 @@ extension ARViewModel {
                 }
                 self.frozenFrame = FrozenDrawingFrame(
                     image: image, viewProjection: vp, viewport: viewport, sessionFromRoom: alignment)
-                self.guidance = "View locked. Draw or type on this fixed surface, then resume the camera."
             }
         }
     }
@@ -72,7 +71,6 @@ extension ARViewModel {
             startedAt = Date()
             clearVisuals()
             hideSurfaces()
-            guidance = trackingIssue.instruction
         }
     }
     /// Session-level loss (background, interruption, failure) still ends a locked view.
