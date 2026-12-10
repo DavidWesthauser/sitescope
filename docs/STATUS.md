@@ -11,8 +11,8 @@ Snapshot: **2026-12-08**. Requirement IDs refer to [REQUIREMENTS.md](REQUIREMENT
 - Scanning is guided step by step and the user moves on themselves (T-028); drawing uses one Markup-style toolbar with shapes and upright, rotatable photos (T-010). The 3D view shows a cleaned-up room and exports USDZ or OBJ (T-009). The app is in English and German with an in-app language switch (T-021).
 - Everything is named `sitescope` (T-001).
 - `.gitignore` ignores `**/Secrets.xcconfig` and build artifacts; no secret was ever committed (history checked 2026-11-19, T-002).
-- The hosted project runs the design from DATABASE_API.md (created in the SQL editor on 2026-11-26); organizations were dropped since, and DATABASE_API.md still mentions them. The design itself is not in `supabase/migrations/` (only the later migrations are) and there are no pgTAP tests yet (T-029).
-- Missing entirely: app icon, seed data and examiner accounts, video export, 2FA.
+- The hosted project runs the design from DATABASE_API.md (created in the SQL editor on 2026-11-26); organizations were dropped since, and DATABASE_API.md still mentions them. Since 2026-12-08 the design is in `supabase/migrations/` (read from the hosted project) and `supabase/seed.sql` has test data with one account per level; both run locally with `supabase db reset`. No pgTAP tests yet (T-029).
+- Missing entirely: app icon, examiner accounts on the hosted project, video export, 2FA.
 - History was squashed into one `init` commit on 2026-11-05; regular small commits by both members from now on (P2, H-004).
 
 ## Ticket order
@@ -43,15 +43,15 @@ Legend: ✅ done and verified · 🟡 partial / implemented but unverified · �
 | G3 | Accounts + server-side protection | 🟡 | RLS, guards and column privileges of the design run on the hosted project; checked by hand against the API on a local copy (2026-11-27). No pgTAP in the repo, not reviewed by a human | T-003, T-006, T-029 |
 | G4 | Native device feature | 🟡 | Camera + ARKit in the core workflow; permission request and denial message. Not verified on a phone since the latest changes. PhotosPicker for images | H-001 |
 | G5 | Error handling / lifecycle | 🟡 | Validation, readable server errors, no blocking errors offline (status in the bottom bar, failed badge with retry), sync on foreground, AR interruption handling | T-008, T-012 |
-| G6 | Automated tests | 🟡 | `swift test`: 122 core tests pass; simulator `sitescopeTests` (core, backend, sync, AR layout, 3D view, language): 175 pass, 1 skipped (2026-12-08). UI tests need a test account and were not run since the latest changes | T-015 |
-| G7 | Architecture / code quality | 🟡 | Folders App/Core/AR/Services/Views. Code is formatted with `swift-format` (`.swift-format`, see `docs/CONVENTIONS.md`) and lint-clean. Model (Core) → services → view model (`Store`) → views; no deprecated APIs; compiles without warnings (2026-11-28) | T-008, T-027 |
-| — | Reproducible backend + seed data | ❌ | The design exists only on the hosted project; migration, seed and examiner accounts missing | T-029, T-015, H-007 |
+| G6 | Automated tests | 🟡 | `swift test`: 126 core tests and the service tests pass; simulator `sitescopeTests` (core, backend, sync, services, AR layout, 3D view, language): 186 pass, 1 skipped (2026-12-08, with `-testLanguage en`; on a simulator set to German the 3 language tests fail). UI tests need a test account and were not run since the latest changes | T-015 |
+| G7 | Architecture / code quality | 🟡 | Folders App/Core/AR/Services/Views. Code is formatted with `swift-format` (`.swift-format`, see `docs/CONVENTIONS.md`) and lint-clean. Model (Core) → services → view models (`@Observable`: `AppViewModel`, `ARViewModel`, `Room3DViewModel`, voice) → views; MVVM review fixes 2026-12-08 (T-027); no deprecated APIs | T-008, T-027 |
+| — | Reproducible backend + seed data | 🟡 | Schema and seed in `supabase/`; `supabase db reset` runs them locally and the seed accounts see what their level allows (2026-12-08). Not reviewed by a human, not tried on a new hosted project, no examiner accounts | T-029, T-015, H-007 |
 | P2 | Regular commits by both members | 🟡 | History squashed into one `init` commit on 2026-11-05; work since then goes through branches and PRs. Both members still need regular commits | H-004 |
 | P4 | AI reflection per member in README | 🟡 | Tool usage documented in AI_USAGE.md; personal examples per member missing | H-006 |
 
 ## What is implemented (code map)
 
-See ARCHITECTURE.md for the layers. In short: screens in `sitescope/Views/` (`ProjectListView`, `ProjectView`, `HouseView`, `RoomView`, `AccessViews`, `SyncViews`, `SettingsView`, `ARScreen`), the view model `sitescope/App/Store.swift`, storage and sync in `sitescope/Services/` (`LocalDataStore`, `LocalRepository`, `SyncEngine`, `RemoteStore`), rules in `sitescope/Core/` (`Models`, `Access`, `Sync`, spatial math). Tests: `sitescopeTests` (core), `sitescopeAppTests` (backend, sync with a fake server, AR layout), `sitescopeUITests/WorkflowTests.swift`.
+See ARCHITECTURE.md for the layers. In short: screens in `sitescope/Views/` (`ProjectListView`, `ProjectView`, `HouseView`, `RoomView`, `AccessViews`, `SyncViews`, `SettingsView`, `ARScreen`), the view models in `sitescope/App/` (`AppViewModel` with `AppViewModel+Records`, `AppViewModel+Sharing`, `AppViewModel+Sync`; `Room3DViewModel`; `VoiceMessages`), storage and sync in `sitescope/Services/` (`LocalDataStore`, `LocalRepository`, `SyncService`, `SupabaseService`, `ImageService`, `CommentService`), rules in `sitescope/Core/` (`Models`, `Access`, `Sync`, spatial math). Tests: `sitescopeTests` (core), `sitescopeAppTests` (backend, sync with a fake server, AR layout), `sitescopeUITests/WorkflowTests.swift`.
 
 ## Known issues
 
@@ -67,6 +67,7 @@ See ARCHITECTURE.md for the layers. In short: screens in `sitescope/Views/` (`Pr
 
 ## Last verification
 
+- 2026-12-08 (MVVM review, branch `T-009-3d-view`): lint clean; `swift test` passes; simulator tests on iPhone 17 with `-testLanguage en`: 186 pass, 1 skipped; UI tests skipped without a test account. No device test of AR or the 3D view after the refactor.
 - 2026-12-02 (ticket review, branch `docs/ticket-refresh`): every ticket checked against the code; `swift test` passes (87 tests). No simulator run.
 - 2026-11-28 (T-008, branch `T-003-cloud-accounts`):
   - Lint clean; `swift test` passes; app and tests compile without warnings; no deprecated APIs.

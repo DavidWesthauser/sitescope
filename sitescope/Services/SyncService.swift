@@ -9,7 +9,7 @@ import Foundation
 ///
 /// Never throws to the caller and never blocks a screen: being offline leaves the queue for the next pass; a change
 /// the server refuses is marked failed with its reason, so the user can retry it.
-@MainActor final class SyncEngine {
+@MainActor final class SyncService {
     private let storage: LocalDataStore
     private let remote: RemoteSyncing
     private let policy: ConflictPolicy
@@ -217,7 +217,7 @@ import Foundation
         }
         copy.map_path = room.map_path.flatMap { moved[$0] }
         let newRoom = copy
-        let drawings = content.drawings.map { drawing -> Annotation in
+        let drawings = content.drawings.map { drawing -> Drawing in
             var moving = drawing
             moving.room_id = newRoom.id
             if let path = moving.image?.path { moving.image?.path = moved[path] ?? path }

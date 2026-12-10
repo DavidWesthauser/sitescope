@@ -3,12 +3,12 @@ import SwiftUI
 /// Administration for admins (docs/DATABASE_API.md): activate or deactivate people. Who is an admin is set in the
 /// Supabase dashboard; the app cannot change it.
 struct AdministrationView: View {
-    @EnvironmentObject var store: Store
+    @Environment(AppViewModel.self) var appModel
 
     var body: some View {
         List {
             Section {
-                ForEach(store.profiles) { profile in
+                ForEach(appModel.profiles) { profile in
                     NavigationLink {
                         PersonView(profileID: profile.user_id)
                     } label: {
@@ -32,15 +32,15 @@ struct AdministrationView: View {
     }
 
     private func reload() async {
-        do { try await store.loadPeople() } catch { store.error = error.localizedDescription }
+        do { try await appModel.loadPeople() } catch { appModel.report(error) }
     }
 }
 
 /// One person: active state.
 private struct PersonView: View {
-    @EnvironmentObject var store: Store
+    @Environment(AppViewModel.self) var appModel
     let profileID: UUID
-    private var profile: Profile? { store.profiles.first { $0.user_id == profileID } }
+    private var profile: Profile? { appModel.profiles.first { $0.user_id == profileID } }
 
     var body: some View {
         Form {
@@ -50,12 +50,12 @@ private struct PersonView: View {
                         "Active",
                         isOn: Binding(
                             get: { profile.is_active },
-                            set: { active in store.run { try await store.setActive(active, of: profile) } })
-                    ).disabled(store.busy || profile.user_id == store.userID)
+                            set: { active in appModel.run { try await appModel.setActive(active, of: profile) } })
+                    ).disabled(appModel.busy || profile.user_id == appModel.userID)
                         .accessibilityIdentifier("admin.person.active")
                 } footer: {
                     Text(
-                        profile.user_id == store.userID
+                        profile.user_id == appModel.userID
                             ? "You cannot deactivate yourself."
                             : "An inactive person can still sign in but sees nothing.")
                 }

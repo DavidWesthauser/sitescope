@@ -29,7 +29,7 @@ struct Configuration {
 }
 
 /// No service-role key. Every request is subject to Supabase RLS.
-@MainActor final class Backend {
+@MainActor final class SupabaseClient {
     private let config: Configuration
     private let urlSession: URLSession
     private let persistSession: Bool

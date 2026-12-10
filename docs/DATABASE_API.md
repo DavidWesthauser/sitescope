@@ -35,7 +35,7 @@ Without a valid access token the role is `anon`, which has no rights on any tabl
 | Refresh | `POST /auth/v1/token?grant_type=refresh_token` `{"refresh_token"}` | New session. Refresh tokens are single-use |
 | Sign out | `POST /auth/v1/logout` with Bearer token | `204` |
 
-The app implements these in `sitescope/Services/Backend.swift`. `auth.uid()` in SQL is the `sub` of the access token.
+The app implements these in `sitescope/Services/SupabaseClient.swift`. `auth.uid()` in SQL is the `sub` of the access token.
 
 ## Data model
 

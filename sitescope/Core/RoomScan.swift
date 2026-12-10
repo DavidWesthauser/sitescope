@@ -9,11 +9,11 @@ public struct RoomScan: Codable, Equatable, Sendable {
     public var map_path: String?
     public var scan_guide_jpeg: String?
     public var surfaces: [SurfacePatch]?
-    public var drawings: [Annotation] = []
+    public var drawings: [Drawing] = []
 
     public init(coordinate_id: UUID) { self.coordinate_id = coordinate_id }
     /// The scan of `room` with the drawings placed in it.
-    public init(room: Room, drawings: [Annotation]) {
+    public init(room: Room, drawings: [Drawing]) {
         coordinate_id = room.coordinate_id
         spatial_version = room.spatial_version
         map_path = room.map_path
@@ -41,7 +41,7 @@ public struct RoomScan: Codable, Equatable, Sendable {
         map_path = try c.decodeIfPresent(String.self, forKey: .map_path)
         scan_guide_jpeg = try c.decodeIfPresent(String.self, forKey: .scan_guide_jpeg)
         surfaces = try c.decodeIfPresent([SurfacePatch].self, forKey: .surfaces)
-        drawings = try c.decodeIfPresent([Annotation].self, forKey: .drawings) ?? []
+        drawings = try c.decodeIfPresent([Drawing].self, forKey: .drawings) ?? []
     }
 }
 
@@ -122,13 +122,13 @@ public enum ScanMerge {
     /// Per drawing: added on either side stays; changed on one side takes that side; changed on both goes to the
     /// policy; deleted on one side and changed on the other stays (an edit beats a delete).
     private static func mergeDrawings(
-        base: [Annotation]?, local: [Annotation], remote: [Annotation], _ policy: ConflictPolicy,
+        base: [Drawing]?, local: [Drawing], remote: [Drawing], _ policy: ConflictPolicy,
         _ resolved: inout [String]
-    ) -> [Annotation] {
+    ) -> [Drawing] {
         let before = Dictionary(uniqueKeysWithValues: (base ?? []).map { ($0.id, $0) })
         let mine = Dictionary(uniqueKeysWithValues: local.map { ($0.id, $0) })
         let theirs = Dictionary(uniqueKeysWithValues: remote.map { ($0.id, $0) })
-        var result: [Annotation] = []
+        var result: [Drawing] = []
         for id in Set(mine.keys).union(theirs.keys).sorted(by: { $0.uuidString < $1.uuidString }) {
             let b = before[id]
             switch (mine[id], theirs[id]) {

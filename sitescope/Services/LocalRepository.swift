@@ -2,7 +2,7 @@ import Foundation
 
 /// Local-first room work (T-008): every change is written to the phone, the room is queued, and `changed` asks the
 /// sync engine to upload it. Works the same with and without network. Projects and houses are only cached here;
-/// they change online (`Store`), and these helpers mirror the result.
+/// they change online (`AppViewModel`), and these helpers mirror the result.
 @MainActor final class LocalRepository: DataRepository {
     let storage: LocalDataStore
     /// Called after every change, so sync can start.
@@ -79,10 +79,10 @@ import Foundation
 
     // MARK: Drawings
 
-    func loadAnnotations(of room: Room) async throws -> [Annotation] {
+    func loadAnnotations(of room: Room) async throws -> [Drawing] {
         storage.data.drawings.filter { $0.room_id == room.id }
     }
-    func saveDrawing(_ item: Annotation, in room: Room) async throws {
+    func saveDrawing(_ item: Drawing, in room: Room) async throws {
         try RecordRules.checkDrawing(item, in: room)
         try await save { data in
             guard
@@ -98,7 +98,7 @@ import Foundation
             Outbox.enqueue(room: room.id, into: &data.outbox)
         }
     }
-    func deleteDrawing(_ item: Annotation) async throws {
+    func deleteDrawing(_ item: Drawing) async throws {
         try await save { data in
             data.drawings.removeAll { $0.id == item.id }
             Outbox.enqueue(room: item.room_id, into: &data.outbox)
@@ -118,6 +118,15 @@ import Foundation
     func uploadAsset(path: String, data: Data, type: String) async throws {
         try storage.writeAsset(path: path, data: data)
         try await storage.change { if !$0.pendingAssets.contains(path) { $0.pendingAssets.append(path) } }
+    }
+
+    // MARK: Sync notices
+
+    /// Removes one notice about what sync did, or all of them when `id` is nil.
+    func dismissNotices(_ id: UUID?) async throws {
+        try await storage.change { data in
+            if let id { data.notices.removeAll { $0.id == id } } else { data.notices.removeAll() }
+        }
     }
 
     // MARK: Mirroring online changes

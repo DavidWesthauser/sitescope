@@ -3,11 +3,11 @@ import SwiftUI
 /// The drawings of a room as a list, so they can be removed without opening AR. Members swipe to delete or use
 /// Edit; deleting works offline and syncs with the room. View-only people see the list without delete.
 struct DrawingListView: View {
-    @EnvironmentObject var store: Store
+    @Environment(AppViewModel.self) var appModel
     let roomID: UUID
     let editable: Bool
 
-    private var drawings: [Annotation] { store.annotations.filter { $0.room_id == roomID } }
+    private var drawings: [Drawing] { appModel.annotations.filter { $0.room_id == roomID } }
 
     var body: some View {
         List {
@@ -35,10 +35,10 @@ struct DrawingListView: View {
 
     private func delete(_ offsets: IndexSet) {
         let removed = offsets.map { drawings[$0] }
-        store.run { for drawing in removed { try await store.deleteDrawing(drawing) } }
+        appModel.run { for drawing in removed { try await appModel.deleteDrawing(drawing) } }
     }
 
-    static func name(of kind: AnnotationKind) -> LocalizedStringKey {
+    static func name(of kind: DrawingKind) -> LocalizedStringKey {
         switch kind {
         case .line: "Line"
         case .area: "Shape"
@@ -48,7 +48,7 @@ struct DrawingListView: View {
         case .text: "Text"
         }
     }
-    static func symbol(of kind: AnnotationKind) -> String {
+    static func symbol(of kind: DrawingKind) -> String {
         switch kind {
         case .line: "scribble"
         case .area: "square.on.circle"

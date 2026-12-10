@@ -96,16 +96,16 @@ import simd
         server = FakeServer()
     }
 
-    private func phone() throws -> (LocalDataStore, LocalRepository, SyncEngine) {
+    private func phone() throws -> (LocalDataStore, LocalRepository, SyncService) {
         let storage = try LocalDataStore(fileURL: file)
-        return (storage, LocalRepository(storage: storage), SyncEngine(storage: storage, remote: server))
+        return (storage, LocalRepository(storage: storage), SyncService(storage: storage, remote: server))
     }
-    private func line(in room: Room, at x: Float) -> Annotation {
-        Annotation(
+    private func line(in room: Room, at x: Float) -> Drawing {
+        Drawing(
             room: room, kind: .line, pose: .identity, points: [Point3(SIMD3(x, 0, 0)), Point3(SIMD3(x + 1, 0, 0))])
     }
     /// A room that is on the server, scanned, with the phone in step.
-    private func syncedRoom(scanned: Bool = true) async throws -> (LocalDataStore, LocalRepository, SyncEngine, Room) {
+    private func syncedRoom(scanned: Bool = true) async throws -> (LocalDataStore, LocalRepository, SyncService, Room) {
         let (_, house) = server.addProjectAndHouse()
         let (storage, repository, engine) = try phone()
         await engine.sync()

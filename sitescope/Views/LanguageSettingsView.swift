@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// Choose the app's language, or follow the iPhone. The choice applies at once. All state and actions are in
-/// `LanguageSettingsModel`; this view only shows them.
+/// `LanguageSettingsViewModel`; this view only shows them.
 struct LanguageSettingsView: View {
-    @State private var model = LanguageSettingsModel()
+    @State private var model = LanguageSettingsViewModel()
 
     var body: some View {
         Form {

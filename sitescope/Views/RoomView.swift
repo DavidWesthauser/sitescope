@@ -8,7 +8,7 @@ import SwiftUI
 /// connection; removing the image, deleting and adding people need level 3; handing the room over needs level 3 on
 /// its house.
 struct RoomView: View {
-    @EnvironmentObject var store: Store
+    @Environment(AppViewModel.self) var appModel
     @Environment(\.dismiss) private var dismiss
     let roomID: UUID
     @State private var arMode: ARMode?
@@ -26,9 +26,9 @@ struct RoomView: View {
     @FocusState private var editingDimension: Bool
 
     var body: some View {
-        if let room = store.rooms.first(where: { $0.id == roomID }),
-            let house = store.houses.first(where: { $0.id == room.house_id }),
-            let project = store.projects.first(where: { $0.id == room.project_id })
+        if let room = appModel.rooms.first(where: { $0.id == roomID }),
+            let house = appModel.houses.first(where: { $0.id == room.house_id }),
+            let project = appModel.projects.first(where: { $0.id == room.project_id })
         {
             content(project, house, room)
         } else {
@@ -40,9 +40,9 @@ struct RoomView: View {
 
     private func content(_ project: Project, _ house: House, _ room: Room) -> some View {
         let scope = AccessScope.room(project, house, room)
-        let level = store.level(on: scope)
-        let online = store.isOnline
-        let uploaded = store.syncState(of: RecordKey(.room, room.id)) == .synced
+        let level = appModel.level(on: scope)
+        let online = appModel.isOnline
+        let uploaded = appModel.syncState(of: RecordKey(.room, room.id)) == .synced
         return List {
             SyncStatusSection(rooms: [room.id])
             NameEditSection(placeholder: "Room Name", draft: $nameDraft, editable: online, identifier: "room.name")
@@ -53,7 +53,7 @@ struct RoomView: View {
                 editable: level.canContribute, identifier: "room.description"
             ) { text in
                 guard !deleted else { return }
-                store.run { try await store.describeRoom(room, as: text) }
+                appModel.run { try await appModel.describeRoom(room, as: text) }
             }
             // The scan is the room's main feature, so it comes before the dimensions.
             scan(room, editable: level.canContribute)
@@ -61,7 +61,8 @@ struct RoomView: View {
             CommentsSection(scope: scope)
             PeopleSection(
                 scope: scope, current: room.responsible_id,
-                canChange: store.level(on: .house(project, house)).canManage, canShare: level.canManage, level: level,
+                canChange: appModel.level(on: .house(project, house)).canManage, canShare: level.canManage,
+                level: level,
                 kind: "room")
             if level.canManage {
                 DeleteSection(
@@ -70,8 +71,8 @@ struct RoomView: View {
                     footer: online || !uploaded ? nil : "Deleting needs a connection.",
                     identifier: "room.delete", enabled: online || !uploaded
                 ) {
-                    store.run {
-                        try await store.deleteRoom(room)
+                    appModel.run {
+                        try await appModel.deleteRoom(room)
                         deleted = true
                         dismiss()
                     }
@@ -83,9 +84,9 @@ struct RoomView: View {
             editMode: $editMode
         ) { rename(room, to: $0) }
         .titleSummary(summary(room))
-        .loadsImage(scope, store: store)
+        .loadsImage(scope, appModel: appModel)
         .shareButton(scope, canShare: level.canManage, kind: "room")
-        .refreshable { await store.refresh() }
+        .refreshable { await appModel.refresh() }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 if editingDimension {
@@ -103,7 +104,7 @@ struct RoomView: View {
         .onDisappear { saveDetails(of: room) }
         .fullScreenCover(isPresented: $showing3D) {
             NavigationStack {
-                RoomModelView(room: room)
+                Room3DView(room: room)
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
                             Button("Done") { showing3D = false }.fontWeight(.semibold)
@@ -111,10 +112,10 @@ struct RoomView: View {
                         }
                     }
             }
-            .environmentObject(store)
+            .environment(appModel)
         }
         .fullScreenCover(item: $arMode) { mode in
-            ARScreen(room: room, mode: mode, manager: level.canContribute).environmentObject(store)
+            ARScreen(room: room, mode: mode, manager: level.canContribute).environment(appModel)
         }
     }
 
@@ -171,11 +172,11 @@ struct RoomView: View {
                 }
             }
             // The 3D model needs no camera, so it also opens on phones without AR and offline.
-            if !(room.surfaces ?? []).isEmpty || store.annotations.contains(where: { $0.room_id == room.id }) {
+            if !(room.surfaces ?? []).isEmpty || appModel.annotations.contains(where: { $0.room_id == room.id }) {
                 Button("View in 3D", systemImage: "cube") { showing3D = true }
                     .accessibilityIdentifier("room.view3D")
             }
-            let drawings = store.annotations.filter { $0.room_id == room.id }
+            let drawings = appModel.annotations.filter { $0.room_id == room.id }
             if !drawings.isEmpty {
                 NavigationLink {
                     DrawingListView(roomID: room.id, editable: editable)
@@ -202,7 +203,7 @@ struct RoomView: View {
 
     private func summary(_ room: Room) -> String {
         room.map_path == nil
-            ? "Not scanned" : counted(store.annotations.filter { $0.room_id == room.id }.count, "drawing")
+            ? "Not scanned" : counted(appModel.annotations.filter { $0.room_id == room.id }.count, "drawing")
     }
 
     /// Whether this device can scan and show rooms in AR (not the simulator, not iPhones without world tracking).
@@ -219,10 +220,10 @@ struct RoomView: View {
 
     private func rename(_ room: Room, to name: String) {
         guard !deleted else { return }
-        store.run {
+        appModel.run {
             guard !deleted else { return }
             do {
-                try await store.renameRoom(room, name: name)
+                try await appModel.renameRoom(room, name: name)
             } catch {
                 nameDraft = room.name
                 throw error
@@ -246,7 +247,7 @@ struct RoomView: View {
         updated.length = parsed.length
         updated.width = parsed.width
         updated.status = status
-        store.run { try await store.updateRoomDetails(updated) }
+        appModel.run { try await appModel.updateRoomDetails(updated) }
     }
     /// While editing, the area of what is typed; the database computes the stored one.
     private func area(_ room: Room) -> Double? {

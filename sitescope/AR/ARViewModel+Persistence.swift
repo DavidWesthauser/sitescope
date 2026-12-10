@@ -3,8 +3,8 @@ import RealityKit
 import UIKit
 
 /// Saving the room map and loading saved instructions and their image textures.
-extension ARController {
-    func reload(_ items: [Annotation], repository: DataRepository) async {
+extension ARViewModel {
+    func reload(_ items: [Drawing], repository: DataRepository) async {
         guard !stopped else { return }
         annotations = items
         await loadImageTextures(repository: repository)
@@ -39,8 +39,9 @@ extension ARController {
                 imageTextures[path] = texture
             } catch {
                 guard imageLoadGeneration == generation, !stopped, !Task.isCancelled else { return }
-                self.error =
+                self.report(
                     "A saved image could not be loaded. Its task remains available in the list. \(error.localizedDescription)"
+                )
             }
         }
     }

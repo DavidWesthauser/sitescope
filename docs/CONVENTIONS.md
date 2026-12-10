@@ -25,7 +25,7 @@ Rules every change follows. `swift format` checks the layout automatically; the 
 
 ## Structure
 
-- Layers: Views (SwiftUI, no networking or file I/O) → view models / `Store` → repositories and services (`Backend`, local storage) → pure `Core` types. Views never call `Backend` directly (T-027).
+- Layers: Views (SwiftUI, no networking or file I/O) → view models / `AppViewModel` → repositories and services (`SupabaseClient`, local storage) → pure `Core` types. Views never call `SupabaseClient` directly (T-027).
 - Pure logic lives in `sitescope/Core/` and has unit tests. No `ARKit`/`UIKit` imports there.
 - One screen or one clear responsibility per file; split files that grow past roughly 300 lines.
 - No duplicated logic: extract a shared helper instead of copying.

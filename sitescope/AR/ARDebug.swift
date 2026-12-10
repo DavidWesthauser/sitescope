@@ -8,15 +8,15 @@
     /// Developer toggles for the AR screen. Debug builds only. Everything is off at every launch, so a forgotten
     /// toggle never changes a later test. None of these change what is saved in a room map. Feature points and the
     /// LiDAR mesh are regular settings (`ARScenePreferences`).
-    @MainActor final class ARDebugSettings: ObservableObject {
+    @MainActor @Observable final class ARDebugSettings {
         static let shared = ARDebugSettings()
         /// Sent after a toggle that changes the AR view or the session has its new value.
         let changed = PassthroughSubject<Void, Never>()
-        @Published var readout = false
-        @Published var anchorGeometry = false { didSet { changed.send() } }
-        @Published var anchorOrigins = false { didSet { changed.send() } }
-        @Published var worldOrigin = false { didSet { changed.send() } }
-        @Published var statistics = false { didSet { changed.send() } }
+        var readout = false
+        var anchorGeometry = false { didSet { changed.send() } }
+        var anchorOrigins = false { didSet { changed.send() } }
+        var worldOrigin = false { didSet { changed.send() } }
+        var statistics = false { didSet { changed.send() } }
         private init() {}
         var debugOptions: ARView.DebugOptions {
             var options: ARView.DebugOptions = []
@@ -29,10 +29,10 @@
     }
 
     /// Collects the live numbers shown in the panel. Published twice a second, not per frame.
-    @MainActor final class ARDebugMonitor: ObservableObject {
-        @Published private(set) var readout = DebugReadout()
-        private var meter = FrameRateMeter()
-        private var lastPublish: TimeInterval = 0
+    @MainActor @Observable final class ARDebugMonitor {
+        private(set) var readout = DebugReadout()
+        @ObservationIgnored private var meter = FrameRateMeter()
+        @ObservationIgnored private var lastPublish: TimeInterval = 0
         /// Call when the session pauses or restarts, so the first new frame is not timed against an old one.
         func resetFrameRate() { meter.reset() }
         func observe(_ frame: ARFrame, planes: Int) {
@@ -78,13 +78,13 @@
 
     /// Small button on the AR screen that opens the developer panel, plus the optional live readout.
     struct ARDebugOverlay: View {
-        @ObservedObject var ar: ARController
-        @ObservedObject private var settings = ARDebugSettings.shared
-        @ObservedObject private var monitor: ARDebugMonitor
+        var ar: ARViewModel
+        @Bindable private var settings = ARDebugSettings.shared
+        private var monitor: ARDebugMonitor
         @State private var open = false
-        init(ar: ARController) {
+        init(ar: ARViewModel) {
             self.ar = ar
-            _monitor = ObservedObject(wrappedValue: ar.debug)
+            monitor = ar.debug
         }
         var body: some View {
             VStack(alignment: .leading, spacing: 6) {
@@ -105,8 +105,8 @@
     }
 
     struct ARDebugPanel: View {
-        @ObservedObject var monitor: ARDebugMonitor
-        @ObservedObject private var settings = ARDebugSettings.shared
+        var monitor: ARDebugMonitor
+        @Bindable private var settings = ARDebugSettings.shared
         @Environment(\.dismiss) private var dismiss
         var body: some View {
             NavigationStack {

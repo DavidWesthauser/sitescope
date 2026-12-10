@@ -7,19 +7,21 @@ Native iOS 17+ app: SwiftUI, ARKit, RealityKit, no third-party iOS dependencies.
 Model → service → view model → view, as in the rest of the code:
 
 - **Model** (`sitescope/Core/`): pure value types and rules, no I/O, unit-tested. `Models` (project, house, room, drawing + validation), `Access` (levels and the permission table), `Sync` (field merge, conflict policy, queue rules), spatial and scanning math.
-- **Services** (`sitescope/Services/`): storage and network. `LocalDataStore` (the account's file), `LocalRepository` (writes to the phone and queues), `SyncEngine` (upload queue, conflicts, download), `RemoteStore` (Supabase rows, files, rights), `Backend` (HTTP, Auth, Keychain session), `Connectivity` (network path).
-- **View model** (`sitescope/App/Store.swift`): the state all screens show, input validation, the actions they trigger. No file or network code.
-- **Views** (`sitescope/Views/`): SwiftUI only. They read the `Store` and call its actions.
+- **Services** (`sitescope/Services/`): storage and network. `LocalDataStore` (the account's file), `LocalRepository` (writes to the phone and queues), `SyncService` (upload queue, conflicts, download), `SupabaseService` (Supabase rows, files, rights; `RemoteService` is its protocol), `ImageService` (project, house and room images on the phone and in the bucket), `CommentService` (comments with their files), `SupabaseClient` (HTTP, Auth, Keychain session), `ConnectivityMonitor` (network path).
+- **View models** (`sitescope/App/`, `@Observable`): `AppViewModel` (the state all screens show, input validation, the actions they trigger; actions in `AppViewModel+Records`, `AppViewModel+Sharing`, `AppViewModel+Sync`; its server comes in through `init`), `Room3DViewModel` (3D view: textures, export), `VoiceRecorder` and `VoicePlayer` (voice messages), and `ARViewModel` in `sitescope/AR/` for the AR screen. No file or network code in `AppViewModel`; state is `private(set)` and errors go through `report(_:)`.
+- **Views** (`sitescope/Views/`): SwiftUI only. They read a view model and call its actions; no `FileManager`, network or repository calls.
 
 | Path | Responsibility |
 |---|---|
 | `App/SitescopeApp.swift` | Sign-in until signed in, then the project list; syncs when the app becomes active |
 | `Views/ProjectListView`, `ProjectView`, `HouseView`, `RoomView` | Project → house → room, navigated by `Route` values |
-| `Views/AccessViews` | People per scope, adding a person, the responsible person |
+| `Views/AccessViews`, `ResponsiblePicker` | People per scope, adding a person, the responsible person |
 | `Views/SyncViews` | Row badge, bottom-bar status, notices |
-| `Views/CommonViews` | Name prompt, delete confirmation, list row |
+| `Views/CommonViews`, `ImageHeader` | Name prompt, delete confirmation, list row; the image header with its picker |
+| `Views/CommentsView` (+`Composer`), `CommentsSection`, `CommentMedia` | Comments with replies, photos and voice messages |
+| `Views/Room3DView`, `Room3DScene` | 3D view of a room without the camera (T-009) |
 | `Views/SignInView`, `SettingsView`, `AdministrationView` | Account, sync, appearance; admin tools |
-| `Views/ARScreen` + `sitescope/AR/` | Scanning and drawing (`ARController` with `+Drawing`, `+Persistence`, `+Rendering`, `+Surfaces`) |
+| `Views/ARScreen` (+`Scan`, `+StatusBar`, `+Toolbar`) + `sitescope/AR/` | Scanning and drawing (`ARViewModel` with `+Session`, `+Drawing`, `+FrozenView`, `+Images`, `+Mesh`, `+Persistence`, `+Rendering`, `+Surfaces`, `+ScanGuides`) |
 | `sitescopeTests/` | Core tests (`swift test`) |
 | `sitescopeAppTests/` | Service, sync (fake server with revisions) and AR layout tests |
 | `supabase/` | CLI config; the design becomes a migration in T-029 |
@@ -30,7 +32,7 @@ Every list screen works the same: rows with icon, title and subtitle and a sync 
 
 ## Data model
 
-`Project` → `House` → `Room` → drawings (`Annotation`). A room has a name, a description, a responsible person and a scan (`coordinate_id`, `map_path`, `scan_guide_jpeg`, `surfaces`). A drawing is geometry only: `line` (strokes), `area` or `image`, with `pose` and points in the room's coordinate system. No tasks, titles, status or priority (decided 2026-11-28).
+`Project` → `House` → `Room` → drawings (`Drawing`). A room has a name, a description, a responsible person and a scan (`coordinate_id`, `map_path`, `scan_guide_jpeg`, `surfaces`). A drawing is geometry only: `line` (strokes), `area` or `image`, with `pose` and points in the room's coordinate system. No tasks, titles, status or priority (decided 2026-11-28).
 
 ## Persistence and sync (T-008)
 
