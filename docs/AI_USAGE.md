@@ -22,11 +22,7 @@ Commit hashes (`88d4de7`, `ece3928`) are from the history before the 2026-11-05 
 | 2026-10-27 | Failed image reposition could reuse an old photo; slow selections overwrote newer ones | Image request tokens, explicit draft clearing |
 | 2026-10-31 | `ViewThatFits` for the AR tools card would reset state and oscillate; a modifier chain exceeded the type checker; a test called a non-existent helper | Rejected before commit; split into `ARSessionFeedback`; test rewritten against real API |
 
-These are factual project examples, **not** personal reflections. Each member must still write their own (H-006):
-
-- name, owned features/files, own commits
-- which AI tool, for what
-- one suggestion they personally checked, corrected or rejected (+ commit), their reasoning and what they learned
+These are project examples. The personal reflections of both members are in the root README (section KI-Nutzung).
 
 ## Handover topics every member should be able to explain
 

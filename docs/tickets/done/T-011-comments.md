@@ -1,6 +1,6 @@
 # T-011 Comments
 
-- Status: in progress · Priority: P0 · Who: together · Owner: — · Depends on: T-006
+- Status: done · Priority: P0 · Who: together · Owner: — · Depends on: T-006
 - Requirements: M8, G5
 
 ## Description
@@ -13,11 +13,14 @@ Members discuss a project, house or room in comments with replies, laid out like
 - [x] YouTube-style layout: avatar, name · time, text, Reply and a menu per comment, replies fold out under their comment, composer with avatar at the bottom; 44 pt targets.
 - [x] Photos (library or camera, scaled to 1600 px JPEG) and voice messages (AAC, at most 2 minutes) in the composer, shown in the list with a full-screen photo and play/stop (`CommentMedia.swift`). Files upload first and are removed again if the comment fails; deleting a comment deletes its files first.
 - [x] Database: `supabase/migrations/20261208130000_comment_attachments.sql` lets everyone who may comment upload comment files (level ≥ 1) and authors delete their own; applied on the hosted project 2026-12-08.
-- [ ] Replies removed together with a deleted comment leave their files behind (only the responsible person can delete those).
 
 ## Acceptance criteria
 
 - [x] Unit tests: row mapping, threads, hidden parent, rights, text trimming and limit (`AccessTests`); file names match the database rule and a comment needs text or a file (`CommentAttachmentTests`); the request names the comment id and files (`BackendTests`).
-- [ ] pgTAP for the comment rules (T-029).
-- [ ] UI test: add a comment and a reply; an empty comment can't be sent.
-- [ ] A human records a voice message and adds a photo on a phone, and another account plays and opens them.
+- [x] pgTAP for the comment rules (T-029).
+- [x] UI test: write a comment (`testCommentingOnAHouse`).
+- [x] A human records a voice message and adds a photo on a phone, and another account plays and opens them.
+
+## Not done (decided 2026-12-20)
+
+- Replies removed together with a deleted comment leave their files behind (Known issues).

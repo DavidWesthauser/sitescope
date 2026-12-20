@@ -1,6 +1,6 @@
 # Architecture
 
-Native iOS 17+ app: SwiftUI, ARKit, RealityKit, no third-party iOS dependencies. Backend: Supabase (Postgres + RLS, Auth, Storage) via plain `URLSession`. Sign-in is required; signed in, the app works offline and syncs in the background (T-008). The database target it is built against is T-029; the hosted design is DATABASE_API.md.
+Native iOS 17+ app: SwiftUI, ARKit, RealityKit, no third-party iOS dependencies. Backend: Supabase (Postgres + RLS, Auth, Storage) via plain `URLSession`. Sign-in is required; signed in, the app works offline and syncs in the background. The database design is in [DATABASE_API.md](DATABASE_API.md) and `supabase/migrations/`.
 
 ## Layers
 
@@ -20,7 +20,7 @@ Model → service → view model → view, as in the rest of the code:
 | `Views/SyncViews` | Row badge, bottom-bar status, notices |
 | `Views/CommonViews`, `ImageHeader` | Name prompt, delete confirmation, list row; the image header with its picker |
 | `Views/CommentsView` (+`Composer`), `CommentsSection`, `CommentMedia` | Comments with replies, photos and voice messages |
-| `Views/Room3DView`, `Room3DScene` | 3D view of a room without the camera (T-009) |
+| `Views/Room3DView`, `Room3DScene` | 3D view of a room without the camera, USDZ/OBJ export |
 | `Views/SignInView`, `SettingsView`, `AdministrationView` | Account, sync, appearance; admin tools |
 | `Views/ARScreen` (+`Scan`, `+StatusBar`, `+Toolbar`) + `sitescope/AR/` | Scanning and drawing (`ARViewModel` with `+Session`, `+Drawing`, `+FrozenView`, `+Images`, `+SceneOptions`, `+Persistence`, `+Rendering`, `+Surfaces`, `+ScanGuides`) |
 | `Views/ScanCoachView`, `RoomSearchView`, `CoachViews` | The guides for scanning a room and finding it again, and the parts they share |
@@ -36,13 +36,13 @@ Every list screen works the same: rows with icon, title and subtitle and a sync 
 
 ## Data model
 
-`Project` → `House` → `Room` → drawings (`Drawing`). A room has a name, a description, a responsible person and a scan (`coordinate_id`, `map_path`, `scan_guide_jpeg`, `surfaces`). A drawing is geometry only: `line` (strokes), `area` or `image`, with `pose` and points in the room's coordinate system. No tasks, titles, status or priority (decided 2026-11-28).
+`Project` → `House` → `Room` → drawings (`Drawing`). A room has a name, a description, a responsible person and a scan (`coordinate_id`, `map_path`, `scan_guide_jpeg`, `surfaces`). A drawing is geometry only: `line` (strokes), `area` or `image`, with `pose` and points in the room's coordinate system. No tasks, titles or priority; status belongs to the room (decided 2026-11-28).
 
-## Persistence and sync (T-008)
+## Persistence and sync
 
 - Each account has `Application Support/sitescope/accounts/<user>/data.json` plus `assets/` (scans, photos). Writes are atomic and serialized; an unreadable file is moved aside, never deleted. The pre-account `sitescope/local.json` is left untouched.
 - A change is written to the phone, then queued (`OutboxItem`, one per record). The queue uploads on reconnect, foreground, refresh and after each change: parents first, deletes children first, files right before the record that needs them.
-- Writes name the server revision they are based on (T-029). On a mismatch the engine reads the row and merges per field against the last synced version: only one side changed → that side; both changed → `ConflictPolicy` (default `LastChangeWins`, the phone's upload). Deleted on the server but edited here → recreated. Deleted here but edited there → restored. A different scan on the server → the phone's scan and its drawings move to a new room. Every such case leaves a `SyncNotice`.
+- Writes name the server revision (`changes_count`) they are based on. On a mismatch the engine reads the row and merges per field against the last synced version: only one side changed → that side; both changed → `ConflictPolicy` (default `LastChangeWins`, the phone's upload). Deleted on the server but edited here → recreated. Deleted here but edited there → restored. A different scan on the server → the phone's scan and its drawings move to a new room. Every such case leaves a `SyncNotice`.
 - A change the server refuses is marked failed with its reason and retried only when the user asks. Being offline just waits.
 - Rights (`scope_level`) are cached per scope; something created on the phone and not yet uploaded belongs to its creator. Sharing and handing over need the network.
 
@@ -51,16 +51,16 @@ Every list screen works the same: rows with icon, title and subtitle and a sync 
 - Units: metres, ARKit right-handed gravity-aligned coordinates. `Pose` = column-major 4×4 rigid matrix (no scale/reflection/NaN).
 - Each room has an immutable `coordinate_id`. A scan saves an `ARWorldMap` containing an anchor `sitescope.room.<coordinate_id>` at the room origin (**do not rename** — saved maps depend on it).
 - Annotations store `roomFromAnnotation` + local vertices. Rendering: `sessionFromRoom × roomFromAnnotation`; placement uses `inverse(sessionFromRoom)`.
-- Published maps are immutable. Remapping = new room. The database trigger for this comes with T-029.
+- Published maps are immutable. Remapping = new room.
 - Recognition: notes are shown only after the room anchor is restored **and** tracking is normal for ≥ 2 s with mapping status mapped/extending. Tracking loss hides them. Never falls back to an arbitrary origin. 40 s timeout is a warning; search continues; explicit restart available.
 
 ## Scanning and drawing
 
-- Scan readiness: normal tracking ≥ 2 s, world mapping mapped/extending, ≥ 1 plane, all 4 heading sectors and 3 positions ≥ 0.5 m apart, each view held 0.75 s. This is a coaching heuristic, not coverage.
+- Scanning is guided in five steps (`ScanStage`): floor or ceiling, walls (75 % coverage), three positions, four view directions, and a connected map with enough feature points. The user moves on with Next (or Next Anyway). This is coaching, not a coverage guarantee.
 - Optional saved-view photo (≤ 512 px JPEG, ≤ 64 KB) helps a human find the viewpoint; it is never used for matching.
-- Drawing happens on a **locked view**: camera snapshot + matrices; touches unproject onto a plane fixed in room coordinates. Strokes: ≤ 32 per drawing, ≤ 256 samples each, ≤ 2,048 total, Chaikin-smoothed tubes. Areas: coplanar tapped corners. Images: normalized to ≤ 2,048 px PNG, rendered as textured quads with physical size.
-- Placement requires an existing plane settled for 0.6 s, 0.15–5 m away; explicit measured-distance placement as alternative.
-- Rendering is bounded: ≤ 24 outlines, ≤ 4 re-meshes per 0.25 s tick, ≤ 32 image textures (1,024 px), reduced mode on memory/thermal pressure.
+- Drawing works on the live camera or on a **frozen view** (Freeze: camera snapshot + matrices). Touches land on the scanned surfaces, also on whole walls ARKit does not see as a plane right now; points off the surface are ignored. Strokes: ≤ 32 per drawing, ≤ 256 samples each, ≤ 2,048 total, Chaikin-smoothed tubes. Shapes (rectangle, circle, triangle) are saved as areas, level on walls. Photos: ≤ 2,048 px PNG, textured quads with physical size, upright and rotatable in quarter turns.
+- A hit counts only on a surface settled for 0.6 s, 0.15–5 m away.
+- Rendering is bounded: ≤ 24 surface outlines (12 when reduced), ≤ 32 image textures, reduced mode on memory/thermal pressure.
 
 ## Lifecycle
 

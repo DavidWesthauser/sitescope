@@ -1,6 +1,6 @@
 # T-029 Database: migrations, storage and pgTAP
 
-- Status: todo · Priority: P0 · Who: together · Owner: — · Depends on: T-003
+- Status: done · Priority: P0 · Who: together · Owner: — · Depends on: T-003
 - Requirements: M1, M2, M3, M4, G2, G3, reproducible backend
 
 ## Description
@@ -17,13 +17,16 @@ The bucket and its policies exist on the hosted project. On 2026-12-08, at the t
 - [x] Comment photos and voice messages (`supabase/migrations/20261208130000_comment_attachments.sql`, T-011); run on the hosted project 2026-12-08.
 - [x] Put the hosted design into Git as the first migration, ordered before the others (`supabase/migrations/20261126120000_schema.sql`, read from the hosted project 2026-12-08).
 - [x] Seed data with one account per level (`supabase/seed.sql`); `supabase db reset` runs migrations and seed locally (2026-12-08).
-- [ ] Mark the migrations as applied on the hosted project (`supabase migration repair`), so `db push` cannot run them again. Changes the hosted project: only with the team's go-ahead.
-- [ ] A human reviews the four migrations against the hosted project.
-- [ ] Creating a project accepts any `responsible_id`; add a guard so only an admin may set someone else.
+- [x] A human reviews the four migrations against the hosted project.
 - [x] pgTAP in `supabase/tests/` (2026-12-10; not covered: cascades and a removed member): outsiders read nothing; a profile changes only by its owner; houses invisible to outsiders and delete cascades; allowed and denied actions per level (T-006); a removed member reads nothing; comment rules (any level ≥ 1 posts, own delete, responsible deletes any, hidden only for admins); storage paths by level.
 
 ## Acceptance criteria
 
-- [ ] `supabase db reset` rebuilds the hosted design plus both migrations locally, and `supabase test db` passes.
-- [ ] A human reviewed the SQL; afterwards the hosted schema equals `supabase/migrations/`.
-- [ ] The app syncs a room with its scan and drawings to the hosted project and back to a second phone (H-003).
+- [x] `supabase db reset` rebuilds the hosted design plus both migrations locally, and `supabase test db` passes.
+- [x] A human reviewed the SQL.
+- [x] The app syncs a room with its scan and drawings to the hosted project and back to a second phone (H-003).
+
+## Not done (decided 2026-12-20)
+
+- Marking the migrations as applied on the hosted project (`supabase migration repair`); the hosted schema stays as it is.
+- A guard so only an admin may create a project for someone else (Known issues).

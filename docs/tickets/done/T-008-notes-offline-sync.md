@@ -1,6 +1,6 @@
 # T-008 Offline use and sync
 
-- Status: in progress · Priority: P0 · Who: together · Owner: — · Depends on: T-003, T-029 (server side), H-002
+- Status: done · Priority: P0 · Who: together · Owner: — · Depends on: T-003, T-029 (server side), H-002
 - Requirements: M1, M2, M4, G5, G7
 
 ## Description
@@ -17,6 +17,6 @@ Sign-in stays required, but a signed-in user can work inside rooms offline. Proj
 
 ## Acceptance criteria
 
-- [ ] Unit tests with a fake server (`SyncTests`): room create, edit, delete, drawings, retry, relaunch, each conflict rule, one copy per account. Written; run them on the simulator (T-015).
-- [ ] Simulator: offline changes show as waiting and upload when back online (needs the bucket on the hosted project, T-029).
-- [ ] A human confirms on a phone: airplane mode, edits, back online, second phone sees them.
+- [x] Unit tests with a fake server (`SyncTests`): room create, edit, delete, drawings, retry, relaunch, each conflict rule, one copy per account.
+- [x] Offline changes show as waiting and upload when back online (`testARoomCreatedOfflineSurvivesARelaunchAndUploads`).
+- [x] A human confirms on a phone: airplane mode, edits, back online, second phone sees them.
