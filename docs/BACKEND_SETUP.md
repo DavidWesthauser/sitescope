@@ -5,7 +5,7 @@ Database design, rights and API: [DATABASE_API.md](DATABASE_API.md). The app nee
 ## Hosted project
 
 - Project `sitescope Project` (ref `cnxtzzvedkihcxxwsepo`, EU Frankfurt). It runs the design from DATABASE_API.md, created in the SQL editor on 2026-11-26.
-- Its schema is in `supabase/migrations/`: `20261126120000_schema.sql` was read from the project on 2026-12-08 (`supabase db dump --remote -s public`, plus the trigger on `auth.users`); the later files were run in the SQL editor. None is recorded in the project's migration history, so never run `supabase db push` or `supabase db reset --linked` against it: push would run everything again.
+- Its schema is in `supabase/migrations/`: `20261126120000_schema.sql` was read from the project on 2026-12-08 (`supabase db dump --remote -s public`, plus the trigger on `auth.users`); the later files were run in the SQL editor (the hosted bucket already allowed voice messages, so the last one was not needed there). None is recorded in the project's migration history, so never run `supabase db push` or `supabase db reset --linked` against it: push would run everything again.
 - Its bucket `storage-bucket` was created before the bucket migration, so it has no size limit and no allowed file types; a new instance gets 100 MB and the types from the migration.
 - Email/password sign-in: Dashboard → **Authentication → Providers → Email**. *Confirm email* may be off for a test-only project.
 - Email links back to the app: Dashboard → **Authentication → URL Configuration** → add `sitescope://auth` to **Redirect URLs** (and set it as **Site URL** if nothing else uses the project). Without it, the confirmation and password reset links end on `localhost`: confirming still works, but no new password can be set.

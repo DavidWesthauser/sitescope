@@ -11,7 +11,7 @@ Rules every change follows. `swift format` checks the layout automatically; the 
 
 ## Language
 
-- Code, identifiers, comments, commit messages and docs are in **English**. User-facing strings are English for now; German comes through a String Catalog (T-021), never hard-coded mixed languages.
+- Code, identifiers, comments, commit messages and docs are in **English**. User-facing strings are written in English in code and translated to German in `sitescope/Resources/Localizable.xcstrings`; never hard-coded German.
 
 ## Comments
 
@@ -21,11 +21,11 @@ Rules every change follows. `swift format` checks the layout automatically; the 
 ## Naming
 
 - Types `UpperCamelCase`; functions, properties and enum cases `lowerCamelCase`. Exception: persisted model fields that match database/JSON keys.
-- Names say what something is (`sessionFromRoom`, not `t2`). Booleans read as statements (`isLocalMode`, `canEdit`).
+- Names say what something is (`sessionFromRoom`, not `t2`). Booleans read as statements (`isOnline`, `canEdit`).
 
 ## Structure
 
-- Layers: Views (SwiftUI, no networking or file I/O) → view models / `AppViewModel` → repositories and services (`SupabaseClient`, local storage) → pure `Core` types. Views never call `SupabaseClient` directly (T-027).
+- Layers: Views (SwiftUI, no networking or file I/O) → view models / `AppViewModel` → repositories and services (`SupabaseClient`, local storage) → pure `Core` types. Views never call `SupabaseClient` directly.
 - Pure logic lives in `sitescope/Core/` and has unit tests. No `ARKit`/`UIKit` imports there.
 - One screen or one clear responsibility per file; split files that grow past roughly 300 lines.
 - No duplicated logic: extract a shared helper instead of copying.
@@ -47,12 +47,12 @@ Rules every change follows. `swift format` checks the layout automatically; the 
 
 ## Tests
 
-- New domain logic comes with unit tests; new user flows with a UI test (see T-015).
+- New domain logic comes with unit tests; new user flows with a UI test.
 - Test names describe behavior: `testDeletingHouseRemovesItsRooms`.
 
 ## Tickets
 
-Plain text files in `docs/tickets/todo/` and `docs/tickets/done/`. The folder and the `Status:` line must agree; the work order is in STATUS.md.
+Plain text files in `docs/tickets/todo/` and `docs/tickets/done/`. The folder and the `Status:` line must agree.
 
 - One ticket per key feature; extend a ticket before adding one. No estimates, no sub-tickets.
 - Each has a description, tasks and acceptance criteria. Copy an existing one to start a new one.

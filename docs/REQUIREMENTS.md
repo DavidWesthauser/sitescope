@@ -28,14 +28,16 @@ Name: **sitescope**. The submitted requirements and mockups use SiteAR, the earl
 
 ## 3. Project NICE-TO-HAVEs (no approval needed; list them in README with what/where)
 
-| ID | Item |
-|---|---|
-| N1 | Language setting (at least German + English) |
-| N2 | Use LiDAR for precise 3D models of a room (optional mode; camera-only must keep working) |
-| N3 | Export function (3D file, video) |
-| N4 | Two-factor authentication |
+Our original list:
 
-Further candidates from the mockups (only count if not already a MUST): live progress / activity feed, "download room maps on Wi-Fi only", backup export (already implemented as `.sitescope` file transfer), saved-view photo for recognition.
+| ID | Item | Result |
+|---|---|---|
+| N1 | Language setting (at least German + English) | Built |
+| N2 | Use LiDAR for precise 3D models of a room (optional mode; camera-only must keep working) | Built as LiDAR support while scanning; the raw mesh is not used |
+| N3 | Export function (3D file, video) | 3D file (USDZ, OBJ) built; video not built |
+| N4 | Two-factor authentication | Not built |
+
+Added later and built: N5 photos pinned in the room, N6 shapes and colours, N7 drawing on a frozen view, N8 guided scan and recognition, N9 saved-view photo, N10 images for projects, houses and rooms, N11 password reset. Details and where to find them: README.
 
 ## 4. General MUST-HAVEs (course, apply to every project)
 
@@ -75,9 +77,9 @@ Quality aspects: **readability** (outsiders can follow; comments on non-trivial 
 
 A defect is deducted once, in the category it belongs to. Grade is per team; individual deductions only for clearly lower contribution.
 
-## 7. Mockup summary (target UX)
+## 7. Mockup summary
 
-Screens from the submitted mockups, used as the UI reference for tickets:
+Screens from the submitted mockups (2026-10). The app differs where decisions changed: no tasks, priorities or live progress, no use without an account, no `.sitescope` file export.
 
 1. **Sign in**: email, password, Sign in, Create account, "Use without an account on this iPhone". Camera access only requested when opening AR.
 2. **Projects**: searchable list with room count and sharing info ("shared with Alex", "3 people", "only you"). Sync status ("Synced just now").

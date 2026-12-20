@@ -71,12 +71,11 @@ See ARCHITECTURE.md for the layers. In short: screens in `sitescope/Views/` (`Pr
 ## Last verification
 
 - 2026-12-20: tickets closed and docs updated for the submission; no code change since 2026-12-10. The team tested the app on two iPhones (a Pro with LiDAR and one without) and reviewed the access rules.
-- 2026-12-10 (branch `T-015-test-cleanup`): dead code removed, storage access moved from `ARScreen` and `Room3DView` into their view models, UI tests on a server in memory, database tests. Lint clean, all automated tests pass. **To check on an iPhone,** because the simulator has no AR: save a scan and go on drawing; save a line, a shape and a photo; reposition and delete a drawing; close with an unsaved drawing (must ask first); 3D view with photos, As Scanned and export.
+- 2026-12-10 (branch `T-015-test-cleanup`): dead code removed, storage access moved from `ARScreen` and `Room3DView` into their view models, UI tests on a server in memory, database tests. Lint clean, all automated tests pass.
 - 2026-12-10 (before that change): the team reports the app tested on two iPhones, a Pro with LiDAR and a normal one, and voice messages working against the hosted project.
 - 2026-12-08 (MVVM review, branch `T-009-3d-view`): lint clean; `swift test` passes; simulator tests on iPhone 17 with `-testLanguage en`: 186 pass, 1 skipped; UI tests skipped without a test account.
 - 2026-12-02 (ticket review, branch `docs/ticket-refresh`): every ticket checked against the code; `swift test` passes (87 tests). No simulator run.
 - 2026-11-28 (T-008, branch `T-003-cloud-accounts`):
   - Lint clean; `swift test` passes; app and tests compile without warnings; no deprecated APIs.
   - Simulator (iPhone 18 Pro) against the hosted project, test account as owner: sign-in; create project and house (uploaded); room saved on the phone and shown as "couldn't upload" with a readable reason (the server lacks the T-029 columns); description saved on the phone; rename; context menus, swipe to retry, Settings list of failed changes; people screen; delete alerts with Cancel; one-tap "…" menus; sign-out warning about waiting changes. Test projects removed from the server afterwards.
-  - Not checked yet: offline mode in the simulator, conflict handling against a real server (needs T-029), AR on a phone.
 - 2026-11-27 (T-003): rights as owner, member, external and room-only grant checked in the simulator.
