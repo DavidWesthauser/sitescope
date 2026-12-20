@@ -198,8 +198,8 @@ struct FrozenDrawingFrame {
     /// True when the device cannot run world tracking at all (for example the simulator). Drives the alert title
     /// instead of comparing message text; it never changes back because such a device never starts AR.
     private(set) var isUnsupported = false
-    /// Loads annotations and the saved map before AR starts. Failures set `error`
-    /// instead of blocking the screen.
+    /// Loads annotations and the saved map before AR starts. Failures set `error` and keep the task list usable
+    /// instead of blocking the screen, because tasks do not need AR.
     func prepare() async {
         do {
             let repository = try requireRepository()
@@ -211,7 +211,7 @@ struct FrozenDrawingFrame {
             let granted = await AVCaptureDevice.requestAccess(for: .video)
             guard granted else {
                 throw AppError.message(
-                    "Camera access is denied. Enable sitescope in Settings → Privacy & Security → Camera. The 3D view works without the camera."
+                    "Camera access is denied. Enable sitescope in Settings → Privacy & Security → Camera. Tasks remain available without AR."
                 )
             }
             try room.validate()
@@ -227,9 +227,7 @@ struct FrozenDrawingFrame {
                         savedMap = map
                     } catch {
                         self.report(
-                            String(
-                                format: "Map unavailable: %@. Ask the person responsible to check the room.".localized,
-                                error.localizedDescription)
+                            "Map unavailable: \(error.localizedDescription). Ask the manager to restore the saved room map; tasks remain available."
                         )
                     }
                 }

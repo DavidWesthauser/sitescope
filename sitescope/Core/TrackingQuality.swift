@@ -27,7 +27,7 @@ public enum TrackingIssue: String, Equatable, Sendable {
                 "Look at details captured during the original scan, from overlapping viewpoints. Saved drawings stay hidden until aligned."
         case .unavailable:
             return
-                "Keep the camera uncovered. If tracking does not resume, close AR and reopen this room. Your saved drawings are kept."
+                "Keep the camera uncovered. If tracking does not resume, close AR and reopen this room. Your saved tasks remain available."
         }
     }
 }

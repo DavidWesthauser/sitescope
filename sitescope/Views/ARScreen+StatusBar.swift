@@ -37,11 +37,11 @@ extension ARScreen {
                     .font(.subheadline.weight(.semibold))
             }
             if ar.loadingSavedImages {
-                Text("Loading photos…").font(.caption).foregroundStyle(.secondary)
+                Text("Loading image instructions…").font(.caption).foregroundStyle(.secondary)
             }
             if ar.hiddenImageCount > 0 {
                 Text(
-                    "\(ar.hiddenImageCount) photos shown as outlines to save memory."
+                    "\(ar.hiddenImageCount) image instructions shown as outlines to save memory. Their tasks stay in the list."
                 ).font(.caption).foregroundStyle(.secondary)
             }
         }

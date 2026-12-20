@@ -4,7 +4,7 @@ import simd
 public enum SpatialError: Error, LocalizedError {
     case invalidTransform, invalidGeometry, incompatibleVersion
     public var errorDescription: String? {
-        "Spatial data is invalid or incompatible. Open the room again or ask the person responsible to repair it."
+        "Spatial data is invalid or incompatible. Open the room again or ask its manager to repair it."
     }
 }
 

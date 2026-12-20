@@ -31,7 +31,7 @@ struct CameraAimPreference: PreferenceKey {
     static let defaultValue: CGPoint? = nil
     static func reduce(value: inout CGPoint?, nextValue: () -> CGPoint?) { value = nextValue() ?? value }
 }
-/// Full-screen AR flow for one room: scanning a map, drawing, and finding saved drawings again. Its parts
+/// Full-screen AR flow for one room: scanning a map, drawing and placing tasks, and walking saved tasks. Its parts
 /// are extensions in `ARScreen+Scan`, `ARScreen+StatusBar` and `ARScreen+Toolbar`, so its state is internal
 /// instead of private.
 struct ARScreen: View {
