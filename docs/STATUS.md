@@ -31,7 +31,7 @@ Legend: ✅ done · 🟡 partial · ❌ not built
 | M4 | Accounts and their files on backend | ✅ | Accounts, records and files on the hosted project (bucket and grants there since 2026-12-08) | T-029, H-003 |
 | M5 | Roles with read/write/delete rights | ✅ | Levels admin / responsible / member / external from DATABASE_API.md, granted per project, house or room; screens show controls by level. Enforced by the database, tested in `supabase/tests/`, reviewed by the team. A role change asks for the person's email | T-006, T-029 |
 | M6 | Login with username + password | ✅ | Email (as the login name) and password; register, sign out, password reset with a link into the app | T-003 |
-| M7 | Dark mode | ✅ | System colors plus asset-catalog `AccentColor`/`Warning` (light, dark, high contrast, ≥ 4.5:1); Appearance setting System/Light/Dark in Settings. Fixed white/black only in AR overlays. Checked on the phones | T-012 |
+| M7 | Dark mode | ✅ | System colors plus asset-catalog `AccentColor`/`Warning` (light, dark, high contrast, ≥ 4.5:1); Appearance setting System/Light/Dark in Settings. Fixed white/black only in AR overlays | T-012 |
 | M8 | Comments (image, audio, text) on project/house/room | ✅ | YouTube-style comments with text, photo and voice message, replies, delete and admin hide on all three levels, online only. Voice messages tried against the hosted project | T-011, H-005 |
 | M9 | Project → House → Room | ✅ | All three levels, synced with the hosted project | T-005, T-029 |
 | N1 | Language setting | ✅ | English and German (String Catalog, permission texts); Settings > Language switches at once. | T-021 |

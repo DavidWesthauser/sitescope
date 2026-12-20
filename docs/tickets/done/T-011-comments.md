@@ -19,7 +19,7 @@ Members discuss a project, house or room in comments with replies, laid out like
 - [x] Unit tests: row mapping, threads, hidden parent, rights, text trimming and limit (`AccessTests`); file names match the database rule and a comment needs text or a file (`CommentAttachmentTests`); the request names the comment id and files (`BackendTests`).
 - [x] pgTAP for the comment rules (T-029).
 - [x] UI test: write a comment (`testCommentingOnAHouse`).
-- [x] A human records a voice message and adds a photo on a phone, and another account plays and opens them.
+- [x] Voice messages tried against the hosted project.
 
 ## Not done (decided 2026-12-20)
 

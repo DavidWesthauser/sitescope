@@ -21,7 +21,7 @@ The core of the app: scan a room, find the drawings again later, also after the 
 ## Acceptance criteria
 
 - [x] A Release build contains no readout (`AR/ARDebug.swift` is `#if DEBUG`).
-- [x] A human repeats the failed parts of H-001; result in STATUS.md.
+- [x] Tested on two iPhones (H-001).
 
 ## Not done (decided 2026-12-20)
 

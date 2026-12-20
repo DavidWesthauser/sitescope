@@ -50,7 +50,7 @@ Every list screen works the same: rows with icon, title and subtitle and a sync 
 
 - Units: metres, ARKit right-handed gravity-aligned coordinates. `Pose` = column-major 4×4 rigid matrix (no scale/reflection/NaN).
 - Each room has an immutable `coordinate_id`. A scan saves an `ARWorldMap` containing an anchor `sitescope.room.<coordinate_id>` at the room origin (**do not rename** — saved maps depend on it).
-- Annotations store `roomFromAnnotation` + local vertices. Rendering: `sessionFromRoom × roomFromAnnotation`; placement uses `inverse(sessionFromRoom)`.
+- Drawings store a `pose` (drawing to room) + local vertices. Rendering: `sessionFromRoom × pose`; placement uses `inverse(sessionFromRoom)`.
 - Published maps are immutable. Remapping = new room.
 - Recognition: notes are shown only after the room anchor is restored **and** tracking is normal for ≥ 2 s with mapping status mapped/extending. Tracking loss hides them. Never falls back to an arbitrary origin. 40 s timeout is a warning; search continues; explicit restart available.
 

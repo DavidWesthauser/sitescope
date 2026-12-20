@@ -108,19 +108,21 @@ Das ganze Backend steht im Repository: `supabase/migrations/` enthält das Schem
    ```
    `https:/$()/` genau so lassen: In einer xcconfig beginnt `//` einen Kommentar. Das Datenbankpasswort, einen Secret Key oder den Service-Role-Key nie in die App oder in Git schreiben.
 
-**Zugriffsregeln:** Jede Tabelle hat Row-Level-Security. Stufen pro Projekt, Haus oder Raum: Admin, verantwortlich, Mitglied, extern, keine; die höchste zutreffende Stufe gilt, und Freigaben wirken nach unten weiter. Die Policies im Storage-Bucket nutzen dieselben Stufen über `storage_can_read`, `storage_can_write` und `storage_can_delete`.
+**Zugriffsregeln:** Jede Tabelle hat Row-Level-Security. Es gilt immer die höchste zutreffende Rechtestufe, und Freigaben für ein Projekt oder Haus gelten auch für alles darin.
+
+| Stufe | Rolle | Darf |
+|---|---|---|
+| 4 | Admin | alles, überall; Personen verwalten, Kommentare ausblenden |
+| 3 | Verantwortlich | Projekt, Haus oder Raum ändern und löschen, Personen hinzufügen und entfernen |
+| 2 | Mitglied („Bearbeiten“) | Räume anlegen und ändern, scannen und zeichnen |
+| 1 | Extern („Nur ansehen“) | ansehen und kommentieren |
+| 0 | keine Freigabe | nichts sehen |
+
+Die vollständige Liste steht in [docs/DATABASE_API.md](docs/DATABASE_API.md). Die Policies im Storage-Bucket nutzen dieselben Stufen über `storage_can_read`, `storage_can_write` und `storage_can_delete`.
 
 **Serverseitige Funktionen (RPCs):** `grant_access` und `revoke_access` zum Teilen, `set_comment_hidden` für Admins, `scope_level` und `project_level` für die eigene Stufe, `is_admin` und `is_active_user`. Edge Functions gibt es keine.
 
-**Seed-Daten** (`supabase/seed.sql`): ein „Demo project“ mit dem Haus „Main building“, den Räumen „Kitchen“ (mit Beschreibung, Maßen und einem Kommentar mit Antwort) und „Workshop“, und fünf Testkonten für jede Rechtestufe. Passwort für alle: `sitescope-local-2026!`. Nur für Test-Instanzen gedacht.
-
-| Konto | Rolle | Stufe |
-|---|---|---|
-| `admin@sitescope.test` | Administrator | 4 |
-| `manager@sitescope.test` | verantwortlich für „Demo project“ | 3 |
-| `member@sitescope.test` | Mitglied („Bearbeiten“) auf „Demo project“ | 2 |
-| `viewer@sitescope.test` | extern („Nur ansehen“) auf „Main building“ | 1 |
-| `outsider@sitescope.test` | keine Freigabe | 0 |
+**Seed-Daten** (`supabase/seed.sql`): ein „Demo project“ mit dem Haus „Main building“, den Räumen „Kitchen“ (mit Beschreibung, Maßen und einem Kommentar mit Antwort) und „Workshop“ sowie je ein Konto pro Rechtestufe. Nur für eigene Test-Instanzen; die Konten dafür stehen in [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md).
 
 **Lokaler Stack:** `supabase start` startet Postgres, Auth und Storage in Docker, und `supabase db reset` baut die Datenbank aus den Migrationen neu und lädt die Seed-Daten. Am 8. Dezember 2026 lokal geprüft: alle Migrationen laufen durch, und die fünf Konten sehen genau das, was ihre Stufe erlaubt (der Außenstehende nichts). Die App nimmt nur `https`-URLs an und kann den lokalen Stack deshalb nicht direkt nutzen.
 
@@ -190,7 +192,16 @@ Die App ist auf Englisch und Deutsch; die Beschriftungen unten sind die deutsche
 
 Vollständige Aufzeichnung: [docs/AI_USAGE.md](docs/AI_USAGE.md).
 
-**Werkzeuge:** OpenAI Codex bis 31. Oktober 2026, für große Teile des Swift-, SwiftUI- und ARKit-Codes, die Supabase-Migrationen, Tests und Doku. Claude Code ab 31. Oktober 2026, für Reviews (Performance, App-Lebenszyklus, MVVM), Refactoring, Doku und die Planung der Tickets.
+**Werkzeuge:** OpenAI Codex bis 31. Oktober 2026, für große Teile des ersten Swift-, SwiftUI- und ARKit-Codes, der Supabase-Migrationen, Tests und Doku. Danach Claude Code, in allen Bereichen des Projekts:
+
+- **Verstehen:** wie ARKit einen Raum erfasst und wiedererkennt, was ohne LiDAR geht, wie der vorhandene Code funktioniert
+- **Planen:** Tickets mit Aufgaben und Kriterien, ein Branch pro Thema
+- **Entwickeln:** der größte Teil der Funktionen seit November, zum Beispiel Anmeldung, Offline-Sync, Teilen, Kommentare, 3D-Ansicht mit Export, geführter Scan und deutsche Übersetzung
+- **Prüfen und Umbauen:** MVVM-Trennung, toter Code, Apples Human Interface Guidelines
+- **Datenbank:** Migrationen, Zugriffsregeln und ihre Tests
+- **Tests und Doku:** auch dieses README und die Abgabeunterlagen
+
+**Wie wir damit gearbeitet haben:** Bei größeren Änderungen kam zuerst eine Frage, ein Entwurf oder ein Ticket, erst danach Code. Was gebaut, weggelassen oder verworfen wird und wie die Datenbank aussieht, haben wir entschieden. Die Ergebnisse haben wir im Simulator und auf iPhones ausprobiert und zurückgemeldet, was nicht passt. Commits, die mit Claude Code entstanden sind, nennen es meist als Co-Autor.
 
 **Wie wir generierten Code geprüft haben:** Kompilieren mit strikter Concurrency, deterministische Unit-Tests, UI-Tests, Screenshots und Code-Review. Diese Prüfungen beweisen nicht, dass AR auf einem echten iPhone oder das Live-Backend funktioniert; dafür gibt es die manuellen Tests in [docs/DEVICE_TESTING.md](docs/DEVICE_TESTING.md).
 

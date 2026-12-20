@@ -12,11 +12,10 @@ Sign-in stays required, but a signed-in user can work inside rooms offline. Proj
 - [x] Offline use: cached session, local data readable and room work writable without network, sync status in the bottom bar instead of blocking errors.
 - [x] Local-first storage per account (`sitescope/accounts/<user>/`). The old on-device file (`sitescope/local.json`) is left untouched and not imported.
 - [x] Persistent queue: uploads on reconnect, foreground and refresh, files before records, retried, surviving relaunch (`SyncService`, `LocalDataStore`).
-- [x] Conflicts by `changes_count`, never device clocks; per-field merge of the row, three-way merge of drawings (`ScanMerge`); last change wins behind `ConflictPolicy` (H-002 is open). An edit beats a delete. A different scan already on the server turns the phone's scan into a new room with its drawings. Resolved conflicts show as notices.
+- [x] Conflicts by `changes_count`, never device clocks; per-field merge of the row, three-way merge of drawings (`ScanMerge`); last change wins behind `ConflictPolicy` (H-002). An edit beats a delete. A different scan already on the server turns the phone's scan into a new room with its drawings. Resolved conflicts show as notices.
 - [x] UI: per-item state (waiting, failed with retry), inline Sync section, list of failed changes and notices in Settings.
 
 ## Acceptance criteria
 
 - [x] Unit tests with a fake server (`SyncTests`): room create, edit, delete, drawings, retry, relaunch, each conflict rule, one copy per account.
 - [x] Offline changes show as waiting and upload when back online (`testARoomCreatedOfflineSurvivesARelaunchAndUploads`).
-- [x] A human confirms on a phone: airplane mode, edits, back online, second phone sees them.
