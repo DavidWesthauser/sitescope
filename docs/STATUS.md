@@ -17,7 +17,7 @@ Snapshot: **2026-12-20** (submission). Requirement IDs refer to [REQUIREMENTS.md
 
 ## Tickets
 
-All tickets are closed and in [tickets/done/](tickets/done/), each with what was built and what was decided not to do (2026-12-20). Open: H-006 (both reflections are in the README; both members still read it through once) and H-007 (the submission itself).
+All tickets are closed and in [tickets/done/](tickets/done/), each with what was built and what was decided not to do (2026-12-20).
 
 ## Requirement status
 
@@ -45,7 +45,7 @@ Legend: ✅ done · 🟡 partial · ❌ not built
 | G5 | Error handling / lifecycle | ✅ | Validation, readable server errors, no blocking errors offline (status in the bottom bar, failed badge with retry), sync on foreground, AR interruption handling. Force-quitting loses unsaved AR drafts; unsaved description or comment text does not survive the background | T-008, T-012 |
 | G6 | Automated tests | ✅ | Unit, integration (`FakeSupabase`, Supabase in memory), UI (6 flows, 3 error cases) and database tests (pgTAP, `supabase/tests/`); none needs an account or the hosted project. README lists them | T-015 |
 | G7 | Architecture / code quality | ✅ | Model (Core) → services → view models (`@Observable`: `AppViewModel`, `ARViewModel`, `Room3DViewModel`, voice) → views; no view reaches the storage. Formatted with `swift-format` and lint-clean; no deprecated APIs. Some files stay over ~300 lines | T-008, T-014, T-027 |
-| — | Reproducible backend + seed data | ✅ | Schema and seed in `supabase/`; `supabase db reset` runs them locally and the seed accounts see what their level allows. Examiner accounts for the hosted project are handed over in Moodle | T-029, T-015, H-007 |
+| — | Reproducible backend + seed data | ✅ | Schema and seed in `supabase/`; `supabase db reset` runs them locally and the seed accounts see what their level allows. Examiner accounts for the hosted project are handed over in Moodle | T-029, T-015 |
 | P2 | Regular commits by both members | ✅ | History squashed into one `init` commit on 2026-11-05; since then both members commit through branches and PRs | H-004 |
 | P4 | AI reflection per member in README | ✅ | Tool usage in README and AI_USAGE.md; one reflection per member with examples and commits in the README | H-006 |
 
@@ -59,7 +59,6 @@ See ARCHITECTURE.md for the layers. In short: screens in `sitescope/Views/` (`Pr
 - Replies deleted together with their parent comment leave their files in the bucket (T-011).
 - A sign-up reply the app can't read shows "check your email" (`SupabaseClient.authenticate`, T-027).
 - The 100 MB download limit is checked only after the whole file was downloaded (`SupabaseClient.download`, T-027).
-- The scan-photo hint in `ARScreen+Scan` still says the photo is "included when the project is exported"; export was removed (T-027).
 - Creating a project accepts any `responsible_id`; no guard that only an admin may create a project for someone else (T-029).
 - The `marker`, `text` and `arrow` drawing kinds remain in the models (inactive), so older local files stay readable (T-027).
 - A changed room cannot get an updated scan; it is scanned as a new room without its drawings (T-010).
@@ -70,7 +69,7 @@ See ARCHITECTURE.md for the layers. In short: screens in `sitescope/Views/` (`Pr
 
 ## Last verification
 
-- 2026-12-20: tickets closed and docs updated for the submission; no code change since 2026-12-10. The team tested the app on two iPhones (a Pro with LiDAR and one without) and reviewed the access rules.
+- 2026-12-20: tickets closed and docs updated for the submission. Outdated and untranslated app texts corrected, and the test data of one app test. `swift test`: 106 pass. Database tests: 26 pass. App tests in the simulator (iPhone 17, iOS 27.0): 173 pass. UI tests: all 6 pass; in an earlier run the same day one of them (`testARoomCreatedOfflineSurvivesARelaunchAndUploads`) failed once right after the simulator started. The team tested the app on two iPhones (a Pro with LiDAR and one without) and reviewed the access rules.
 - 2026-12-10 (branch `T-015-test-cleanup`): dead code removed, storage access moved from `ARScreen` and `Room3DView` into their view models, UI tests on a server in memory, database tests. Lint clean, all automated tests pass.
 - 2026-12-10 (before that change): the team reports the app tested on two iPhones, a Pro with LiDAR and a normal one, and voice messages working against the hosted project.
 - 2026-12-08 (MVVM review, branch `T-009-3d-view`): lint clean; `swift test` passes; simulator tests on iPhone 17 with `-testLanguage en`: 186 pass, 1 skipped; UI tests skipped without a test account.

@@ -32,7 +32,7 @@ struct TrackingTipsView: View {
             }
             Section("Returning later") {
                 Text(
-                    "Look at details seen during the original scan, from overlapping viewpoints. Changes in lighting or furniture can affect recognition. Drawings remain hidden until the room is aligned; tasks are always available in the list."
+                    "Look at details seen during the original scan, from overlapping viewpoints. Changes in lighting or furniture can affect recognition. Drawings remain hidden until the room is recognized."
                 )
             }
         }.navigationTitle("Scanning tips").navigationBarTitleDisplayMode(.inline)

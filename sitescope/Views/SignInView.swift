@@ -30,7 +30,7 @@ struct SignInView: View {
             Form {
                 Section {
                     Picker("Sign in or create an account", selection: $mode) {
-                        ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
+                        ForEach(Mode.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .listRowBackground(Color.clear)
@@ -62,7 +62,7 @@ struct SignInView: View {
                 }
                 Section {
                     Button(action: submit) {
-                        Text(mode.rawValue).frame(maxWidth: .infinity)
+                        Text(LocalizedStringKey(mode.rawValue)).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
