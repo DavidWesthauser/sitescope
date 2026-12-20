@@ -17,7 +17,7 @@ Snapshot: **2026-12-20** (submission). Requirement IDs refer to [REQUIREMENTS.md
 
 ## Tickets
 
-All tickets are closed and in [tickets/done/](tickets/done/), each with what was built and what was decided not to do (2026-12-20). Open: H-006 (personal AI reflections) and H-007 (the submission itself).
+All tickets are closed and in [tickets/done/](tickets/done/), each with what was built and what was decided not to do (2026-12-20). Open: H-006 (both reflections are in the README; both members still read it through once) and H-007 (the submission itself).
 
 ## Requirement status
 
@@ -47,7 +47,7 @@ Legend: ✅ done · 🟡 partial · ❌ not built
 | G7 | Architecture / code quality | ✅ | Model (Core) → services → view models (`@Observable`: `AppViewModel`, `ARViewModel`, `Room3DViewModel`, voice) → views; no view reaches the storage. Formatted with `swift-format` and lint-clean; no deprecated APIs. Some files stay over ~300 lines | T-008, T-014, T-027 |
 | — | Reproducible backend + seed data | ✅ | Schema and seed in `supabase/`; `supabase db reset` runs them locally and the seed accounts see what their level allows. Examiner accounts for the hosted project are handed over in Moodle | T-029, T-015, H-007 |
 | P2 | Regular commits by both members | ✅ | History squashed into one `init` commit on 2026-11-05; since then both members commit through branches and PRs | H-004 |
-| P4 | AI reflection per member in README | 🟡 | Tool usage in README and AI_USAGE.md; personal examples per member are written by each member | H-006 |
+| P4 | AI reflection per member in README | ✅ | Tool usage in README and AI_USAGE.md; one reflection per member with examples and commits in the README | H-006 |
 
 ## What is implemented (code map)
 

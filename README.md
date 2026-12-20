@@ -213,19 +213,20 @@ Die Commits dieser Beispiele stammen aus der Zeit, bevor die Historie am 5. Nove
 
 Ich habe am Anfang OpenAI Codex und danach vor allem Claude Code genutzt, für Code, Reviews, Tests, Doku und Tickets. Was gebaut wird, haben wir entschieden; die Ergebnisse habe ich im Simulator und auf dem iPhone ausprobiert.
 
-- **Zeichnen mit automatisch verbundenen Strichen verworfen.** Die KI baute Flächen aus angetippten Punkten, die automatisch verbunden wurden. Auf dem iPhone war das unbrauchbar. Ich habe stattdessen einfache Formen (Rechteck, Kreis, Dreieck) verlangt, die waagerecht an der Wand liegen (`3491aa6`).
-- **Grüne Tests, aber kaputte E-Mail-Links.** Die Tests liefen durch, beim echten Ausprobieren öffneten der Bestätigungs- und der Passwort-Link aber eine leere `localhost`-Seite. Der Redirect wurde auf `sitescope://auth` umgestellt (`99c2e74`).
+- **Automatisch verbundene Striche verworfen.** Die KI baute Flächen aus angetippten Punkten, die automatisch verbunden wurden. Das war in der Bedienung unbrauchbar. Ich habe stattdessen einfache Formen (Rechteck, Kreis, Dreieck) verlangt, die waagerecht an der Wand liegen (`3491aa6`).
+- **Grüne Tests, aber kaputte E-Mail-Links.** Die Tests liefen durch, beim echten Ausprobieren öffneten der Bestätigungs- und der Passwort-Link aber eine `localhost`-Seite, die nicht lud. Der Redirect wurde auf `sitescope://auth` umgestellt (`99c2e74`).
+- **Überflüssige Hinweistexte entfernt.** Die KI schrieb Texte in die App, die nur Selbstverständliches sagen, etwa dass die Sprache sofort wechselt. Geblieben sind nur Hinweise, die eine Einschränkung erklären (`c3f380b`).
 
-Gelernt habe ich, dass grüne Tests nicht heißen, dass es auf dem iPhone funktioniert.
+Gelernt habe ich, dass grüne Tests nicht heißen, dass die App in der Praxis funktioniert. Man muss sie selbst ausprobieren.
 
 #### Leonard Aichele
 
-Ich habe Claude Code genutzt, unter anderem für Reviews, Refactoring und Doku.
+Ich habe Claude Code genutzt, vor allem für Reviews, Refactoring und Doku. Dabei habe ich besonders auf die Architektur geachtet.
 
-- **MVVM nicht eingehalten.** Die KI hatte von sich aus keine saubere Architektur gebaut: Die Klasse `Store` und die 3D-Ansicht enthielten auch Logik, die in Services und ViewModels gehört. Ich habe das trennen lassen, in `ImageService`, `CommentService` und ein eigenes ViewModel für die 3D-Ansicht (`23f8693`).
-- **Veraltetes Beobachtungsmodell.** Die KI hatte `ObservableObject` mit `@Published` verwendet. Das wurde einheitlich auf `@Observable` umgestellt, und die ViewModels für Sprachnachrichten liegen nicht mehr bei den Views (`aac9e43`).
+- **MVVM nicht eingehalten.** Die KI hatte von sich aus keine saubere Trennung gebaut: Die Klasse `Store` und die 3D-Ansicht enthielten Logik, die in Services und ViewModels gehört. Sie liegt jetzt in `ImageService`, `CommentService` und einem eigenen ViewModel für die 3D-Ansicht (`23f8693`).
+- **Veraltetes `ObservableObject` ersetzt.** Die KI nutzte `ObservableObject` mit `@Published` statt des neueren `@Observable`. Das ist jetzt einheitlich umgestellt, und die ViewModels für Sprachnachrichten liegen nicht mehr bei den Views (`aac9e43`).
 
-Gelernt habe ich, dass man der KI die Architektur ausdrücklich vorgeben muss, weil sie sonst unsauber wird.
+Gelernt habe ich, dass man der KI die Architektur klar vorgeben muss. Sonst funktioniert der Code zwar, wird aber schnell unübersichtlich.
 
 ## Dokumentation
 
