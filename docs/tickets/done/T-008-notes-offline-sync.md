@@ -5,7 +5,7 @@
 
 ## Description
 
-Sign-in stays required, but a signed-in user can work inside rooms offline. Projects and houses are changed online and only cached for reading; rooms, their description, dimensions, status, scan and drawings are saved on the phone first and uploaded later. A room row is written with its `changes_count`; its scan data and drawings go to the storage-bucket as one JSON file per change (T-029). Until the bucket runs on the hosted project, room uploads fail and stay queued.
+Sign-in stays required, but a signed-in user can work inside rooms offline. Projects and houses are changed online and only cached for reading; rooms, their description, dimensions, status, scan and drawings are saved on the phone first and uploaded later. A room row is written with its `changes_count`; its scan data and drawings go to the storage-bucket as one JSON file per change (T-029).
 
 ## Tasks
 

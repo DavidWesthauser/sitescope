@@ -7,7 +7,7 @@
 
 The hosted project runs the design in DATABASE_API.md (created in the SQL editor on 2026-11-26), with `description` on projects, houses and rooms and the room counter `changes_count`. The app (T-003, T-008) needs no other table or column: a room's scan data and its drawings are one JSON file per room change in the storage-bucket (`RoomScan`, `StoragePaths.scanData`, `<project>/<house>/<room>/scan-<n>.json`), next to the scan, photo and image files. There is no `drawings` table and no scan columns on `rooms`.
 
-The bucket and its policies exist on the hosted project. On 2026-12-08, at the team's request, three migrations were run there: the update grants (now also for profiles), removing the organization leftovers from `set_creator`, `is_active_user` and `guard_profile` (creating records and sharing failed after the organizations table was dropped), and comment files for everyone who may comment. Since 2026-12-08 the design is in Git as the first migration and a seed file exists. Missing: a human review, the migration history on the hosted project, and pgTAP.
+The bucket and its policies exist on the hosted project. On 2026-12-08, at the team's request, three migrations were run there: the update grants (now also for profiles), removing the organization leftovers from `set_creator`, `is_active_user` and `guard_profile` (creating records and sharing failed after the organizations table was dropped), and comment files for everyone who may comment. Since 2026-12-08 the design is in Git as the first migration, with a seed file.
 
 ## Tasks
 
@@ -18,7 +18,7 @@ The bucket and its policies exist on the hosted project. On 2026-12-08, at the t
 - [x] Put the hosted design into Git as the first migration, ordered before the others (`supabase/migrations/20261126120000_schema.sql`, read from the hosted project 2026-12-08).
 - [x] Seed data with one account per level (`supabase/seed.sql`); `supabase db reset` runs migrations and seed locally (2026-12-08).
 - [x] A human reviews the four migrations against the hosted project.
-- [x] pgTAP in `supabase/tests/` (2026-12-10; not covered: cascades and a removed member): outsiders read nothing; a profile changes only by its owner; houses invisible to outsiders and delete cascades; allowed and denied actions per level (T-006); a removed member reads nothing; comment rules (any level ≥ 1 posts, own delete, responsible deletes any, hidden only for admins); storage paths by level.
+- [x] pgTAP in `supabase/tests/` (2026-12-10): outsiders read nothing; a profile changes only by its owner; houses invisible to outsiders; allowed and denied actions per level (T-006); a deactivated account reads nothing; comment rules (any level ≥ 1 posts, own delete, responsible deletes any, hidden only for admins); storage paths by level.
 
 ## Acceptance criteria
 
@@ -28,5 +28,6 @@ The bucket and its policies exist on the hosted project. On 2026-12-08, at the t
 
 ## Not done (decided 2026-12-20)
 
+- Database tests for delete cascades and for a member whose access was removed.
 - Marking the migrations as applied on the hosted project (`supabase migration repair`); the hosted schema stays as it is.
 - A guard so only an admin may create a project for someone else (Known issues).

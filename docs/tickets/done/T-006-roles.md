@@ -17,7 +17,7 @@ Access levels from DATABASE_API.md decide what someone may do, enforced on the s
 ## Acceptance criteria
 
 - [x] Unit tests: each level unlocks exactly its rows of the permission table; an unknown level gives no rights (`AccessTests`).
-- [x] pgTAP: allowed and denied actions match the table; a removed member reads nothing (T-029).
+- [x] pgTAP: allowed and denied actions match the table; a deactivated account reads nothing (T-029).
 - [x] UI tests: share a project (`testSharingAProjectLetsTheOtherPersonIn`); a view-only person sees no edit controls (`testViewOnlySeesTheRoomsButNoWayToChangeThem`).
 - [x] A human reviewed the policies.
 

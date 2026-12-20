@@ -9,9 +9,9 @@ A grader can set up, test and use the app from a clean clone. Features bring the
 
 ## Tasks
 
-- [x] UI tests run without a hosted account: a mock backend (`-uiTestMockBackend`) or the local Supabase with seed accounts; no skipped tests. Done 2026-12-10: `FakeSupabase` (`-fakeServer`).
+- [x] UI tests run without a hosted account: they use `FakeSupabase`, a Supabase in memory (`-fakeServer`); no skipped tests.
 - [x] UI flows: wrong then right password, create/rename/delete a room, offline room that survives a relaunch and uploads, view-only, sharing, comment (`UserFlowTests`).
-- [x] Run `sitescopeAppTests` (`SyncTests`, `BackendTests`, `StoreTests`, `ARLayoutTests`) and the UI tests on the simulator; none ran after T-008.
+- [x] Run `sitescopeAppTests` and the UI tests on the simulator (last run in STATUS.md).
 - [x] README: install, tests, user guide, NICE-TO-HAVE list, limitations, AI tools; every command tried.
 - [x] Seed data (`supabase/seed.sql`): one account per level, a project with a house, two rooms and a comment with a reply; BACKEND_SETUP.md from zero.
 

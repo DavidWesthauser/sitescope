@@ -5,7 +5,7 @@
 
 ## Description
 
-Answer the questions that change what gets built, so AI work does not guess.
+Answer the questions that change what gets built.
 
 ## Tasks
 

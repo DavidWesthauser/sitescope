@@ -2,7 +2,7 @@ import Foundation
 
 /// Uploads rooms changed on the phone and reads the server's state into local storage (T-008).
 ///
-/// A room is written in three steps: its files (scan, photos, image), its content file `room-<n+1>.json` in the
+/// A room is written in three steps: its files (scan, photos, image), its content file `scan-<n+1>.json` in the
 /// storage-bucket, then its row with `changes_count` raised from `n` to `n+1`. If `changes_count` is no longer `n`, someone
 /// else saved in between: the engine reads their row and content, merges, and tries again. Projects and houses have
 /// no changes_count; they change online only and are just read here.

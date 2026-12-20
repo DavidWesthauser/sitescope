@@ -15,5 +15,5 @@ A project contains houses, a house contains rooms (DATABASE_API.md).
 
 ## Acceptance criteria
 
-- [x] Hierarchy checked in the simulator against the hosted project (2026-11-28, STATUS.md).
-- Moved: pgTAP for houses to T-029; running `testCreateProjectHouseRoomRenameAndDelete` to T-015.
+- [x] Hierarchy checked in the simulator against the hosted project (2026-11-28).
+- The access rules for houses are tested in T-029, the UI flows in T-015.

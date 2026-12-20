@@ -7,7 +7,7 @@ Rules every change follows. `swift format` checks the layout automatically; the 
 - Tool: `swift format` (bundled with Xcode 16+), configured in `.swift-format`: 4-space indent, 120-character lines, no semicolons, one statement and one variable declaration per line.
 - Format: `swift format --in-place --recursive sitescope sitescopeTests sitescopeAppTests sitescopeUITests Package.swift`
 - Lint: `swift format lint --strict --recursive sitescope sitescopeTests sitescopeAppTests sitescopeUITests Package.swift` must report nothing before a commit.
-- Disabled rules and why: `AlwaysUseLowerCamelCase` (model fields such as `owner_id` mirror Supabase columns and JSON keys), `UseSynthesizedInitializer` (public memberwise inits are API of the `sitescopeCore` package).
+- Disabled rules and why: `AlwaysUseLowerCamelCase` (model fields such as `project_id` mirror Supabase columns and JSON keys), `UseSynthesizedInitializer` (public memberwise inits are API of the `sitescopeCore` package).
 
 ## Language
 
@@ -48,7 +48,7 @@ Rules every change follows. `swift format` checks the layout automatically; the 
 ## Tests
 
 - New domain logic comes with unit tests; new user flows with a UI test.
-- Test names describe behavior: `testDeletingHouseRemovesItsRooms`.
+- Test names describe behavior: `testViewOnlySeesTheRoomsButNoWayToChangeThem`.
 
 ## Tickets
 
@@ -56,5 +56,5 @@ Plain text files in `docs/tickets/todo/` and `docs/tickets/done/`. The folder an
 
 - One ticket per key feature; extend a ticket before adding one. No estimates, no sub-tickets.
 - Each has a description, tasks and acceptance criteria. Copy an existing one to start a new one.
-- `Who`: `agent` = AI alone · `together` = AI builds, a human checks · `human` (`H-XXX`) = only a human. Agents never tick or close human work.
+- `Who`: `agent` = AI alone · `together` = AI builds, a human checks · `human` (`H-XXX`) = only a human. Only a team member closes an `H-XXX` ticket.
 - Finished: set `Status: done`, move the file to `done/`, update STATUS.md.

@@ -16,7 +16,7 @@ Members discuss a project, house or room in comments with replies, laid out like
 
 ## Acceptance criteria
 
-- [x] Unit tests: row mapping, threads, hidden parent, rights, text trimming and limit (`AccessTests`); file names match the database rule and a comment needs text or a file (`CommentAttachmentTests`); the request names the comment id and files (`BackendTests`).
+- [x] Unit tests: row mapping, threads, hidden parent, rights, text trimming and limit (`AccessTests`); file names match the database rule and a comment needs text or a file (`CommentAttachmentTests`); the request names the comment id and files (`SupabaseClientTests`).
 - [x] pgTAP for the comment rules (T-029).
 - [x] UI test: write a comment (`testCommentingOnAHouse`).
 - [x] Voice messages tried against the hosted project.
