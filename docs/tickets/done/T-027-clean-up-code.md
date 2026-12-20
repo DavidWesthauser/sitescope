@@ -22,6 +22,7 @@ A smaller code base that both members can read and explain. The deletes wait for
 - [x] Unit test: an old local file with removed fields still opens.
 - [x] Unit test for `DisplayName` (trimming, empty, too long).
 - [x] Lint, `swift test` and simulator tests pass.
+- [x] App texts corrected (2026-12-20): no more "tasks", "image instructions" or project export; the sign-in buttons and two AR error messages are translated.
 
 ## Not done (decided 2026-12-20)
 
@@ -31,8 +32,5 @@ A smaller code base that both members can read and explain. The deletes wait for
   - Deleting a room, house or project leaves its files in the phone's `assets/` folder and in the storage-bucket.
   - A sign-up reply the app can't read shows "check your email" (`SupabaseClient.authenticate`).
   - The 100 MB limit is checked after the whole file was downloaded (`SupabaseClient.download`).
-  - Some AR texts mention the removed project export, "tasks", "image instructions" or "manager"; two AR error messages are only in English.
-  - "Sign In" and "Create Account" on the sign-in screen stay English in German.
-  - The test for deleting a drawing uses a room without a scan and fails.
 - Splitting `ARViewModel.swift` further.
 - Tests for the bugs above.

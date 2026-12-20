@@ -166,12 +166,12 @@
         }
       }
     },
-    "%lld image instructions shown as outlines to save memory. Their tasks stay in the list." : {
+    "%lld photos shown as outlines to save memory." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld Bildanweisungen werden als Umriss gezeigt, um Speicher zu sparen. Ihre Aufgaben bleiben in der Liste."
+            "value" : "%lld Fotos werden als Umriss gezeigt, um Speicher zu sparen."
           }
         }
       }
@@ -464,12 +464,32 @@
         }
       }
     },
-    "A small photo helps a technician find a familiar view. It is included when the project is exported." : {
+    "A small photo helps to find a familiar view when the room is opened again." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein kleines Foto hilft, eine bekannte Ansicht wiederzufinden. Es wird beim Export des Projekts mitgenommen."
+            "value" : "Ein kleines Foto hilft, beim erneuten Öffnen des Raums eine bekannte Ansicht wiederzufinden."
+          }
+        }
+      }
+    },
+    "Map unavailable: %@. Ask the person responsible to check the room." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raumkarte nicht verfügbar: %@. Bitte die verantwortliche Person, den Raum zu prüfen."
+          }
+        }
+      }
+    },
+    "A saved photo could not be loaded. %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein gespeichertes Foto konnte nicht geladen werden. %@"
           }
         }
       }
@@ -822,13 +842,13 @@
         }
       }
     },
-    "Camera access is denied. Enable sitescope in Settings → Privacy & Security → Camera. Tasks remain available without AR." : {
+    "Camera access is denied. Enable sitescope in Settings → Privacy & Security → Camera. The 3D view works without the camera." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Kamerazugriff ist verweigert. Aktiviere sitescope unter Einstellungen → Datenschutz & Sicherheit → Kamera. Aufgaben bleiben ohne AR verfügbar."
+            "value" : "Der Kamerazugriff ist verweigert. Aktiviere sitescope unter Einstellungen → Datenschutz & Sicherheit → Kamera. Die 3D-Ansicht funktioniert auch ohne Kamera."
           }
         }
       }
@@ -2215,13 +2235,13 @@
         }
       }
     },
-    "Keep the camera uncovered. If tracking does not resume, close AR and reopen this room. Your saved tasks remain available." : {
+    "Keep the camera uncovered. If tracking does not resume, close AR and reopen this room. Your saved drawings are kept." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Halte die Kamera frei. Wenn das Tracking nicht weiterläuft, schließe AR und öffne den Raum erneut. Deine gespeicherten Aufgaben bleiben verfügbar."
+            "value" : "Halte die Kamera frei. Wenn das Tracking nicht weiterläuft, schließe AR und öffne den Raum erneut. Deine gespeicherten Zeichnungen bleiben erhalten."
           }
         }
       }
@@ -2327,16 +2347,6 @@
         }
       }
     },
-    "Loading image instructions…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bildanweisungen werden geladen …"
-          }
-        }
-      }
-    },
     "Loading photo" : {
       "localizations" : {
         "de" : {
@@ -2409,12 +2419,12 @@
         }
       }
     },
-    "Look at details seen during the original scan, from overlapping viewpoints. Changes in lighting or furniture can affect recognition. Drawings remain hidden until the room is aligned; tasks are always available in the list." : {
+    "Look at details seen during the original scan, from overlapping viewpoints. Changes in lighting or furniture can affect recognition. Drawings remain hidden until the room is recognized." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schau auf Details aus dem ursprünglichen Scan, aus sich überlappenden Blickwinkeln. Geändertes Licht oder Möbel können die Erkennung beeinflussen. Zeichnungen bleiben verborgen, bis der Raum ausgerichtet ist; Aufgaben sind immer in der Liste verfügbar."
+            "value" : "Schau auf Details aus dem ursprünglichen Scan, aus sich überlappenden Blickwinkeln. Geändertes Licht oder Möbel können die Erkennung beeinflussen. Zeichnungen bleiben verborgen, bis der Raum erkannt ist."
           }
         }
       }
@@ -4295,7 +4305,7 @@
         }
       }
     },
-    "Spatial data is invalid or incompatible. Open the room again or ask its manager to repair it." : {
+    "Spatial data is invalid or incompatible. Open the room again or ask the person responsible to repair it." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {

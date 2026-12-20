@@ -169,7 +169,8 @@
             ar.stop()
         }
         func testDeletingADrawingRemovesItFromTheScreenAndThePhone() async throws {
-            let room = Room(project_id: UUID(), house_id: UUID(), name: "Delete fixture")
+            var room = Room(project_id: UUID(), house_id: UUID(), name: "Delete fixture")
+            room.map_path = "test-only.worldmap"  // Drawings are only saved in scanned rooms.
             let drawings = [0, 1].map {
                 Drawing(
                     room: room, kind: .line, pose: .identity,

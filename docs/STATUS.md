@@ -59,10 +59,6 @@ See ARCHITECTURE.md for the layers. In short: screens in `sitescope/Views/` (`Pr
 - Replies deleted together with their parent comment leave their files in the bucket (T-011).
 - A sign-up reply the app can't read shows "check your email" (`SupabaseClient.authenticate`, T-027).
 - The 100 MB download limit is checked only after the whole file was downloaded (`SupabaseClient.download`, T-027).
-- Some AR texts are outdated: the scan-photo hint mentions the removed project export, others say "tasks", "image instructions" or "manager" (T-027).
-- On the sign-in screen "Sign In" and "Create Account" stay English when the app runs in German, although the translations exist (T-027).
-- `testDeletingADrawingRemovesItFromTheScreenAndThePhone` fails: its test room has no scan, and drawings are only saved in scanned rooms. With a scan in the test data it passes (T-027).
-- Two AR error messages (room map or saved image can't be loaded) are only in English (T-027).
 - Creating a project accepts any `responsible_id`; no guard that only an admin may create a project for someone else (T-029).
 - The `marker`, `text` and `arrow` drawing kinds remain in the models (inactive), so older local files stay readable (T-027).
 - A changed room cannot get an updated scan; it is scanned as a new room without its drawings (T-010).
@@ -73,7 +69,7 @@ See ARCHITECTURE.md for the layers. In short: screens in `sitescope/Views/` (`Pr
 
 ## Last verification
 
-- 2026-12-20: tickets closed and docs updated for the submission. No code change since 2026-12-10. `swift test`: 106 pass. Database tests: 26 pass. App tests in the simulator (iPhone 17, iOS 27.0): 172 of 173 pass, see Known issues. UI tests not run. The team tested the app on two iPhones (a Pro with LiDAR and one without) and reviewed the access rules.
+- 2026-12-20: tickets closed and docs updated for the submission. Outdated and untranslated app texts corrected, and the test data of one app test. `swift test`: 106 pass. Database tests: 26 pass. App tests in the simulator (iPhone 17, iOS 27.0): 173 pass. UI tests: all 6 pass; in an earlier run the same day one of them (`testARoomCreatedOfflineSurvivesARelaunchAndUploads`) failed once right after the simulator started. The team tested the app on two iPhones (a Pro with LiDAR and one without) and reviewed the access rules.
 - 2026-12-10 (branch `T-015-test-cleanup`): dead code removed, storage access moved from `ARScreen` and `Room3DView` into their view models, UI tests on a server in memory, database tests. Lint clean, all automated tests pass.
 - 2026-12-10 (before that change): the team reports the app tested on two iPhones, a Pro with LiDAR and a normal one, and voice messages working against the hosted project.
 - 2026-12-08 (MVVM review, branch `T-009-3d-view`): lint clean; `swift test` passes; simulator tests on iPhone 17 with `-testLanguage en`: 186 pass, 1 skipped; UI tests skipped without a test account.
