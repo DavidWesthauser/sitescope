@@ -15,13 +15,13 @@ Users register, sign in and stay signed in against Supabase, and the app is only
 - [x] Organizations removed from the app (model, calls, administration) and from the hosted database functions (T-029).
 - [x] Register, sign in, sign out and password reset with email; readable errors for wrong password, existing account and unconfirmed email.
 - [x] Session refresh and Keychain cleared on sign-out (`SupabaseClient`).
-- [x] Email links open the app (`sitescope://auth`, `AuthLink`): a confirmation link signs in, a reset link signs in and opens New Password, an expired or used link says so. The redirect is sent with sign-up and reset requests (`BackendTests`, `AuthLinkTests`).
+- [x] Email links open the app (`sitescope://auth`, `AuthLink`): a confirmation link signs in, a reset link signs in and opens New Password, an expired or used link says so. The redirect is sent with sign-up and reset requests (`SupabaseClientTests`, `AuthLinkTests`).
 - [x] Hosted project: site URL and allowed redirect URL set to `sitescope://auth` (2026-12-08, `supabase config push` of only these two values; before, the links ended on `localhost:3000`).
 - [x] Update BACKEND_SETUP.md.
 
 ## Acceptance criteria
 
-- [x] Unit tests with a fake server: `scope_level` arguments, grants query, unconfirmed registration, refusals, `changes_count` updates (`BackendTests`).
+- [x] Unit tests with a fake server: `scope_level` arguments, grants query, unconfirmed registration, refusals, `changes_count` updates (`SupabaseClientTests`).
 - [x] Unit tests with a fake server: token refresh (`SupabaseClientTests`).
 - [x] UI test: wrong password, then the right one (`testSigningInWithAWrongPasswordAndThenTheRightOne`).
 - [x] pgTAP: outsiders read nothing; a profile is only changed by its owner (T-029).

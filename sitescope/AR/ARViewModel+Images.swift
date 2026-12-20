@@ -34,7 +34,6 @@ extension ARViewModel {
         imageWidth = min(0.4, 3 / Float(asset.image.size.height / asset.image.size.width))
         renderDraft()
     }
-    /// Loads an image the user picked and makes it the draft.
     func placeImage(_ load: @escaping @MainActor () async throws -> Data) {
         let request = beginImageRequest()
         Task {
@@ -46,7 +45,6 @@ extension ARViewModel {
             }
         }
     }
-    /// Loads an image file chosen in the Files app and makes it the draft.
     func placeImage(fromFile url: URL) {
         placeImage { try Self.readImportedFile(url) }
     }

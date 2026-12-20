@@ -5,7 +5,7 @@
 
 ## Description
 
-The core of the app: scan a room, find the drawings again later, also after the room changed and on another phone. An agent builds; H-001 measures on real phones.
+The core of the app: scan a room, find the drawings again later, also after the room changed and on another phone. H-001 is the test on real phones.
 
 ## Tasks
 

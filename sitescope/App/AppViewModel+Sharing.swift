@@ -7,7 +7,6 @@ extension AppViewModel {
     func comments(on scope: AccessScope) async throws -> [Comment] {
         try await requireOnline().comments(on: scope)
     }
-    /// Posts text, a photo (JPEG) and/or a voice message (M4A).
     func addComment(
         _ text: String, photo: Data? = nil, voice: Data? = nil, on scope: AccessScope,
         replyingTo parent: Comment? = nil

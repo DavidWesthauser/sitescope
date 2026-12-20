@@ -10,7 +10,6 @@ struct FrozenDrawingFrame {
     let viewProjection: simd_float4x4
     let viewport: CGSize
     let sessionFromRoom: Pose
-    /// The drawings already in the picture.
     let shown: Set<UUID>
 }
 
@@ -42,7 +41,7 @@ struct FrozenDrawingFrame {
     @ObservationIgnored var imageLoadGeneration = UUID()
     @ObservationIgnored var draftImageRequest = ViewCaptureRequest()
     var loadingSavedImages = false
-    /// Saved image instructions shown as outlines because the texture budget is full.
+    /// Saved photos shown as outlines because the texture budget is full.
     var hiddenImageCount = 0
     /// Textures are at most 1024 px per side (~5 MB with mipmaps), so this bounds image memory to roughly 170 MB.
     static let maximumImageTextures = 32
@@ -68,7 +67,6 @@ struct FrozenDrawingFrame {
     @ObservationIgnored private var hintTask: Task<Void, Never>?
     /// The phone's storage; nil when nobody is signed in.
     @ObservationIgnored private let repository: DataRepository?
-    /// The scan is being saved.
     var saving = false
     /// What was done to drawings since the screen opened, for `undo`.
     var edits: [Edit] = []
@@ -89,7 +87,6 @@ struct FrozenDrawingFrame {
             resumeCamera()
         }
     }
-    /// Whether this person may change drawings.
     var canEdit = true
     @ObservationIgnored var moving: Move?
     /// ARKit lost its place in the recognized room and is finding it again. Its origin stays the same, so nothing has
@@ -97,7 +94,7 @@ struct FrozenDrawingFrame {
     @ObservationIgnored private(set) var waitingForRoom = false {
         didSet { content?.isEnabled = !waitingForRoom }
     }
-    /// Feature points and the mesh are scan visuals, so they change with the mode.
+    /// Feature points are scan visuals, so they change with the mode.
     var mode: ARMode { didSet { applySceneOptions() } }
     /// True after Finish turns a fresh scan into drawing: alignment comes from this scan, not from recognizing a saved one.
     var scannedThisSession = false
@@ -324,7 +321,6 @@ struct FrozenDrawingFrame {
         let surfaces = room.surfaces ?? []
         scannedSurfaces = surfaces + RoomShell.clean(surfaces)
     }
-    /// Shows a note for a moment.
     func flashHint(_ text: String) {
         hint = text
         hintTask?.cancel()
@@ -334,7 +330,6 @@ struct FrozenDrawingFrame {
             self?.hint = nil
         }
     }
-    /// Shows an error in the AR screen's alert.
     func report(_ error: Error) { self.error = error.localizedDescription }
     /// Shows a message (English, translated when shown) in the AR screen's alert.
     func report(_ message: String) { error = message }

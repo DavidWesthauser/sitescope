@@ -3,7 +3,7 @@ import RealityKit
 import UIKit
 import simd
 
-/// RealityKit entities for saved instructions and the draft preview. Every overlay is unlit.
+/// RealityKit entities for saved drawings and the draft preview. Every overlay is unlit.
 extension ARViewModel {
     func clearVisuals() {
         for anchor in [content, preview].compactMap({ $0 }) { view.scene.removeAnchor(anchor) }
@@ -109,7 +109,6 @@ extension ARViewModel {
         renderedContent = RenderedContent(key: key, anchor: anchor)
         updateSelectionFrame()
     }
-    /// A white frame around the selected drawing.
     func updateSelectionFrame() {
         selectionFrame?.removeFromParent()
         selectionFrame = nil
@@ -223,7 +222,6 @@ extension ARViewModel {
         var material = UnlitMaterial()
         material.color = .init(tint: .white, texture: .init(texture))
         material.blending = .transparent(opacity: .init(floatLiteral: 1))
-        // A mesh RealityKit cannot build is not drawn; the drawing stays saved and in the list.
         if let mesh = try? MeshResource.generate(from: [descriptor]) {
             entity.addChild(ModelEntity(mesh: mesh, materials: [material]))
         }
@@ -241,7 +239,6 @@ extension ARViewModel {
         var descriptor = MeshDescriptor(name: "Arrowhead")
         descriptor.positions = MeshBuffers.Positions([arrow.tip, arrow.left, arrow.right])
         descriptor.primitives = .triangles([0, 1, 2, 0, 2, 1])
-        // A mesh RealityKit cannot build is not drawn; the drawing stays saved and in the list.
         if let mesh = try? MeshResource.generate(from: [descriptor]) {
             entity.addChild(ModelEntity(mesh: mesh, materials: [UnlitMaterial(color: color)]))
         }

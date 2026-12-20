@@ -1,6 +1,5 @@
 -- Storage for room scans, scan data, photos and the images of projects, houses and rooms.
--- Requires the rights design from docs/DATABASE_API.md (scope_level, project_visible, house_visible), which runs
--- on the hosted project but is not a migration in this repository yet.
+-- Requires the rights functions of the schema migration (scope_level, project_visible, house_visible).
 -- Paths are built by StoragePaths (sitescope/Core/RoomScan.swift); the bucket name is Backend.bucket.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

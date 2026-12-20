@@ -86,7 +86,6 @@ import UIKit
         descriptor.primitives = .triangles([0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2])
         var material = UnlitMaterial()
         material.color = .init(tint: .white, texture: .init(texture))
-        // A photo quad RealityKit cannot build is left out of the model; the rest still shows.
         guard let mesh = try? MeshResource.generate(from: [descriptor]) else { return }
         let entity = ModelEntity(mesh: mesh, materials: [material])
         entity.transform = Transform(matrix: image.pose.matrix)

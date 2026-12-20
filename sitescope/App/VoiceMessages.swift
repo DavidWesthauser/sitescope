@@ -56,7 +56,6 @@ import Foundation
     func cancel() { _ = stop() }
 }
 
-/// Plays one voice message at a time.
 @MainActor @Observable final class VoicePlayer: NSObject, AVAudioPlayerDelegate {
     private(set) var playing: String?
     @ObservationIgnored private var player: AVAudioPlayer?

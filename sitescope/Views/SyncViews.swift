@@ -28,7 +28,6 @@ struct SyncBadge: View {
 struct SyncStatusText: View {
     @Environment(AppViewModel.self) var appModel
 
-    /// Whether the line has anything to show.
     static func isVisible(_ appModel: AppViewModel) -> Bool {
         appModel.isSyncing || !appModel.isOnline || appModel.failedChanges > 0
     }
@@ -141,7 +140,6 @@ struct RetryMenuButton: View {
 }
 
 extension View {
-    /// Swipe to retry a change the server refused.
     func retrySwipe(_ key: RecordKey, appModel: AppViewModel) -> some View {
         swipeActions(edge: .leading) {
             if case .failed = appModel.syncState(of: key) {

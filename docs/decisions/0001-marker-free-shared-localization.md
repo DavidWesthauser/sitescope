@@ -28,6 +28,6 @@ A technician's phone must find the same room coordinate frame days after the man
 - Recognition is probabilistic: fails on blank walls, very different lighting, moved furniture. Users must check placement before consequential work.
 - Remapping a room requires a new room (maps are immutable), so notes never silently move.
 - Marker and reference-point fields were removed; old JSON keys are ignored.
-- Tested on two iPhones (one with LiDAR, one without), including sharing between them: ARWorldMap stays. If a room changed too much to be recognized, it is scanned again as a new room.
+- Tested on two iPhones (one with LiDAR, one without): ARWorldMap stays. If a room changed too much to be recognized, it is scanned again as a new room.
 
 Sources: [Apple ARWorldMap](https://developer.apple.com/documentation/arkit/arworldmap), [Apple multiuser AR](https://developer.apple.com/documentation/arkit/creating-a-multiuser-ar-experience), [Google Cloud Anchors iOS](https://developers.google.com/ar/develop/ios/cloud-anchors/developer-guide), [Immersal](https://developers.immersal.com/docs/immersal-sdk/howdoesitwork/).

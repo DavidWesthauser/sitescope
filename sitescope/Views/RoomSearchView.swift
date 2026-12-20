@@ -5,9 +5,7 @@ import SwiftUI
 struct RoomSearchView: View {
     let search: RoomSearch
     let trackingIssue: TrackingIssue
-    /// The camera runs.
     let ready: Bool
-    /// The room has a scan to search for.
     let hasScan: Bool
     let timedOut: Bool
     /// The room was scanned a moment ago and only lost sight of.

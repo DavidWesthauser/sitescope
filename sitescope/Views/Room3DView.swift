@@ -160,7 +160,6 @@ private struct Room3DContainer: UIViewRepresentable {
             matrix.columns.3 = SIMD4(origin, 1)
             let w = width / 2
             let d = depth / 2
-            // A rotation and translation is a valid pose, so `try!` cannot fail here.
             return SurfacePatch(
                 id: UUID(), pose: try! Pose(matrix),
                 vertices: [

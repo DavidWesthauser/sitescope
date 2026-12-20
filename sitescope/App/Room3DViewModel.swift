@@ -1,7 +1,6 @@
 import Foundation
 import RealityKit
 
-/// Files handed to the share sheet.
 struct SharedFiles: Identifiable {
     let id = UUID()
     let urls: [URL]
@@ -50,7 +49,6 @@ struct SharedFiles: Identifiable {
         var loaded = textures ?? [:]
         if let repository {
             for path in Set(model.images.map(\.path)) where loaded[path] == nil {
-                // A photo that can't be downloaded or decoded is left out of the model, as described above.
                 guard let data = try? await repository.downloadAsset(path: path),
                     let texture = try? await SpatialImageAsset.loadTexture(data)
                 else { continue }
@@ -74,7 +72,6 @@ struct SharedFiles: Identifiable {
         case .usdz:
             var images: [Data?] = []
             for image in model.images {
-                // A photo that can't be loaded is left out of the export, as described above.
                 images.append(try? await repository?.downloadAsset(path: image.path))
             }
             let url = folder.appendingPathComponent("\(base).usdz")

@@ -95,8 +95,8 @@ public enum RoomColumns {
     public static let insert = ["id", "house_id", "project_id"] + editable
 }
 
-/// What to do when the phone and the server changed the same field since the last sync. H-002 is still open, so the
-/// rule is one swappable type.
+/// What to do when the phone and the server changed the same field since the last sync. The rule is
+/// one swappable type.
 public protocol ConflictPolicy: Sendable {
     func choose(field: String, local: JSONValue, remote: JSONValue) -> JSONValue
 }
