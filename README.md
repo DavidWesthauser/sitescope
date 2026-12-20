@@ -220,7 +220,12 @@ Gelernt habe ich, dass grüne Tests nicht heißen, dass es auf dem iPhone funkti
 
 #### Leonard Aichele
 
-*folgt*
+Ich habe Claude Code genutzt, unter anderem für Reviews, Refactoring und Doku.
+
+- **MVVM nicht eingehalten.** Die KI hatte von sich aus keine saubere Architektur gebaut: Die Klasse `Store` und die 3D-Ansicht enthielten auch Logik, die in Services und ViewModels gehört. Ich habe das trennen lassen, in `ImageService`, `CommentService` und ein eigenes ViewModel für die 3D-Ansicht (`23f8693`).
+- **Veraltetes Beobachtungsmodell.** Die KI hatte `ObservableObject` mit `@Published` verwendet. Das wurde einheitlich auf `@Observable` umgestellt, und die ViewModels für Sprachnachrichten liegen nicht mehr bei den Views (`aac9e43`).
+
+Gelernt habe ich, dass man der KI die Architektur ausdrücklich vorgeben muss, weil sie sonst unsauber wird.
 
 ## Dokumentation
 
