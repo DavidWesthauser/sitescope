@@ -211,16 +211,12 @@ Die Commits dieser Beispiele stammen aus der Zeit, bevor die Historie am 5. Nove
 
 #### David Westhauser
 
-**Werkzeuge:** OpenAI Codex am Anfang des Projekts, danach vor allem Claude Code im Terminal. Ich habe die KI für Code, Reviews, Tests, Doku und das Schreiben der Tickets genutzt. Entschieden haben wir selbst, was gebaut wird und wie die Datenbank aussieht; die KI hat danach gearbeitet. Was die KI baute, habe ich im Simulator und auf dem iPhone ausprobiert und zurückgemeldet, was nicht passt.
+Ich habe am Anfang OpenAI Codex und danach vor allem Claude Code genutzt, für Code, Reviews, Tests, Doku und Tickets. Was gebaut wird, haben wir entschieden; die Ergebnisse habe ich im Simulator und auf dem iPhone ausprobiert.
 
-**Beispiele, wo ich KI-Code korrigiert oder verworfen habe:**
+- **Zeichnen mit automatisch verbundenen Strichen verworfen.** Die KI baute Flächen aus angetippten Punkten, die automatisch verbunden wurden. Auf dem iPhone war das unbrauchbar. Ich habe stattdessen einfache Formen (Rechteck, Kreis, Dreieck) verlangt, die waagerecht an der Wand liegen (`3491aa6`).
+- **Grüne Tests, aber kaputte E-Mail-Links.** Die Tests liefen durch, beim echten Ausprobieren öffneten der Bestätigungs- und der Passwort-Link aber eine leere `localhost`-Seite. Der Redirect wurde auf `sitescope://auth` umgestellt (`99c2e74`).
 
-- **Datenbank an das Modell der KI angepasst (27. November 2026).** Beim Anbinden von Supabase hat die KI das gehostete Datenbankschema an ihr eigenes Datenmodell angepasst, statt die App an unser Schema. Das wollte ich so nicht. Ich habe das gestoppt, den alten Stand wiederherstellen lassen und festgelegt: Die KI ändert die Datenbank nicht selbst, sondern schreibt nur auf, was sich ändern müsste. Daraus wurde Ticket T-029 (`97ebef6`, `95b4a5c`); die Änderungen haben wir danach selbst geprüft und eingespielt.
-- **Zeichnen mit automatisch verbundenen Strichen verworfen (8. Dezember 2026).** Die KI hatte Flächen aus angetippten Punkten gebaut, die automatisch verbunden wurden. Auf dem iPhone war das unbrauchbar. Ich habe stattdessen einfache Formen verlangt (Rechteck, Kreis, Dreieck), die waagerecht an der Wand ausgerichtet sind und nicht an anderen Zeichnungen einrasten (`3491aa6`).
-- **Unnötige Hinweistexte und zu wenig Führung beim Scannen (8. Dezember 2026).** Die KI hatte Texte eingebaut, die nur das Selbstverständliche sagen („wird sofort umgestellt“, „zum Löschen wischen“). Ich habe sie entfernen lassen. Außerdem half der Scan-Bildschirm auf einem iPhone ohne LiDAR nicht genug; nach meinem Test kamen ein großer Pfeil, Schritte und eingefärbte Flächen dazu (`c3f380b`).
-- **Links in den E-Mails führten auf `localhost` (8. Dezember 2026).** Die automatischen Tests waren grün, aber beim echten Ausprobieren öffneten der Bestätigungs- und der Passwort-Link eine leere `localhost`-Seite. Danach wurde der Redirect auf `sitescope://auth` umgestellt, sodass die Links die App öffnen (`99c2e74`).
-
-**Was ich daraus mitnehme:** Grüne Tests heißen nicht, dass etwas auf dem iPhone funktioniert. Aufgaben mit Folgen außerhalb des Codes, wie Änderungen an der Datenbank, gebe ich der KI nur mit klaren Grenzen. Und ich habe die KI immer wieder ausgebremst, wenn sie unnötige Tests oder Texte geschrieben hat.
+Gelernt habe ich, dass grüne Tests nicht heißen, dass es auf dem iPhone funktioniert.
 
 #### Leonard Aichele
 
