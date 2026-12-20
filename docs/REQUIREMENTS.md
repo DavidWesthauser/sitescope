@@ -37,7 +37,7 @@ Our original list:
 | N3 | Export function (3D file, video) | 3D file (USDZ, OBJ) built; video not built |
 | N4 | Two-factor authentication | Not built |
 
-Added later and built: N5 photos pinned in the room, N6 shapes and colours, N7 drawing on a frozen view, N8 guided scan and recognition, N9 saved-view photo, N10 images for projects, houses and rooms, N11 password reset. Details and where to find them: README.
+Added later and built: N5 photos pinned in the room, N6 shapes and colours, N7 drawing on a frozen view, N8 guided scan and recognition, N9 saved-view photo, N10 images for projects, houses and rooms, N11 password reset, N12 access to single houses and rooms, N13 replies and hiding in comments, N14 merging sync conflicts. Details and where to find them: README.
 
 ## 4. General MUST-HAVEs (course, apply to every project)
 

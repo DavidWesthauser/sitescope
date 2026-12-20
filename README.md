@@ -19,13 +19,13 @@ Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt
 | ID | Anforderung | Stand | Was es gibt, was fehlt |
 |---|---|---|---|
 | M1 | Erstellen, Bearbeiten, Speichern sowie Löschen (lokal und auf einem Server) von digitalen Raumnotizen | ✅ | Zeichnungen, Beschreibung, Maße und Status werden auf dem iPhone angelegt, geändert und gelöscht und auf den Server hochgeladen. |
-| M2 | Nachträgliches Hochladen von Dateien, nachdem ein User eine Datei erstellt hat, während sein Gerät keinen Internetzugang hatte | ✅ | Änderungen warten in einer Warteschlange auf dem iPhone und gehen hoch, sobald es online ist, beim Zurückkehren in die App oder beim Aktualisieren; Konflikte werden pro Feld zusammengeführt. Automatisch mit einem Fake-Server getestet |
-| M3 | Aufrufen von digitalen Raumnotizen als AR-Ansicht (vor Ort) sowie als 3D-Ansicht | ✅ | Geführter Scan, Zeichnen in AR, AR-Rundgang, 3D-Ansicht ohne Kamera. Auf zwei iPhones getestet: einem iPhone Pro mit LiDAR und einem iPhone ohne LiDAR. Hat sich ein Raum stark verändert, wird er als neuer Raum gescannt; ein bestehender Scan wird nicht ersetzt |
+| M2 | Nachträgliches Hochladen von Dateien, nachdem ein User eine Datei erstellt hat, während sein Gerät keinen Internetzugang hatte | ✅ | Änderungen warten in einer Warteschlange auf dem iPhone und gehen hoch, sobald es online ist, beim Zurückkehren in die App oder beim Aktualisieren. Automatisch mit einem Fake-Server getestet |
+| M3 | Aufrufen von digitalen Raumnotizen als AR-Ansicht (vor Ort) sowie als 3D-Ansicht | ✅ | Raum scannen, Zeichnen in AR, AR-Rundgang, 3D-Ansicht ohne Kamera. Auf zwei iPhones getestet: einem iPhone Pro mit LiDAR und einem iPhone ohne LiDAR. Hat sich ein Raum stark verändert, wird er als neuer Raum gescannt; ein bestehender Scan wird nicht ersetzt |
 | M4 | Verwaltung von Accounts und deren Dateien auf einem Backend-Server | ✅ | Accounts, Datensätze, Scans und Bilder liegen im gehosteten Supabase-Projekt. |
-| M5 | Rollenverwaltung mit unterschiedlichen Rechten (Lesen, Schreiben, Löschen) bzgl. eines Projekts (z. B. Löschen eines Raums) | ✅ | Admin, verantwortlich, Mitglied und extern, vergeben pro Projekt, Haus oder Raum und durch Row-Level-Security auf dem Server durchgesetzt. Einen Raum löschen darf nur, wer für ihn verantwortlich ist. Im Simulator geprüft und mit automatischen Datenbanktests (`supabase/tests/`) abgesichert |
-| M6 | Einloggen auf einem Smartphone per Username und Passwort | ✅ | Anmeldung mit E-Mail-Adresse als Benutzername und Passwort; Registrieren, Abmelden und Passwort zurücksetzen |
+| M5 | Rollenverwaltung mit unterschiedlichen Rechten (Lesen, Schreiben, Löschen) bzgl. eines Projekts (z. B. Löschen eines Raums) | ✅ | Admin, verantwortlich, Mitglied und extern, vergeben pro Projekt und durch Row-Level-Security auf dem Server durchgesetzt. Einen Raum löschen darf nur, wer für ihn verantwortlich ist. Im Simulator geprüft und mit automatischen Datenbanktests (`supabase/tests/`) abgesichert |
+| M6 | Einloggen auf einem Smartphone per Username und Passwort | ✅ | Anmeldung mit E-Mail-Adresse als Benutzername und Passwort; Registrieren und Abmelden |
 | M7 | Darkmode | ✅ | Systemfarben und eigene Farben für hell, dunkel und hohen Kontrast; Einstellung **Darstellung** mit System, Hell oder Dunkel. Die AR-Ansicht nutzt für Zeichnungen und Hinweise feste Farben, damit sie auf dem Kamerabild lesbar bleiben |
-| M8 | Kommentarfunktion zu Projekten, Häusern, Räumen (Bilder, Audio, Text) | ✅ | Kommentare mit Text, Foto und Sprachnachricht, Antworten, Löschen, Ausblenden durch Admins. Nur online; Sprachnachrichten mit dem gehosteten Backend getestet |
+| M8 | Kommentarfunktion zu Projekten, Häusern, Räumen (Bilder, Audio, Text) | ✅ | Kommentare mit Text, Foto und Sprachnachricht auf allen drei Ebenen, auch wieder löschbar. Nur online; Sprachnachrichten mit dem gehosteten Backend getestet |
 | M9 | Navigierbare Ordnerstruktur (Projekt – Häuser – Räume) | ✅ | Alle drei Ebenen, mit dem Server synchronisiert. |
 
 ### Allgemeine MUST-HAVEs des Kurses
@@ -43,7 +43,7 @@ Wortlaut aus unserem eingereichten Anforderungsdokument „Anforderungen Projekt
 
 ### NICE-TO-HAVEs
 
-Nur umgesetzte NICE-TO-HAVEs. N1 bis N3 stammen aus unserem Anforderungsdokument, die übrigen sind dazugekommen.
+N1 bis N3 stammen aus unserem Anforderungsdokument, N5 bis N14 sind zusätzlich dazugekommen.
 
 | ID | Funktion | Stand | Was gebaut ist und wo es in der App liegt |
 |---|---|---|---|
@@ -53,10 +53,13 @@ Nur umgesetzte NICE-TO-HAVEs. N1 bis N3 stammen aus unserem Anforderungsdokument
 | N5 | Fotos im Raum anheften | ✅ | In **In AR zeichnen** mit dem Werkzeug **Foto** ein Bild auf eine Wand oder Fläche setzen. Es steht aufrecht und lässt sich in Vierteldrehungen drehen und verschieben |
 | N6 | Formen und Farben | ✅ | In **In AR zeichnen** neben freien Linien Rechteck, Kreis und Dreieck, waagerecht ausgerichtet; acht Farben. Mit **Auswählen** lassen sich Farbe und Größe nachträglich ändern |
 | N7 | Zeichnen auf angehaltenem Bild | ✅ | **Anhalten** in der AR-Werkzeugleiste hält das Kamerabild fest; man zeichnet in Ruhe darauf, die Zeichnung landet trotzdem an der richtigen Stelle im Raum. **Live** schaltet zurück |
-| N8 | Geführter Scan und geführtes Wiedererkennen | ✅ | Der Scan-Coach führt Schritt für Schritt durch den Scan (Boden oder Decke, Wände, Standorte) und zeigt eine Live-Miniatur des Raums. Beim Wiedererkennen führen ein Pfeil und Hinweise durch den Raum |
+| N8 | Geführter Scan und geführtes Wiedererkennen | ✅ | Der Scan-Coach führt Schritt für Schritt durch den Scan (Boden oder Decke, Wände, Standorte); **Scan-Optionen** zeigt den Fortschritt mit einer Miniatur des Raums. Beim Wiedererkennen führen ein Pfeil und Hinweise durch den Raum |
 | N9 | Ansichtsfoto zum Wiedererkennen | ✅ | Beim Scannen unter **Scan-Optionen → Ansichtsfoto sichern**. Wird der Raum wieder geöffnet, zeigt das Foto, nach welcher Ansicht man suchen soll |
 | N10 | Bilder für Projekte, Häuser und Räume | ✅ | Im Bearbeiten-Modus eines Projekts, Hauses oder Raums ein Foto auswählen oder aufnehmen; es erscheint oben auf dem Screen und in der Liste |
 | N11 | Passwort zurücksetzen | ✅ | **Passwort vergessen?** auf dem Anmeldebildschirm schickt eine E-Mail; der Link öffnet die App direkt zum Festlegen eines neuen Passworts |
+| N12 | Freigaben für einzelne Häuser und Räume | ✅ | Rechte gelten nicht nur für ein ganzes Projekt: Im Abschnitt **Personen** eines Hauses oder Raums lässt sich auch nur dieser Teil freigeben |
+| N13 | Antworten und Moderation in Kommentaren | ✅ | Auf Kommentare kann man antworten; Admins können Kommentare ausblenden und wieder einblenden |
+| N14 | Konflikte beim Synchronisieren zusammenführen | ✅ | Ändern zwei Personen denselben Raum, werden die Änderungen pro Feld zusammengeführt. Wurde dabei etwas überschrieben, steht ein Hinweis in den **Einstellungen** |
 
 **Nicht umgesetzt aus der ursprünglichen Liste:**
 
