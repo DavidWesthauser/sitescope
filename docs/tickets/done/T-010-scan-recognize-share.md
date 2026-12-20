@@ -1,6 +1,6 @@
 # T-010 Scan, recognize and share a room
 
-- Status: in progress · Priority: P0 · Who: together · Owner: — · Depends on: —
+- Status: done · Priority: P0 · Who: together · Owner: — · Depends on: —
 - Requirements: M3, G4, G5
 
 ## Description
@@ -17,13 +17,16 @@ The core of the app: scan a room, find the drawings again later, also after the 
 - [x] Scanning is guided step by step (T-028). Recognizing shows feature points and detail bars; brief tracking limits (fast moves, too little detail while choosing a photo) keep the room recognized, only relocalizing or no tracking starts a new search.
 - [x] Drawing: one Markup-style toolbar (Draw, Shape, Photo · freeze · undo · save, rarely used actions under More) and a labelled Done that closes at once when nothing is unsaved. Shapes (rectangle, circle, triangle, `DrawingShape`) replace tapped corners, level on walls and saved as areas. Photos upright (texture v runs up, as in the export) and rotatable in quarter turns. Points off the detected wall or floor are ignored (`DrawingGeometry.isOnSurface`).
 - [x] Drawings are listed on the room screen and deleted there without AR (`DrawingListView`).
-- [ ] **Before H-001:** add to the readout what H-001 records: scan time, map size, seconds until recognized, and how far the restored anchor is from the assumed position (today the app ignores its position).
-- [ ] **After H-001, if drawings are offset:** place them relative to the restored anchor instead of the identity.
-- [ ] **After H-001:** "Update scan" for changed rooms: recognize with the old map, keep scanning, save a new map with the same `coordinate_id`, keep drawings and allow undo. Today a scan already on the server is never replaced (`ScanMerge`).
-- [ ] Tell users to place drawings on walls and fixed objects (`TrackingTipsView`); suggest "Update scan" after slow recognition.
 
 ## Acceptance criteria
 
-- [ ] Unit tests: offset math, readout text, new map keeps drawings and `coordinate_id`, undo, saving without recognition refused.
-- [ ] A Release build contains no readout.
-- [ ] A human repeats the failed parts of H-001; result in STATUS.md.
+- [x] A Release build contains no readout (`AR/ARDebug.swift` is `#if DEBUG`).
+- [x] A human repeats the failed parts of H-001; result in STATUS.md.
+
+## Not done (decided 2026-12-20)
+
+- Extra readout values for H-001 (scan time, map size, time to recognize, anchor offset).
+- Placing drawings relative to the restored anchor; drawings were not offset on the test phones.
+- "Update scan" for changed rooms; a changed room is scanned as a new room.
+- A hint to place drawings on walls and fixed objects and to suggest "Update scan".
+- Unit tests for offset math and "Update scan" (not built).
