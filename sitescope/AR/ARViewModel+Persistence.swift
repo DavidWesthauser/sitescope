@@ -60,7 +60,7 @@ extension ARViewModel {
             } catch {
                 guard imageLoadGeneration == generation, !stopped, !Task.isCancelled else { return }
                 self.report(
-                    "A saved image could not be loaded. Its task remains available in the list. \(error.localizedDescription)"
+                    String(format: "A saved photo could not be loaded. %@".localized, error.localizedDescription)
                 )
             }
         }

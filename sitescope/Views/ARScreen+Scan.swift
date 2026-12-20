@@ -78,7 +78,7 @@ extension ARScreen {
                         Toggle("Save a viewpoint photo", isOn: $ar.saveScanGuide).disabled(!ar.canChangeScanGuide)
                         Text(
                             ar.canChangeScanGuide
-                                ? "A small photo helps a technician find a familiar view. It is included when the project is exported."
+                                ? "A small photo helps to find a familiar view when the room is opened again."
                                 : "This save attempt already captured its map and photo. Restart the scan to change the photo choice."
                         )
                         .font(.footnote).foregroundStyle(.secondary)

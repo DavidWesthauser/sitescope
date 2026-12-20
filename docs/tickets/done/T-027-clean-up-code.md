@@ -31,6 +31,5 @@ A smaller code base that both members can read and explain. The deletes wait for
   - Deleting a room, house or project leaves its files in the phone's `assets/` folder and in the storage-bucket.
   - A sign-up reply the app can't read shows "check your email" (`SupabaseClient.authenticate`).
   - The 100 MB limit is checked after the whole file was downloaded (`SupabaseClient.download`).
-  - The scan photo hint in `ARScreen` says it is "included when the project is exported"; export was removed.
 - Splitting `ARViewModel.swift` further.
 - Tests for the bugs above.
