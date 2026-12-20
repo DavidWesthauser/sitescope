@@ -55,7 +55,6 @@ extension ARViewModel {
         } catch { report(error) }
     }
 
-    /// Changes a saved drawing, such as its colour.
     func change(_ item: Drawing, _ edit: (inout Drawing) -> Void) {
         var changed = item
         edit(&changed)

@@ -3,7 +3,6 @@ import RealityKit
 import UIKit
 import simd
 
-/// Placement targeting and touch drawing.
 extension ARViewModel {
     /// Raycast hit that is safe to place on: the plane must be settled and the hit within the 0.15–5 m range.
     func hit(_ point: CGPoint) -> simd_float4x4? {
@@ -19,7 +18,6 @@ extension ARViewModel {
         guard distance >= 0.15, distance <= 5 else { return nil }
         return result.worldTransform
     }
-    /// Whether the view can be frozen on what the camera points at.
     func updateTarget() {
         guard trackingNormal, let point = aimPoint,
             let query = view.makeRaycastQuery(from: point, allowing: .existingPlaneGeometry, alignment: .any),
@@ -229,7 +227,6 @@ extension ARViewModel {
             screen: SIMD2(Float(point.x / viewport.width), Float(point.y / viewport.height)),
             inverseViewProjection: simd_inverse(projection))
     }
-    /// The surface at a point of the live camera image.
     func liveSurface(at point: CGPoint) -> (point: SIMD3<Float>, normal: SIMD3<Float>)? {
         guard trackingNormal, let alignment = localization.roomToSession,
             let camera = view.session.currentFrame?.camera, let ray = liveRay(point, camera: camera)

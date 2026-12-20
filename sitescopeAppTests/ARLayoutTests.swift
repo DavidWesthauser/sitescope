@@ -426,7 +426,7 @@
             XCTAssertEqual(ar.imageTextures.count, ARViewModel.maximumImageTextures)
             XCTAssertEqual(ar.hiddenImageCount, 3)
             let content = try XCTUnwrap(ar.view.scene.anchors.first)
-            // Every instruction is still placed; overflow renders as an outline.
+            // Every drawing is still placed; overflow renders as an outline.
             XCTAssertEqual(content.children.count, total)
             XCTAssertTrue(content.children.allSatisfy { !$0.children.isEmpty })
             await ar.reload(Array(items.prefix(2)))

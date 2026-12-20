@@ -198,7 +198,6 @@ extension ARScreen {
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(kind == .image ? "drawing.image" : "drawing.tool.\(kind.rawValue)")
     }
-    /// A symbol with its name below.
     private func toolLabel(_ title: LocalizedStringKey, selected: Bool, @ViewBuilder icon: () -> some View)
         -> some View
     {
@@ -223,7 +222,6 @@ extension ARScreen {
         if kind == .image { pickingPhoto = true }
     }
 
-    /// Rectangle, circle or triangle.
     var shapePicker: some View {
         HStack(spacing: 4) {
             ForEach(DrawingShape.allCases) { shape in

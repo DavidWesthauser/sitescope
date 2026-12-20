@@ -52,7 +52,6 @@ import SwiftUI
     /// Where account folders live; tests pass their own.
     private let dataRoot: URL?
 
-    /// The server the view model talks to.
     @MainActor struct Server {
         /// Sign-in; nil means nobody can sign in.
         var backend: SupabaseClient?
@@ -184,7 +183,6 @@ import SwiftUI
             }
         }
     }
-    /// Shows an error to the user.
     func report(_ error: Error) { self.error = error.localizedDescription }
     /// Shows a message (English, translated when shown) as an error to the user.
     func report(_ message: String) { error = message }
@@ -260,7 +258,6 @@ import SwiftUI
             }
         }
     }
-    /// Sets the new password chosen after a reset link.
     func setNewPassword(_ password: String) async throws {
         let backend = try requireBackend()
         guard password.count >= 6 else { throw AppError.message("Use at least 6 characters.") }

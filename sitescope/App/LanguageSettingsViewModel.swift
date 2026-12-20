@@ -8,7 +8,6 @@ import UIKit
     let languages: [AppLanguage]
     /// The chosen language code, or nil to follow the iPhone.
     private(set) var selection: String?
-    /// The language the app shows now.
     var current: AppLanguage? {
         if let selection { return languages.first { $0.code == selection } }
         return AppLanguage.current(in: languages, preferred: systemPreferred)

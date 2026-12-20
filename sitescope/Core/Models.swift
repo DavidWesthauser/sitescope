@@ -147,7 +147,7 @@ public struct SpatialImage: Codable, Equatable, Sendable {
         self.width = width
         self.height = height
     }
-    /// Paths must stay relative, so an imported project cannot point at files outside its own folder.
+    /// Paths must stay relative, so a path from the server cannot point at files outside its own folder.
     public func validate() throws {
         guard !path.isEmpty, !path.hasPrefix("/"), !path.split(separator: "/").contains(".."),
             width.isFinite, height.isFinite, width > 0.001, height > 0.001, width <= 5, height <= 5
@@ -180,7 +180,7 @@ public struct Drawing: Codable, Identifiable, Equatable, Sendable {
         self.points = points
     }
     /// Checks the annotation against its room. The count limits bound the size of one annotation,
-    /// so a malformed or hostile import cannot exhaust memory or rendering time.
+    /// so a malformed record cannot exhaust memory or rendering time.
     public func validate(room: Room) throws {
         guard room_id == room.id, coordinate_id == room.coordinate_id, points.count <= 128,
             points.allSatisfy({ [$0.x, $0.y, $0.z].allSatisfy(\.isFinite) }),

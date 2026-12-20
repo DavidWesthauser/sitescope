@@ -80,7 +80,6 @@
 
             init() { seed() }
 
-            /// No request gets through.
             var offline: Bool {
                 get { lock.withLock { isOffline } }
                 set { lock.withLock { isOffline = newValue } }

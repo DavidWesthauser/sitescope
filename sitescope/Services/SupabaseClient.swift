@@ -186,8 +186,7 @@ struct Configuration {
             "/rest/v1/rpc/\(name)", method: "POST", body: JSONEncoder().encode(body), token: access)
         return try JSONDecoder().decode(Result.self, from: data)
     }
-    /// The bucket for scans, room content, drawings' photos and the images of projects, houses and rooms. The name is
-    /// a placeholder until the bucket exists on the hosted project.
+    /// The bucket for scans, room content, drawings' photos and the images of projects, houses and rooms.
     nonisolated static let bucket = "storage-bucket"
     /// `overwrite` replaces an existing file (used for the fixed-name project and house images only).
     func upload(path: String, data: Data, type: String, overwrite: Bool = false) async throws {
@@ -196,7 +195,6 @@ struct Configuration {
             "/storage/v1/object/\(Self.bucket)/\(path)", method: "POST", body: data, token: access, contentType: type,
             headers: overwrite ? ["x-upsert": "true"] : [:])
     }
-    /// Removes one file from the storage-bucket.
     func deleteFile(path: String) async throws {
         let access = try await token()
         _ = try await raw("/storage/v1/object/\(Self.bucket)/\(path)", method: "DELETE", token: access)

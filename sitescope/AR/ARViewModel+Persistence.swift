@@ -2,11 +2,10 @@ import ARKit
 import RealityKit
 import UIKit
 
-/// Saving the room map and loading saved instructions and their image textures.
+/// Saving the room map and loading saved drawings and their image textures.
 extension ARViewModel {
     // MARK: What the screen asks for
 
-    /// Saves the scan and goes on to drawing in it.
     func saveRoom() async {
         saving = true
         defer { saving = false }
@@ -152,7 +151,7 @@ extension ARViewModel {
         return published
     }
 
-    /// Continue drawing immediately in the same verified manager session, without relocalizing.
+    /// Continue drawing immediately in the same session, without relocalizing.
     func beginEditing(_ savedRoom: Room) {
         room = savedRoom
         mode = .editing

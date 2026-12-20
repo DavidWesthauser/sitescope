@@ -36,7 +36,6 @@ struct AdministrationView: View {
     }
 }
 
-/// One person: active state.
 private struct PersonView: View {
     @Environment(AppViewModel.self) var appModel
     let profileID: UUID
