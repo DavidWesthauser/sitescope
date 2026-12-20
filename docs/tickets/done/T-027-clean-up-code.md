@@ -32,5 +32,7 @@ A smaller code base that both members can read and explain. The deletes wait for
   - A sign-up reply the app can't read shows "check your email" (`SupabaseClient.authenticate`).
   - The 100 MB limit is checked after the whole file was downloaded (`SupabaseClient.download`).
   - Some AR texts mention the removed project export, "tasks", "image instructions" or "manager"; two AR error messages are only in English.
+  - "Sign In" and "Create Account" on the sign-in screen stay English in German.
+  - The test for deleting a drawing uses a room without a scan and fails.
 - Splitting `ARViewModel.swift` further.
 - Tests for the bugs above.
