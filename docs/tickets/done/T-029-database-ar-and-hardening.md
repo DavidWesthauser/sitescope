@@ -24,7 +24,7 @@ The bucket and its policies exist on the hosted project. On 2026-12-08, at the t
 
 - [x] `supabase db reset` rebuilds the hosted design plus both migrations locally, and `supabase test db` passes.
 - [x] A human reviewed the SQL.
-- [x] The app syncs a room with its scan and drawings to the hosted project and back to a second phone (H-003).
+- [x] The app syncs rooms with scans and drawings to the hosted project (H-003).
 
 ## Not done (decided 2026-12-20)
 

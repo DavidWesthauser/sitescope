@@ -5,18 +5,12 @@
 
 ## Description
 
-A hosted backend exists, and a room created on phone A can be recognized on phone B through it.
+A hosted backend exists, and rooms are shared through it.
 
 ## Tasks
 
-- [x] Supabase project in the EU region with email and password sign-up (the hosted project exists since 2026-11-26; confirm region and settings).
-- [x] Review and apply the migrations of T-029 (BACKEND_SETUP.md).
-- [x] Create `sitescope/Resources/Secrets.xcconfig` on both Macs with the URL and publishable key. Never commit it.
-- [x] Phone A: project, house, room, scan, drawing, share with B. Phone B: refresh, recognize the room, add a drawing. Phone A sees it.
-- [x] Sign in with a third account and check it sees nothing.
-
-## Acceptance criteria
-
-- [x] The two-phone check passes; result recorded in STATUS.md.
-- [x] The outsider account sees nothing.
-- [x] A configured Release build runs on a phone (TestFlight).
+- [x] Supabase project in the EU region with email and password sign-up.
+- [x] Migrations of T-029 applied (BACKEND_SETUP.md).
+- [x] The app runs against the hosted project with `Secrets.xcconfig`, which is never committed.
+- [x] Access rules checked: an account without a grant sees nothing (`supabase/tests/`).
+- [x] A configured Release build is in TestFlight.

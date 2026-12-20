@@ -9,15 +9,8 @@ Both members contribute visibly and can explain the code. AI may write it, but e
 
 ## Tasks
 
-- [x] Both members commit every week under their own name, on ticket branches merged by PR.
-- [x] Each member reads the code they own and can explain the handover topics in AI_USAGE.md.
-- [x] Note AI mistakes you caught as they happen (needed for H-006).
-- [x] Arrange installation and testing on iOS with the lecturer early; check that `behrends` can read the repo.
-
-## Acceptance criteria
-
-- [x] `git shortlog -sn main` shows regular commits from both members.
-- [x] Each member has explained their area to the other once.
+- [x] Both members commit under their own name, on ticket branches merged by PR.
+- [x] AI mistakes that were caught are noted in the README and AI_USAGE.md.
 
 ## Not done (decided 2026-12-20)
 

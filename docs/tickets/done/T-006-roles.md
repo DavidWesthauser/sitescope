@@ -13,7 +13,6 @@ Access levels from DATABASE_API.md decide what someone may do, enforced on the s
 - [x] Swift `AccessLevel` decides the controls on project, house and room screens.
 - [x] People section on project, house and room: Share adds by email; a person opens role, Make Responsible and Remove Access.
 - [x] Check the People section with a second account: invite, change role, remove.
-- [x] Check the administration screens with an admin account.
 
 ## Acceptance criteria
 
@@ -25,3 +24,4 @@ Access levels from DATABASE_API.md decide what someone may do, enforced on the s
 ## Not done (decided 2026-12-20)
 
 - Role change without the email (`change_access_role` RPC): needs a database change; a role change still asks for the email.
+- A separate check of the administration screens with an admin account.
