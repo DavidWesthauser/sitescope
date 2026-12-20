@@ -4,15 +4,7 @@ Zeichnungen, die dort bleiben, wo die Arbeit ist. Man scannt einen Raum einmal m
 
 Native iOS-App ab iOS 17 (SwiftUI, ARKit, RealityKit) mit Supabase als Backend. Auf iPhones mit LiDAR nutzt der Scan den Sensor; ohne LiDAR funktioniert alles mit der Kamera. Es gibt keine iOS-Abhängigkeiten von Drittanbietern. Projekt im Kurs TIF24A der DHBW von Leonard Aichele und David Westhauser. Repository: <https://github.com/DavidWesthauser/sitescope>.
 
-Inhalt: [Abgabe](#abgabe) · [Anforderungen und Umsetzungsstand](#anforderungen-und-umsetzungsstand) · [Installation und Ausführung](#installation-und-ausführung) · [Cloud-Backend](#cloud-backend) · [Automatisierte Tests](#automatisierte-tests) · [Bedienung](#bedienung) · [KI-Nutzung](#ki-nutzung) · [Dokumentation](#dokumentation)
-
-## Abgabe
-
-- **Bewerteter Stand:** der Branch `main`. Er ist in das Remote-Repository gepusht und im Git-Bundle enthalten (`git bundle create sitescope.bundle --all`, mit vollständiger Historie).
-- **App:** native iOS-App über TestFlight. Xcode Cloud baut `main` mit dem Workflow „TestFlight“. Der vollständige Commit-Hash sowie Version und Build-Nummer des TestFlight-Builds stehen in der Moodle-Abgabe.
-- **Backend:** das gehostete Supabase-Projekt läuft mit Testdaten bis zum Abschluss der Bewertung. Eine eigene Instanz lässt sich aus dem Repository aufsetzen (siehe [Cloud-Backend](#cloud-backend)).
-- **Zugangsdaten:** Testkonten für das gehostete Backend und die Konfiguration (Supabase-URL, Publishable Key) stehen in der Moodle-Abgabe, nicht im Repository.
-- **Secrets:** Im Repository und in der App steht kein geheimer Schlüssel, nur der öffentliche Publishable Key wird beim Build eingesetzt. `sitescope/Resources/Secrets.example.xcconfig` beschreibt die nötigen Variablen; `Secrets.xcconfig` ist per `.gitignore` ausgeschlossen. Build-Artefakte und temporäre Dateien sind ebenfalls ausgeschlossen.
+Inhalt: [Anforderungen und Umsetzungsstand](#anforderungen-und-umsetzungsstand) · [Installation und Ausführung](#installation-und-ausführung) · [Cloud-Backend](#cloud-backend) · [Automatisierte Tests](#automatisierte-tests) · [Bedienung](#bedienung) · [KI-Nutzung](#ki-nutzung) · [Dokumentation](#dokumentation)
 
 ## Anforderungen und Umsetzungsstand
 
@@ -79,7 +71,7 @@ Nur umgesetzte NICE-TO-HAVEs. N1 bis N3 stammen aus unserem Anforderungsdokument
 
 - iPhone-17-Simulator, iOS 27.2 (Xcode 27.2): alle Screens und die automatischen Tests (10. Dezember 2026)
 - iPhone-18-Pro-Simulator: Anmelden, Projekte, Teilen und Synchronisieren gegen das gehostete Backend (27. und 28. November 2026)
-- Zwei echte iPhones, vom Team durchgetestet (Dezember 2026): ein iPhone Pro mit LiDAR und ein iPhone ohne LiDAR, beide mit dem TestFlight-Build
+- Zwei echte iPhones, vom Team durchgetestet (Dezember 2026): ein iPhone Pro mit LiDAR und ein iPhone ohne LiDAR
 
 **Voraussetzungen:** ein Mac mit Xcode und Swift 6 (getestet mit Xcode 27.2), eine Apple-ID in Xcode und ein Supabase-Projekt (siehe [Cloud-Backend](#cloud-backend)). Auf dem iPhone muss der Entwicklermodus eingeschaltet sein.
 
